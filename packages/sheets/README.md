@@ -76,8 +76,11 @@ you need.
   of the client build; the server build and the dev server always keep it.
 - **`prefix?`** (`string`, default `''`): Put before every sheet’s href. A
   component library should set its own, such as `'@scope/ui/'`.
+- **`library?`** (`'default' | 'raw'`): Builds a component library in one
+  of the two forms it publishes. See
+  [Building a component library](#building-a-component-library).
 - **`root?`** (`string`, default Vite’s root): The directory each sheet’s
-  href is relative to. See [styleSheets](#stylesheets) for all three.
+  href is relative to. See [styleSheets](#stylesheets) for all four.
 
 ## Usage
 
@@ -192,58 +195,80 @@ the iframe that portals back out to the page (e.g. a popover in the page’s
 
 ### Building a component library
 
-A component library can import its sheets with `?sheet` too, without its
-consumers installing anything. Each sheet ships as a minified string next
-to its component, so an app needs no setup, server-rendered or not, and a
-bundler that drops an unused component drops its CSS too. What the plugin
-adds for the library itself is hot reloading in its own Vite dev server
-(e.g. a Storybook built with Vite), where a plain `?inline` import rendered
-in a `<style>` needs a page reload to show an edit, and an href for each
-sheet under the library’s `prefix`.
+A component library can import its sheets with `?sheet` and render them
+with `<Style>`, as an app does, and publish two builds of itself:
 
-Add `@acusti/sheets` as a dev dependency only, and render each sheet with a
-plain `<style>` rather than `<Style>`, so that the published package
-doesn’t import `@acusti/sheets`:
+- **A default build** that works in any React 19 app, with or without Vite,
+  the plugin or a server render. Each sheet ships as a minified string next
+  to its component and renders as a plain hoisted `<style>`, as with Vite’s
+  `?inline` import suffix, and the build imports nothing from
+  `@acusti/sheets`, so a bundler that drops an unused component drops its
+  CSS too.
+- **A raw build** that the client of a Vite app with the plugin loads
+  instead. Its sheets go through the app’s plugin like the app’s own, so
+  with `stripClientCSS` they leave the client bundle too.
 
-```tsx
-import cardSheet from './card.css?sheet';
+In the library’s own Vite dev server (e.g. a Storybook built with Vite), an
+edit to a sheet hot-reloads, where React would keep the old text until a
+reload.
 
-export default function Card() {
-    return (
-        <>
-            <style href={cardSheet.href} precedence="medium">
-                {cardSheet.css}
-            </style>
-            <div className="card">…</div>
-        </>
-    );
-}
-```
-
-Build it with the plugin and a `prefix` of its own, leaving
-`stripClientCSS` off:
+Build both with the plugin’s `library` option and a `prefix` of its own,
+with `vite build` and `vite build --mode raw`, in either order:
 
 ```ts
 // vite.config.ts
 import styleSheets from '@acusti/sheets/vite';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
     build: {
-        lib: { entry: 'src/index.ts', formats: ['es'] },
+        lib: { entry: 'src/index.ts', fileName: 'index', formats: ['es'] },
+        // a directory each, since a build empties its own first
+        outDir: mode === 'raw' ? 'dist/raw' : 'dist/default',
         // Vite 8 calls this `rolldownOptions`, and still accepts this name
         rollupOptions: { external: [/^react(-dom)?(\/|$)/] },
     },
-    plugins: [styleSheets({ prefix: '@scope/ui/' })],
-});
+    plugins: [
+        styleSheets({
+            library: mode === 'raw' ? 'raw' : 'default',
+            prefix: '@scope/ui/',
+        }),
+    ],
+}));
 ```
 
-Each sheet compiles to a `{ href, css }` object, so the published package
-imports neither the plugin nor `@acusti/sheets`. The library’s CSS stays in
-its JS bundle: it isn’t cached apart from the JavaScript the way a `.css`
-file would be, and an app’s `stripClientCSS` applies only to the sheets the
-app imports itself. A later version is planned to let apps that use
-`@acusti/sheets` strip a library’s sheets too.
+Leave `@acusti/sheets` off the `external` list: the plugin replaces it in
+the default build and keeps it external in the raw one. The raw build
+imports each sheet as `./src/card.css?sheet=<href>`, with the library’s
+processed CSS emitted next to it, so its chunks must sit at the root of its
+output, and every sheet inside the library’s Vite root. The plugin fails a
+library build that breaks any of these. (On Vite 8.3, once a raw build in
+watch mode fails a rebuild, it fails every later one until you restart it.
+Vite 8.4 fixes that.)
+
+Publish the raw build under the `acusti-sheets` export condition, and add
+`@acusti/sheets` as an optional peer dependency (and as a dev dependency,
+for the plugin):
+
+```json
+{
+    "exports": {
+        ".": {
+            "acusti-sheets": "./dist/raw/index.js",
+            "default": "./dist/default/index.js"
+        }
+    },
+    "devDependencies": { "@acusti/sheets": "^3.1.0" },
+    "peerDependencies": { "@acusti/sheets": "^3.1.0" },
+    "peerDependenciesMeta": { "@acusti/sheets": { "optional": true } }
+}
+```
+
+The plugin turns the condition on for an app’s client only. Its server
+keeps the default build, which Node loads for a dependency Vite leaves
+external, and both builds name each sheet the same, so the client adopts
+the `<style>` the server rendered. An app without the plugin only ever sees
+the default build, and needn’t install `@acusti/sheets`.
 
 ## API Reference
 
@@ -342,6 +367,7 @@ export function Theme({
 import type { Plugin } from 'vite';
 
 declare function styleSheets(options?: {
+    library?: 'default' | 'raw';
     prefix?: string;
     root?: string;
     stripClientCSS?: boolean;
@@ -355,12 +381,18 @@ The default export of `@acusti/sheets/vite`: the Vite plugin that turns a
   each sheet a `url` in its place. It applies only to `vite build` in an
   environment whose consumer is the client; the server build and the dev
   server always keep the text. Only worth turning on when pages are
-  server-rendered. Default `false`.
+  server-rendered, and a library build ignores it. Default `false`.
 - `prefix`: put before every href. Separately built bundles that render
   into one document each need their own (see [Caveats](#caveats)). Default
   `''`.
 - `root`: the directory each href is relative to, resolved against Vite’s
   root. Default: Vite’s root, so a sheet’s href is e.g. `src/card.css`.
+- `library`: build a component library in one of the two forms it
+  publishes: `'default'`, which works in any React 19 app and imports
+  nothing from `@acusti/sheets`, or `'raw'`, which keeps each `?sheet`
+  import for an app’s plugin (see
+  [Building a component library](#building-a-component-library)). Default:
+  an app build.
 
 The server and client builds must use the same `prefix` and `root` (see
 [Caveats](#caveats)).
