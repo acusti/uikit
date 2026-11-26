@@ -137,7 +137,7 @@ const listed: ReadonlyArray<
     },
     {
         group: 'toolchain',
-        name: '@acusti/styling',
+        name: '@acusti/sheets',
         pitch: 'Colocated CSS for server-rendered React that stays out of the client’s JavaScript.',
     },
 ];

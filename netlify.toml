@@ -22,6 +22,12 @@ to = "/storybook/iframe.html"
 status = 301
 force = true
 
+# @acusti/styling was renamed to @acusti/sheets, which moved its page
+[[redirects]]
+from = "/packages/styling/*"
+to = "/packages/sheets/:splat"
+status = 301
+
 # Vite names everything under /assets/ by its content hash, so a cached copy
 # never goes stale: the 1 MB React Compiler wasm, above all, is downloaded once
 [[headers]]

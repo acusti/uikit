@@ -2,7 +2,7 @@
 // limits keep the calendar inside the season, and a bar under it draws the
 // stay against the whole season, a block per month.
 import { DatePicker, getMonthFromDate } from '@acusti/date-picker';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import type { JsonValue } from '@acusti/uikit-stage';
 import { useState } from 'react';
 

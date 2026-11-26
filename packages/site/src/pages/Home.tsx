@@ -1,4 +1,4 @@
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { capitalize } from '@acusti/textual';
 
 import { type Group, getPackagesInGroup, groups, packages } from '../catalog.js';

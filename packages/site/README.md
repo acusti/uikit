@@ -7,8 +7,7 @@ published. The brief it implements is
 
 It runs the latest workspace code of every package it shows, built with the
 kit’s own toolchain: `@acusti/vite-plugin-react-compiler`,
-`@acusti/vite-plugin-svg-react` and `@acusti/styling` with
-`stripClientCSS`.
+`@acusti/vite-plugin-svg-react` and `@acusti/sheets` with `stripClientCSS`.
 
 ## Commands
 

@@ -3,7 +3,7 @@
 // is logged with what every open layer did with it, so priority, a handler
 // that returns false and ignoreUsedKeyboardEvents can be watched deciding
 // which layer handles a key.
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import type { JsonValue } from '@acusti/uikit-stage';
 import useKeyboardEvents, {
     isEventTargetUsingKeyEvent,

@@ -4,7 +4,7 @@
 // shows what it came to.
 import CSSValueInput from '@acusti/css-value-input';
 import type { CSSValueType } from '@acusti/css-values';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import Shape from '../../shapes/Shape.js';

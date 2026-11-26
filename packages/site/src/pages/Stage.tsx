@@ -1,4 +1,4 @@
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 
 import { groups } from '../catalog.js';
 import Shape from '../shapes/Shape.js';

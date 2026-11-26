@@ -20,7 +20,7 @@
         "@acusti/input-text": "workspace:^",
         "@acusti/matchmaking": "workspace:^",
         "@acusti/parsing": "workspace:^",
-        "@acusti/styling": "workspace:^",
+        "@acusti/sheets": "workspace:^",
         "@acusti/textual": "workspace:^",
         "@acusti/uikit-stage": "workspace:^",
         "@acusti/uniquify": "workspace:^",

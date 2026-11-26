@@ -2,7 +2,7 @@
 // searches: every item with its score and place, updated on each keystroke.
 import InputText from '@acusti/input-text';
 import { getMatchScore, sortByBestMatch } from '@acusti/matchmaking';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { useId, useState } from 'react';
 
 import { getPackage } from '../../catalog.js';

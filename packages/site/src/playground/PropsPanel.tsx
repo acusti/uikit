@@ -6,7 +6,7 @@ import CSSValueInput from '@acusti/css-value-input';
 import { DatePicker } from '@acusti/date-picker';
 import Dropdown from '@acusti/dropdown';
 import InputText from '@acusti/input-text';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import type { JsonValue } from '@acusti/uikit-stage';
 import uniquify from '@acusti/uniquify';
 import { useId, useRef, useState } from 'react';

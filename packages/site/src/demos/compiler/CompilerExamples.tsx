@@ -2,7 +2,7 @@
 // @acusti/vite-plugin-react-compiler emits for it and the compiler’s reasons
 // for anything it skipped, all compiled when the site was built. “Edit code”
 // swaps in the live editor (ExampleEditor.tsx), which compiles each edit.
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { lazy, Suspense, useId, useState } from 'react';
 
 import Highlighted from '../../Highlighted.js';

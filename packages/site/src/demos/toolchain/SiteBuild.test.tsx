@@ -56,7 +56,7 @@ describe('how this site is built', () => {
             [...caption.querySelectorAll('a')].map((link) => link.getAttribute('href')),
         );
         expect(links).toEqual([
-            ['/packages/styling/'],
+            ['/packages/sheets/'],
             ['/packages/vite-plugin-react-compiler/'],
             ['/packages/vite-plugin-svg-react/'],
         ]);

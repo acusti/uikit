@@ -16,7 +16,7 @@ import * as dropdown from '@acusti/dropdown';
 import * as inputText from '@acusti/input-text';
 import * as matchmaking from '@acusti/matchmaking';
 import * as parsing from '@acusti/parsing';
-import * as styling from '@acusti/styling';
+import * as sheets from '@acusti/sheets';
 import * as textual from '@acusti/textual';
 import * as uniquify from '@acusti/uniquify';
 import * as useKeyboardEvents from '@acusti/use-keyboard-events';
@@ -37,7 +37,7 @@ const MODULES: ReadonlyMap<string, Readonly<Record<string, unknown>>> = new Map(
     ['@acusti/input-text', asModule(inputText)],
     ['@acusti/matchmaking', asModule(matchmaking)],
     ['@acusti/parsing', asModule(parsing)],
-    ['@acusti/styling', asModule(styling)],
+    ['@acusti/sheets', asModule(sheets)],
     ['@acusti/textual', asModule(textual)],
     ['@acusti/uniquify', asModule(uniquify)],
     ['@acusti/use-keyboard-events', asModule(useKeyboardEvents)],

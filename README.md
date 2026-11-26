@@ -55,7 +55,7 @@ _How the app is built, styled and shipped_
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | **[@acusti/vite-plugin-react-compiler][]** | [![version](https://npmx.dev/api/registry/badge/version/@acusti/vite-plugin-react-compiler)](https://npmx.dev/package/@acusti/vite-plugin-react-compiler) | Vite plugin that runs React Compiler natively via oxc-transform-react (no Babel)                            |
 | **[@acusti/vite-plugin-svg-react][]**      | [![version](https://npmx.dev/api/registry/badge/version/@acusti/vite-plugin-svg-react)](https://npmx.dev/package/@acusti/vite-plugin-svg-react)           | Vite ≥ 8 rolldown-native plugin that imports SVGs as typed React components                                 |
-| **[@acusti/styling][]**                    | [![version](https://npmx.dev/api/registry/badge/version/@acusti/styling)](https://npmx.dev/package/@acusti/styling)                                       | React stylesheets from CSS imports (`?sheet`), server-rendered and optionally left out of the client bundle |
+| **[@acusti/sheets][]**                     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/sheets)](https://npmx.dev/package/@acusti/sheets)                                         | React stylesheets from CSS imports (`?sheet`), server-rendered and optionally left out of the client bundle |
 
 ### Maintenance mode
 
@@ -92,8 +92,7 @@ not new features.
 [@acusti/parsing]:
     https://github.com/acusti/uikit/tree/main/packages/parsing
 [@acusti/post]: https://github.com/acusti/uikit/tree/main/packages/post
-[@acusti/styling]:
-    https://github.com/acusti/uikit/tree/main/packages/styling
+[@acusti/sheets]: https://github.com/acusti/uikit/tree/main/packages/sheets
 [@acusti/textual]:
     https://github.com/acusti/uikit/tree/main/packages/textual
 [@acusti/uniquify]:

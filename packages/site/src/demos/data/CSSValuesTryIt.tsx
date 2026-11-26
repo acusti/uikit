@@ -6,7 +6,7 @@ import {
     getUnitFromCSSValue,
 } from '@acusti/css-values';
 import InputText from '@acusti/input-text';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { useId, useState } from 'react';
 
 import DemoFrame from '../DemoFrame.js';

@@ -2,7 +2,7 @@
 // ways: JSON.parse on the text inside the code block, as a hand-rolled
 // reader would, and parseAsJSON on the whole response.
 import { parseAsJSON } from '@acusti/parsing';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { useEffect, useId, useState } from 'react';
 
 import DemoFrame from '../DemoFrame.js';
