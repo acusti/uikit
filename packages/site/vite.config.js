@@ -2,7 +2,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import styleSheets from '@acusti/styling/vite';
+import styleSheets from '@acusti/sheets/vite';
 import reactCompiler from '@acusti/vite-plugin-react-compiler';
 import svgReact from '@acusti/vite-plugin-svg-react';
 import { transform } from 'oxc-transform-react';

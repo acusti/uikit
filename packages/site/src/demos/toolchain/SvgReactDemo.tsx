@@ -5,7 +5,7 @@
 // browsing them runs none of the plugin’s code in the browser. A visitor’s
 // own SVG goes through the plugin’s code in the browser instead
 // (src/svg/visitor.ts), which loads once they reach for it.
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { type ComponentType, useEffect, useId, useRef, useState } from 'react';
 import examples from 'virtual:svg-react-examples';
 

@@ -1,5 +1,5 @@
 /*
- * a sheet the styling page never renders on the server: its text isn’t in the
+ * a sheet this page never renders on the server: its text isn’t in the
  * prerendered HTML or the client’s JavaScript, so mounting its component
  * fetches this file on demand and hoists a <style> into <head>
  */

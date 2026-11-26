@@ -1,5 +1,5 @@
 import InputText from '@acusti/input-text';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { capitalize, getInitials, getNameFromEmail } from '@acusti/textual';
 import { useId, useState } from 'react';
 

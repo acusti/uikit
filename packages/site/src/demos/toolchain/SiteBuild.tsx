@@ -1,6 +1,6 @@
 // “How this site is built”: the numbers the site’s own build gathered about
 // the Toolchain packages at work on it.
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { Suspense } from 'react';
 
 import { getPackage } from '../../catalog.js';
@@ -40,7 +40,7 @@ function Figures({ stats }: { stats: SiteStats }) {
     const keptOutGzipBytes = keptOut.reduce((total, sheet) => total + sheet.gzipBytes, 0);
     const components = compiler.site.components + compiler.kit.components;
     const hooks = compiler.site.hooks + compiler.kit.hooks;
-    const styling = getPackage('styling');
+    const sheetsPackage = getPackage('sheets');
     const compilerPlugin = getPackage('vite-plugin-react-compiler');
     const svgPlugin = getPackage('vite-plugin-svg-react');
     return (
@@ -52,10 +52,10 @@ function Figures({ stats }: { stats: SiteStats }) {
                 </p>
                 <figcaption className="toolchain-caption">
                     of CSS kept out of the client’s JavaScript by{' '}
-                    {styling == null ? (
-                        'styling'
+                    {sheetsPackage == null ? (
+                        'sheets'
                     ) : (
-                        <a href={getPackagePath(styling)}>styling</a>
+                        <a href={getPackagePath(sheetsPackage)}>sheets</a>
                     )}
                     , in {count(keptOut.length, 'sheet')} ({formatKB(keptOutGzipBytes)}{' '}
                     gzipped). Each page carries the sheets it uses in its HTML. The

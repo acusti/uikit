@@ -1,6 +1,6 @@
 /*
  * A card for the styling demo to style: a circle against a heavy rule.
- * Edit it on the styling page, and the edit renders through RuntimeStyle.
+ * Edit it on this page, and the edit renders through RuntimeStyle.
  */
 [data-sheet-demo] .card {
     display: grid;

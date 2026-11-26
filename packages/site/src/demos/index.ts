@@ -125,7 +125,7 @@ export const demos: ReadonlyArray<Demo> = [
         id: 'svg-react-props',
         packageName: '@acusti/vite-plugin-svg-react',
     },
-    { Component: StylingDemo, id: 'styling-sheet', packageName: '@acusti/styling' },
+    { Component: StylingDemo, id: 'styling-sheet', packageName: '@acusti/sheets' },
     // the Toolchain at work on this site, featured on the home page
     { Component: SiteBuild, id: SITE_BUILD_ID },
 ];

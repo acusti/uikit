@@ -1,4 +1,4 @@
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 
 import posterSheet from './poster.css?sheet';
 

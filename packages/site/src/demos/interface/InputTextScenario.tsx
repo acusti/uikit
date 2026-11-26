@@ -2,7 +2,7 @@
 // place (double-click or Enter, Escape to back out) and whose notes grow
 // with what you write.
 import InputText, { type InputElement, isIMEKeyEvent } from '@acusti/input-text';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import type { JsonValue } from '@acusti/uikit-stage';
 import { type KeyboardEvent, useRef, useState } from 'react';
 

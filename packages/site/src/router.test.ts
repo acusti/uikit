@@ -201,10 +201,10 @@ describe('useRoutedPathname', () => {
         let fourth: Promise<void> | undefined;
         act(() => {
             third = startNavigation('/packages/dropdown/', 'traverse');
-            fourth = startNavigation('/packages/styling/', 'push');
+            fourth = startNavigation('/packages/sheets/', 'push');
         });
         await Promise.all([third, fourth]);
-        expect(getPathname()).toBe('/packages/styling/');
+        expect(getPathname()).toBe('/packages/sheets/');
         expect(onPopState).toHaveBeenCalledTimes(1);
     });
 });

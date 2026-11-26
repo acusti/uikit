@@ -2,7 +2,7 @@
 // the scenario on a stage, and beside it a panel of what changes it and what
 // it reports. It carries .kit-theme, so the kit’s components inside it are
 // themed as the Playground’s are.
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { type ReactNode, useId } from 'react';
 
 import kitThemeSheet from '../../playground/kit-theme.css?sheet';

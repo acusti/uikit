@@ -1,5 +1,5 @@
 import InputText from '@acusti/input-text';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import uniquify from '@acusti/uniquify';
 import { type SubmitEvent, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';

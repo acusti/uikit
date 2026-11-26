@@ -1,7 +1,7 @@
 // What a forked Playground shows: the visitor’s code, what it renders, and
 // (in its own tab) what React Compiler makes of it. Loaded on the first
 // “Edit code”, so CodeMirror and sucrase stay off every page’s critical path.
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import {
     Component,
     type ComponentType,

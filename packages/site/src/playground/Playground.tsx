@@ -2,7 +2,7 @@
 // and the code that renders it. Its source of truth is a NodeSpec, the same
 // serializable document the Stage is made of, so an instance can move
 // between the two; the code is generated from the spec, never parsed back.
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import type { EventPayload, JsonValue, NodeSpec, PropValue } from '@acusti/uikit-stage';
 import { type ReactNode, useId, useState } from 'react';
 

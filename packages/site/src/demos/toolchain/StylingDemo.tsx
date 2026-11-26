@@ -4,7 +4,7 @@
 // live edits go through RuntimeStyle. A MutationObserver shows document.head
 // updating as you interact.
 import InputText, { type InputElement } from '@acusti/input-text';
-import { RuntimeStyle, Style, StyleProvider, type StyleSheet } from '@acusti/styling';
+import { RuntimeStyle, Style, StyleProvider, type StyleSheet } from '@acusti/sheets';
 import {
     type SubmitEvent,
     Suspense,

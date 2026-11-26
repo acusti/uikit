@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-/// <reference types="@acusti/styling/client" />
+/// <reference types="@acusti/sheets/client" />
 /// <reference types="@acusti/vite-plugin-svg-react/client" />
 
 /** the year the site was built in (vite.config.js) */

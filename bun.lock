@@ -209,6 +209,29 @@
         "vitest": "^5",
       },
     },
+    "packages/sheets": {
+      "name": "@acusti/sheets",
+      "version": "3.0.0",
+      "devDependencies": {
+        "@playwright/test": "^1.65.0",
+        "@testing-library/dom": "^10.4.1",
+        "@testing-library/react": "^16.3.2",
+        "@types/node": "^26.1.0",
+        "@types/react": "^19.3",
+        "@types/react-dom": "^19.3",
+        "happy-dom": "^21.0.4",
+        "react": "^19.3",
+        "react-dom": "^19.3",
+        "typescript": "^7",
+        "vite": "^8.0.0-0",
+        "vitest": "^5",
+      },
+      "peerDependencies": {
+        "react": "^19.2",
+        "react-dom": "^19.2",
+        "vite": ">=6.0.0",
+      },
+    },
     "packages/site": {
       "name": "@acusti/uikit-site",
       "version": "0.0.0",
@@ -220,7 +243,7 @@
         "@acusti/input-text": "workspace:^",
         "@acusti/matchmaking": "workspace:^",
         "@acusti/parsing": "workspace:^",
-        "@acusti/styling": "workspace:^",
+        "@acusti/sheets": "workspace:^",
         "@acusti/textual": "workspace:^",
         "@acusti/uikit-stage": "workspace:^",
         "@acusti/uniquify": "workspace:^",
@@ -272,29 +295,6 @@
         "typescript": "^7",
         "vite": "^8.0.0-0",
         "vitest": "^5",
-      },
-    },
-    "packages/styling": {
-      "name": "@acusti/styling",
-      "version": "3.0.0",
-      "devDependencies": {
-        "@playwright/test": "^1.65.0",
-        "@testing-library/dom": "^10.4.1",
-        "@testing-library/react": "^16.3.2",
-        "@types/node": "^26.1.0",
-        "@types/react": "^19.3",
-        "@types/react-dom": "^19.3",
-        "happy-dom": "^21.0.4",
-        "react": "^19.3",
-        "react-dom": "^19.3",
-        "typescript": "^7",
-        "vite": "^8.0.0-0",
-        "vitest": "^5",
-      },
-      "peerDependencies": {
-        "react": "^19.2",
-        "react-dom": "^19.2",
-        "vite": ">=6.0.0",
       },
     },
     "packages/textual": {
@@ -435,7 +435,7 @@
 
     "@acusti/post": ["@acusti/post@workspace:packages/post"],
 
-    "@acusti/styling": ["@acusti/styling@workspace:packages/styling"],
+    "@acusti/sheets": ["@acusti/sheets@workspace:packages/sheets"],
 
     "@acusti/textual": ["@acusti/textual@workspace:packages/textual"],
 

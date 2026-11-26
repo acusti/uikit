@@ -2,7 +2,7 @@
 // what parseAsJSON makes of it, next to what JSON.parse does.
 import InputText from '@acusti/input-text';
 import { parseAsJSON } from '@acusti/parsing';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { useId, useState } from 'react';
 
 import DemoFrame from '../DemoFrame.js';

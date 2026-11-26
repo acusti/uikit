@@ -4,7 +4,7 @@
 // measuring in JavaScript; the placement readout here only reports where it
 // landed.
 import Dropdown from '@acusti/dropdown';
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import type { JsonValue } from '@acusti/uikit-stage';
 import {
     type KeyboardEvent,

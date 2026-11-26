@@ -1,4 +1,4 @@
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { type ReactNode, useId } from 'react';
 
 import frameSheet from '../playground/frame.css?sheet';

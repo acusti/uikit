@@ -1,4 +1,4 @@
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { useEffect } from 'react';
 import { preload, preloadModule } from 'react-dom';
 

@@ -3,7 +3,7 @@
 // browser by the same bindings the build uses (a WASM worker, which loads
 // once the first edit needs it). The demo loads this module, and with it
 // CodeMirror and the highlighter, only once a visitor means to edit.
-import { Style } from '@acusti/styling';
+import { Style } from '@acusti/sheets';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import Highlighted from '../../Highlighted.js';

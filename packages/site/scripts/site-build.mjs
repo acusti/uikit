@@ -4,7 +4,7 @@
 // - virtual:svg-react-examples: the SVG playground’s examples, each as
 //   written, as optimized, and as the component @acusti/vite-plugin-svg-react
 //   generates for each variant of its options (src/svg/variants.ts)
-// - site-stats.json, beside the client build: the CSS bytes @acusti/styling
+// - site-stats.json, beside the client build: the CSS bytes @acusti/sheets
 //   kept out of the client’s JavaScript (and proof that none of it is
 //   there), the components and hooks the compiler memoized, and the SVGs
 //   imported with ?react. The server build reads it as virtual:site-stats;
