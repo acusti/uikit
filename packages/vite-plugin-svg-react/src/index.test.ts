@@ -278,12 +278,40 @@ describe('vite-plugin-svg-react', () => {
         expect(code).not.toContain('"g"');
     });
 
+    it('doesn’t close a stroked subpath that the next one continues', async () => {
+        // @oxvg/napi before 0.0.10 appended a Z to a subpath whose end the
+        // next subpath’s moveto started from, drawing a line back to M10 10
+        const { code } = await loadSVGComponent({
+            command: 'build',
+            optimize: true,
+            source:
+                '<svg xmlns="http://www.w3.org/2000/svg">' +
+                '<path stroke="#000" fill="none" d="M10 10l2-1m0 0-3-1"/></svg>',
+        });
+        expect(code).toMatch(/d: "m10 10[^"]*"/);
+        expect(code).not.toMatch(/d: "[^"]*[Zz][^"]*"/);
+    });
+
+    it('keeps a translate(1 1) left over when nested transforms collapse', async () => {
+        // @oxvg/napi before 0.0.10 took translate(1 1) for an identity and
+        // dropped it, moving the circle one unit up and left
+        const { code } = await loadSVGComponent({
+            command: 'build',
+            optimize: true,
+            source:
+                '<svg xmlns="http://www.w3.org/2000/svg">' +
+                '<g transform="translate(1 1)"><g transform="translate(-10 -10)">' +
+                '<g transform="translate(10 10)"><circle cx="5" cy="5" r="4"/></g></g></g></svg>',
+        });
+        expect(code).toContain('transform: "translate(1 1)"');
+    });
+
     it('runs an OXVG config object as the whole job list', async () => {
         // an OXVG config isn’t merged into a preset — it is the job list, so
         // a one-job config leaves everything the default preset would do
         const { code } = await loadSVGComponent({
             command: 'build',
-            optimize: { jobs: { collapseGroups: { field0: true } } },
+            optimize: { jobs: { collapseGroups: true } },
             source:
                 '<svg xmlns="http://www.w3.org/2000/svg">' +
                 '<desc>kept</desc><g><path d="M0 0h1"/></g></svg>',
@@ -362,7 +390,7 @@ describe('vite-plugin-svg-react', () => {
                 jobs: {
                     prefixIds: {
                         delim: '-',
-                        prefix: { field0: 'app', type: 'Prefix' },
+                        prefix: { prefix: 'app', type: 'Prefix' },
                         prefixClassNames: false,
                         prefixIds: true,
                     },
@@ -379,7 +407,7 @@ describe('vite-plugin-svg-react', () => {
         const { code } = await loadSVGComponent({
             command: 'build',
             optimize: {
-                jobs: extend({ type: 'Default' }, { removeDesc: { removeAny: true } }),
+                jobs: extend('Default', { removeDesc: { removeAny: true } }),
             },
             source:
                 '<svg xmlns="http://www.w3.org/2000/svg">' +
@@ -392,7 +420,7 @@ describe('vite-plugin-svg-react', () => {
         // the README’s recipe for ids referenced from outside the file (app
         // CSS, getElementById): the default preset minus cleanupIds, which
         // is also what keeps the plugin from adding prefixIds
-        const { cleanupIds: _cleanupIds, ...jobs } = extend({ type: 'Default' });
+        const { cleanupIds: _cleanupIds, ...jobs } = extend('Default');
         const { code } = await loadSVGComponent({
             command: 'build',
             optimize: { jobs },
@@ -435,10 +463,9 @@ describe('vite-plugin-svg-react', () => {
         // interface, and TypeScript gives interfaces no implicit index
         // signature — so typing the option as Record<string, unknown> would
         // fail tsc right here, as it did for the README’s own examples
-        const { cleanupIds: _cleanupIds, ...jobs } = extend(
-            { type: 'Default' },
-            { removeDesc: { removeAny: true } },
-        );
+        const { cleanupIds: _cleanupIds, ...jobs } = extend('Default', {
+            removeDesc: { removeAny: true },
+        });
         const { code } = await loadSVGComponent({
             command: 'build',
             optimize: { jobs },
@@ -590,7 +617,7 @@ describe('vite-plugin-svg-react', () => {
         // the ≤ 0.3 shape; the message has to name where the job list went
         expect(() =>
             // @ts-expect-error a job list goes under jobs
-            vitePluginSVGReact({ optimize: { collapseGroups: { field0: true } } }),
+            vitePluginSVGReact({ optimize: { collapseGroups: true } }),
         ).toThrow(/unsupported optimize options: collapseGroups.*under jobs/);
     });
 
@@ -612,6 +639,18 @@ describe('vite-plugin-svg-react', () => {
         ) => Promise<void>;
         await expect(configResolved({ command: 'build', root: '/app' })).rejects.toThrow(
             /OXVG rejected optimize\.jobs/,
+        );
+    });
+
+    it('rejects a job name OXVG doesn’t recognize, at config time', async () => {
+        // the README’s promise: a misspelled job fails the build, naming the
+        // key, rather than being skipped
+        const plugin = vitePluginSVGReact({ optimize: { jobs: { removeDescs: {} } } });
+        const configResolved = plugin.configResolved as (
+            config: Pick<ResolvedConfig, 'command' | 'root'>,
+        ) => Promise<void>;
+        await expect(configResolved({ command: 'build', root: '/app' })).rejects.toThrow(
+            /OXVG rejected optimize\.jobs: .*removeDescs/,
         );
     });
 
