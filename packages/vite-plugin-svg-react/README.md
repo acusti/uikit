@@ -171,9 +171,10 @@ npm install --save-dev @oxvg/napi
 svgReact({ optimize: true });
 ```
 
-`@oxvg/napi` is an optional peer dependency: install it to use `optimize`,
-and the plugin stays dependency-free if you don’t. Optimization runs on the
-raw SVG source, so the rest of the pipeline is unchanged by it.
+`@oxvg/napi` is an optional peer dependency: install it (0.0.10 or later)
+to use `optimize`. The plugin stays dependency-free if you don’t.
+Optimization runs on the raw SVG source, so the rest of the pipeline is
+unchanged by it.
 
 `optimize: true` runs OXVG’s default preset, which leaves `viewBox` alone
 (unlike SVGO’s `preset-default`), plus `prefixIds`. Ids come out minified
@@ -227,7 +228,7 @@ the rest of the preset as `jobs`:
 import { extend } from '@oxvg/napi';
 
 // the default preset minus cleanupIds
-const { cleanupIds, ...jobs } = extend({ type: 'Default' });
+const { cleanupIds, ...jobs } = extend('Default');
 
 svgReact({ optimize: { jobs } });
 ```
@@ -255,7 +256,7 @@ complete list of the optimizations to run, not a set of overrides on top of
 a preset, so this one runs a single optimization and nothing else:
 
 ```ts
-svgReact({ optimize: { jobs: { collapseGroups: { field0: true } } } });
+svgReact({ optimize: { jobs: { collapseGroups: true } } });
 ```
 
 The plugin owns one key in the list, `prefixIds`. A job list with
@@ -272,22 +273,19 @@ import { extend } from '@oxvg/napi';
 
 svgReact({
     optimize: {
-        jobs: extend(
-            { type: 'Default' },
-            {
-                prefixIds: {
-                    delim: '_',
-                    prefix: { type: 'Default' },
-                    prefixClassNames: true,
-                    prefixIds: true,
-                },
+        jobs: extend('Default', {
+            prefixIds: {
+                delim: '_',
+                prefix: { type: 'Default' },
+                prefixClassNames: true,
+                prefixIds: true,
             },
-        ),
+        }),
     },
 });
 ```
 
-A `prefix` of `{ type: 'Prefix', field0: 'app' }` or `{ type: 'None' }` is
+A `prefix` of `{ type: 'Prefix', prefix: 'app' }` or `{ type: 'None' }` is
 left alone.
 
 For the default preset with a change to it, build the job list with OXVG’s
@@ -298,10 +296,7 @@ import { extend } from '@oxvg/napi';
 
 svgReact({
     optimize: {
-        jobs: extend(
-            { type: 'Default' },
-            { removeDesc: { removeAny: true } },
-        ),
+        jobs: extend('Default', { removeDesc: { removeAny: true } }),
     },
 });
 ```
@@ -312,7 +307,7 @@ svgReact({
 import { extend } from '@oxvg/napi';
 
 // the default preset minus inlineStyles
-const { inlineStyles, ...jobs } = extend({ type: 'Default' });
+const { inlineStyles, ...jobs } = extend('Default');
 
 svgReact({ optimize: { jobs } });
 ```
@@ -329,16 +324,16 @@ svgReact({
 });
 ```
 
-Three more things about OXVG itself:
+OXVG rejects a job name it doesn’t recognize, so a misspelled job fails the
+build, naming the key; `satisfies Jobs` catches it in your editor first.
+Two more things about OXVG itself:
 
-1. A job name it doesn’t recognize is ignored silently, which is what
-   `satisfies Jobs` above is for.
-2. `inlineStyles`, in the default preset, folds a rule from an SVG’s own
+1. `inlineStyles`, in the default preset, folds a rule from an SVG’s own
    `<style>` element into a `style` attribute and drops the `class` that
    matched it — usually a generated name like `.cls-1`, but if you style by
    class name from your app’s CSS and the SVG carries its own rule for that
    class, leave `inlineStyles` out as above.
-3. Two jobs in the default preset remove boolean attributes:
+2. Two jobs in the default preset remove boolean attributes:
    `removeUnknownsAndDefaults` removes `hidden` and `inert` from SVG
    elements whatever their value, since they aren’t SVG attributes, and
    `removeEmptyAttrs` removes empty ones, such as `hidden=""` or
@@ -350,7 +345,7 @@ Three more things about OXVG itself:
     import { extend } from '@oxvg/napi';
 
     const { removeEmptyAttrs, removeUnknownsAndDefaults, ...jobs } =
-        extend({ type: 'Default' });
+        extend('Default');
 
     svgReact({
         optimize: {
@@ -384,7 +379,7 @@ the file and the line, and each still builds with `optimize` off:
   but not in XML. Without `optimize` it means what it does in HTML, and
   renders as `<svg hidden="">`; with it, `expected '=' not '>'`. Once
   normalized to `hidden=""` it builds, but the default preset then removes
-  it (see item 3 above).
+  it (see item 2 above).
 
 If you hit one of these, it’s the option and not your file: normalize the
 SVG once (`svgo`, or any XML formatter) or don’t use the `optimize` option.

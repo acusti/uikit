@@ -324,7 +324,7 @@
       "name": "@acusti/vite-plugin-svg-react",
       "version": "0.5.0",
       "devDependencies": {
-        "@oxvg/napi": "^0.0.7",
+        "@oxvg/napi": "^0.0.10",
         "@testing-library/react": "^16.3.2",
         "@types/node": "^26.1.0",
         "@types/react": "^19.3",
@@ -337,7 +337,7 @@
         "vitest": "^5",
       },
       "peerDependencies": {
-        "@oxvg/napi": ">=0.0.7",
+        "@oxvg/napi": ">=0.0.10",
         "vite": ">=8.0.0",
       },
       "optionalPeers": [
@@ -777,23 +777,23 @@
 
     "@oxlint/binding-win32-x64-msvc": ["@oxlint/binding-win32-x64-msvc@1.95.0", "", { "os": "win32", "cpu": "x64" }, "sha512-I/Fn+Fed1qzb1k2uRjMe2VRtRN1+ZObyU+E76B6v/Ul3Z6JdeAW5zBHSe0n5d8a0ZyU4iorzVy0Rw9LYgo3MSQ=="],
 
-    "@oxvg/napi": ["@oxvg/napi@0.0.7", "", { "optionalDependencies": { "@oxvg/napi-darwin-arm64": "0.0.7", "@oxvg/napi-darwin-x64": "0.0.7", "@oxvg/napi-linux-arm64-gnu": "0.0.7", "@oxvg/napi-linux-arm64-musl": "0.0.7", "@oxvg/napi-linux-x64-gnu": "0.0.7", "@oxvg/napi-linux-x64-musl": "0.0.7", "@oxvg/napi-win32-arm64-msvc": "0.0.7", "@oxvg/napi-win32-x64-msvc": "0.0.7" } }, "sha512-yqqemUhCCBGVfbqTjPmMXhXaKLkdXxEf4MLFaZPa00edfKP965CHHrPwggc6/KuusjQ9+zcA09mFE3nUEyt0dA=="],
+    "@oxvg/napi": ["@oxvg/napi@0.0.10", "", { "optionalDependencies": { "@oxvg/napi-darwin-arm64": "0.0.10", "@oxvg/napi-darwin-x64": "0.0.10", "@oxvg/napi-linux-arm64-gnu": "0.0.10", "@oxvg/napi-linux-arm64-musl": "0.0.10", "@oxvg/napi-linux-x64-gnu": "0.0.10", "@oxvg/napi-linux-x64-musl": "0.0.10", "@oxvg/napi-win32-arm64-msvc": "0.0.10", "@oxvg/napi-win32-x64-msvc": "0.0.10" } }, "sha512-TtLyS51GjY5w+DkBT8v0ViayP6ypW2cnr4uYzIzP04QFFwfAsL1ChVb98TdsMLw5FIjkjUUsy55VlH1w3Yv7Zg=="],
 
-    "@oxvg/napi-darwin-arm64": ["@oxvg/napi-darwin-arm64@0.0.7", "", { "os": "darwin", "cpu": "arm64" }, "sha512-wB1sMzdR0tDHv0+oqBgCFp1A+hbwgul9ZmOJBIVgcamJAwa7kAeNli4HYlZtUASmbZIZpc6ERmIXz5N2Siukyg=="],
+    "@oxvg/napi-darwin-arm64": ["@oxvg/napi-darwin-arm64@0.0.10", "", { "os": "darwin", "cpu": "arm64" }, "sha512-ye0cil3ZyS4uNESf0AZBmf40oBP3136jUKBqYQaWf4gV8YGbud1cD6cnkBqpdkqNxM8yZYLn9eizVkgPSfwTcQ=="],
 
-    "@oxvg/napi-darwin-x64": ["@oxvg/napi-darwin-x64@0.0.7", "", { "os": "darwin", "cpu": "x64" }, "sha512-oDgkpExxzn12xAQEQzU58OMUXPh88+mj4lMocxluSaNX8sx7zDBV8LMVjpUDJxxGFko4TSSj5VtdC4f62XueFw=="],
+    "@oxvg/napi-darwin-x64": ["@oxvg/napi-darwin-x64@0.0.10", "", { "os": "darwin", "cpu": "x64" }, "sha512-Nd1PKYriZ0EolyUMZUCv8n4x7ZD0e/GFW6nL8IcsKXSchKe39NKUsmgXtVDKmjOpiU1OLe4oYqj1eMQPcAxhyA=="],
 
-    "@oxvg/napi-linux-arm64-gnu": ["@oxvg/napi-linux-arm64-gnu@0.0.7", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-G5rjAsdTpBXJdXof3+G0h8udO3oV5UHRkV+B5goBG4r4N599A+AtJvmxRs5N75lDUuPY8W8WY+ZT5Nqr+RJf2A=="],
+    "@oxvg/napi-linux-arm64-gnu": ["@oxvg/napi-linux-arm64-gnu@0.0.10", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-GKSg0cvjQPyyNQS0k/gfShoWbfaqC1DC1fW5Oi6pHmS2+0tQPONdpOOoD37PD5fx5FOY3ewJ9tgPMCYVg2cdDg=="],
 
-    "@oxvg/napi-linux-arm64-musl": ["@oxvg/napi-linux-arm64-musl@0.0.7", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-T1NOQjnoGjE9q6bOjFyfUoHjcJEMjwLq71p51Rx802WWp89AnJB1ahuhSSbwwZ/FbaWZ/Bnu9PCnhMUs4J6mkQ=="],
+    "@oxvg/napi-linux-arm64-musl": ["@oxvg/napi-linux-arm64-musl@0.0.10", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-y0g4D9bYw+a97tMMah6ugrgK+rauRWHxjZ+mlB1yumPDqsiWZnxToGk7U7k0xyAAv9Bk800UyMpGYloOelp8ZQ=="],
 
-    "@oxvg/napi-linux-x64-gnu": ["@oxvg/napi-linux-x64-gnu@0.0.7", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-FDHlb6Ss8jPREoAk4sdprcnlBJcKz5N30CxLdOyKbOUC7nkodmnhKRyUseP1SuQofElsxGZUq9CPwW7VNwBx0w=="],
+    "@oxvg/napi-linux-x64-gnu": ["@oxvg/napi-linux-x64-gnu@0.0.10", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-064/iM+0Y/AMpjepnirU6+5GGizeica9FRmRQHuKBbVNYvoMtrEf9s/0Eu0DKpO7aCcN5j4Oxsp48b4ctLOKDw=="],
 
-    "@oxvg/napi-linux-x64-musl": ["@oxvg/napi-linux-x64-musl@0.0.7", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-7N1vVBV/QHQ5yMBRQM9vMU9rB0SKOqccXFFKk3m+h54EhkMIlycZL0xxeNO7lx0DDsosc0+KuprprRZAxz6+/A=="],
+    "@oxvg/napi-linux-x64-musl": ["@oxvg/napi-linux-x64-musl@0.0.10", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-LY2Va6vcI01koljz0qfwZZA4V9Nxuvy9OjhEwE4Mo00b7aF6X3IVbz2OeynsFVrpp0wk7+afTPeA6Jg/Q5S/Rg=="],
 
-    "@oxvg/napi-win32-arm64-msvc": ["@oxvg/napi-win32-arm64-msvc@0.0.7", "", { "os": "win32", "cpu": "arm64" }, "sha512-rCvsnfkqfZYsFoCb9dOU9vCt17BJkygzCgAUbmOrzv5CIOyseLLONspsCL7gv/HnCk/d4h+q4UClyvURBbRzoA=="],
+    "@oxvg/napi-win32-arm64-msvc": ["@oxvg/napi-win32-arm64-msvc@0.0.10", "", { "os": "win32", "cpu": "arm64" }, "sha512-FBJ9vrgfS/d0tP4OcbaxUPAgCe+7xjqeBD6mE0Lbi2xnwVNECG7AxXUE0UMsC3/x4/T7OLwXHXWYPsbiCa0Ggw=="],
 
-    "@oxvg/napi-win32-x64-msvc": ["@oxvg/napi-win32-x64-msvc@0.0.7", "", { "os": "win32", "cpu": "x64" }, "sha512-IrgikB6itQOqFg9VxK6YT6OWXfsZpV7l/PZgtfMG4A8p9IIgTT9A/7qyxMCQwJkccWG2ChmLv203L3XsVo9Kdw=="],
+    "@oxvg/napi-win32-x64-msvc": ["@oxvg/napi-win32-x64-msvc@0.0.10", "", { "os": "win32", "cpu": "x64" }, "sha512-7pzCmaCS3xU/B4ZFmwlLFISyxeQkyd1TOUpwyewyXr662WIx+iE/RZrEDJMHlBSC55D1MleyVOFD006/R1MsYQ=="],
 
     "@playwright/test": ["@playwright/test@1.65.1", "", { "dependencies": { "playwright": "1.65.1" }, "bin": { "playwright": "cli.js" } }, "sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw=="],
 

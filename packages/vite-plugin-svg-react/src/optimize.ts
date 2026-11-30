@@ -28,17 +28,14 @@ export type Optimizer = (svg: string, filePath: string) => string;
 type OXVG = {
     // a Record rather than OptimizeConfig: the result gets destructured, so
     // it has to be indexable here even though callers only pass it along
-    extend: (
-        preset: { type: 'Default' },
-        config?: OptimizeConfig,
-    ) => Record<string, unknown>;
+    extend: (preset: 'Default', config?: OptimizeConfig) => Record<string, unknown>;
     optimise: (svg: string, config?: OptimizeConfig) => string;
 };
 
 // The parameters of OXVG’s prefixIds job, as far as this plugin reads them
 type PrefixIdsJob = {
     delim: string;
-    prefix: { type: 'Default' } | { type: 'None' } | { field0: string; type: 'Prefix' };
+    prefix: { type: 'Default' } | { type: 'None' } | { prefix: string; type: 'Prefix' };
     prefixClassNames: boolean;
     prefixIds: boolean;
 };
@@ -75,7 +72,7 @@ const DEFAULT_PREFIX_IDS: PrefixIdsJob = {
 
 // what `optimize: true` runs: OXVG’s default preset plus the prefixIds above
 const getDefaultConfig = (extend: OXVG['extend']): OptimizeConfig =>
-    extend({ type: 'Default' }, { prefixIds: DEFAULT_PREFIX_IDS });
+    extend('Default', { prefixIds: DEFAULT_PREFIX_IDS });
 
 // A job list with cleanupIds gets the per-file prefixIds unless it brings
 // its own, so that a customized preset stays as collision-safe as the
@@ -186,7 +183,7 @@ export async function createOptimizer(
             ...config,
             prefixIds: {
                 ...filePrefixedJob,
-                prefix: { field0: getIdPrefix(filePath, root), type: 'Prefix' },
+                prefix: { prefix: getIdPrefix(filePath, root), type: 'Prefix' },
             },
         };
     };
