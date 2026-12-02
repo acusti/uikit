@@ -41,11 +41,13 @@ async function loadFixture({
     configResolved({ command });
 
     const filePath = join(import.meta.dirname, 'fixtures', fixture);
-    const load = plugin.load as (
-        this: { addWatchFile: (id: string) => void },
-        id: string,
-    ) => Promise<{ code: string }>;
-    const { code } = await load.call(
+    const load = plugin.load as {
+        handler: (
+            this: { addWatchFile: (id: string) => void },
+            id: string,
+        ) => Promise<{ code: string }>;
+    };
+    const { code } = await load.handler.call(
         { addWatchFile: () => undefined },
         `\0vite-plugin-svg-react:${filePath}`,
     );

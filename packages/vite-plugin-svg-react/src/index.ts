@@ -199,44 +199,51 @@ export default function vitePluginSVGReact(options: Options = {}): Plugin {
             if (optimizeSetting != null) await getOptimizer(optimizeSetting);
         },
         enforce: 'pre',
-        async load(id) {
-            if (!virtualModuleFilter.test(id)) return;
-            // extract the real file path from the virtual ID
-            const filePath = id.slice(VIRTUAL_PREFIX.length);
-            // the virtual id hides the on-disk source from Rollup, so
-            // editing the SVG wouldn’t invalidate this module otherwise
-            this.addWatchFile(filePath);
-            let svg = await fs.readFile(filePath, 'utf-8');
-            if (optimizeSetting != null && shouldOptimize(filePath)) {
-                svg = (await getOptimizer(optimizeSetting))(svg, filePath);
-            }
+        load: {
+            // checked before the call, so no other module in the app costs a
+            // trip into JS
+            filter: { id: virtualModuleFilter },
+            async handler(id) {
+                // extract the real file path from the virtual ID
+                const filePath = id.slice(VIRTUAL_PREFIX.length);
+                // the virtual id hides the on-disk source from Rollup, so
+                // editing the SVG wouldn’t invalidate this module otherwise
+                this.addWatchFile(filePath);
+                let svg = await fs.readFile(filePath, 'utf-8');
+                if (optimizeSetting != null && shouldOptimize(filePath)) {
+                    svg = (await getOptimizer(optimizeSetting))(svg, filePath);
+                }
 
-            const code = generateComponentModule(svg, filePath, componentOptions);
+                const code = generateComponentModule(svg, filePath, componentOptions);
 
-            const compiled = await transformWithOxc(code, filePath, {
-                jsx: { development, runtime: 'automatic' },
-                lang: 'tsx',
-            });
+                const compiled = await transformWithOxc(code, filePath, {
+                    jsx: { development, runtime: 'automatic' },
+                    lang: 'tsx',
+                });
 
-            return { code: compiled.code, map: compiled.map };
+                return { code: compiled.code, map: compiled.map };
+            },
         },
         name: 'vite-plugin-svg-react',
-        async resolveId(source, importer, resolveOptions) {
-            if (!svgReactImportFilter.test(source)) return null;
+        resolveId: {
+            // likewise for every other import specifier
+            filter: { id: svgReactImportFilter },
+            async handler(source, importer, resolveOptions) {
+                // remove the ?react suffix to resolve the actual SVG file
+                const svgPath = source.replace(/\?react$/, '');
 
-            // remove the ?react suffix to resolve the actual SVG file
-            const svgPath = source.replace(/\?react$/, '');
+                // resolve relative to importer
+                const resolved = await this.resolve(svgPath, importer, {
+                    ...resolveOptions,
+                    skipSelf: true,
+                });
+                if (resolved == null) return null;
 
-            // resolve relative to importer
-            const resolved = await this.resolve(svgPath, importer, {
-                ...resolveOptions,
-                skipSelf: true,
-            });
-            if (resolved == null) return null;
-
-            // return a virtual module ID that won’t be parsed as a real file
-            // the \0 prefix tells Vite/Rollup this is a virtual module
-            return { id: VIRTUAL_PREFIX + resolved.id };
+                // return a virtual module ID that won’t be parsed as a real
+                // file; the \0 prefix tells Vite/Rollup this is a virtual
+                // module
+                return { id: VIRTUAL_PREFIX + resolved.id };
+            },
         },
     };
 }

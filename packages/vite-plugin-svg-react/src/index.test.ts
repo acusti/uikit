@@ -1,9 +1,8 @@
-import type { ResolvedConfig } from 'vite';
-
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { extend } from '@oxvg/napi';
+import { createServer, type ResolvedConfig, type ViteDevServer } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 import vitePluginSVGReact, { type Options } from './index.js';
@@ -29,17 +28,23 @@ const ENTITY_SVG = `\
     <path d="M0 0h1"/>
 </svg>`;
 
-type LoadHook = (
-    this: { addWatchFile: (id: string) => void },
-    id: string,
-) => Promise<undefined | { code: string; map: unknown }>;
+type LoadHook = {
+    filter: { id: RegExp };
+    handler: (
+        this: { addWatchFile: (id: string) => void },
+        id: string,
+    ) => Promise<{ code: string; map: unknown }>;
+};
 
-type ResolveIdHook = (
-    this: { resolve: (source: string) => Promise<null | { id: string }> },
-    source: string,
-    importer: string | undefined,
-    options: object,
-) => Promise<null | { id: string }>;
+type ResolveIdHook = {
+    filter: { id: RegExp };
+    handler: (
+        this: { resolve: (source: string) => Promise<null | { id: string }> },
+        source: string,
+        importer: string | undefined,
+        options: object,
+    ) => Promise<null | { id: string }>;
+};
 
 async function loadSVGComponent({
     command,
@@ -75,7 +80,10 @@ async function loadSVGComponent({
                 watchedFiles.push(file);
             },
         };
-        const result = await load.call(context, `\0vite-plugin-svg-react:${filePath}`);
+        const result = await load.handler.call(
+            context,
+            `\0vite-plugin-svg-react:${filePath}`,
+        );
         return { ...result, filePath, watchedFiles };
     } finally {
         await rm(directory, { force: true, recursive: true });
@@ -120,7 +128,7 @@ describe('vite-plugin-svg-react', () => {
         const context = {
             resolve: (source: string) => Promise.resolve({ id: source }),
         };
-        const resolved = await resolveId.call(
+        const resolved = await resolveId.handler.call(
             context,
             '/project/icon.svg?react',
             '/project/app.tsx',
@@ -132,21 +140,46 @@ describe('vite-plugin-svg-react', () => {
         expect(resolved?.id.endsWith('.tsx')).toBe(false);
     });
 
-    it('ignores ids that aren’t its own', async () => {
+    it('declares hook filters that match only its own ids', () => {
         const plugin = vitePluginSVGReact();
         const resolveId = plugin.resolveId as ResolveIdHook;
-        const context = {
-            resolve: (source: string) => Promise.resolve({ id: source }),
-        };
-        // plain .svg imports stay on Vite’s asset pipeline
-        await expect(
-            resolveId.call(context, '/project/icon.svg', '/project/app.tsx', {}),
-        ).resolves.toBeNull();
-
         const load = plugin.load as LoadHook;
-        await expect(
-            load.call({ addWatchFile: () => undefined }, '/project/icon.svg'),
-        ).resolves.toBeUndefined();
+        expect(resolveId.filter.id.test('./icon.svg?react')).toBe(true);
+        // plain .svg imports stay on Vite’s asset pipeline
+        expect(resolveId.filter.id.test('./icon.svg')).toBe(false);
+        expect(resolveId.filter.id.test('./app.tsx')).toBe(false);
+        expect(load.filter.id.test('\0vite-plugin-svg-react:/project/icon.svg')).toBe(
+            true,
+        );
+        expect(load.filter.id.test('/project/icon.svg')).toBe(false);
+    });
+
+    // the tests above call the hooks directly; this one has Vite’s dev server
+    // apply the filters (render.test.tsx covers `vite build`)
+    it('transforms only .svg?react imports in the dev server', async () => {
+        const root = await mkdtemp(join(tmpdir(), 'vite-plugin-svg-react-'));
+        let server: null | ViteDevServer = null;
+        try {
+            await writeFile(join(root, 'icon.svg'), SVG);
+            server = await createServer({
+                configFile: false,
+                logLevel: 'silent',
+                optimizeDeps: { noDiscovery: true },
+                plugins: [vitePluginSVGReact()],
+                root,
+                server: { middlewareMode: true, ws: false },
+            });
+            const result =
+                await server.environments.ssr.transformRequest('/icon.svg?react');
+            expect(result?.code).toContain('react/jsx-dev-runtime');
+            // a plain .svg import stays on Vite’s asset pipeline
+            const asset = await server.environments.ssr.transformRequest('/icon.svg');
+            expect(asset?.code).toContain('data:image/svg+xml');
+            expect(asset?.code).not.toContain('jsx');
+        } finally {
+            await server?.close();
+            await rm(root, { force: true, recursive: true });
+        }
     });
 
     it('registers the source SVG as a watched file', async () => {
