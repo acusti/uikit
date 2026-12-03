@@ -390,8 +390,12 @@ type Props = {
      * (submenus) disclose rather than submit, so this fires for leaf items
      * only. A submit closes the dropdown 90ms later (unless the root dropdown
      * sets keepOpenOnSubmit), and the dropdown ignores any other submit in
-     * that time, so this isn’t called twice for a double press. For a nested
-     * (submenu) Dropdown, fires for submissions within its subtree only.
+     * that time, so this isn’t called twice for a double press. A press
+     * released on an item submits from the click that ends the press (or a
+     * task later if no click follows), so a popover="auto" shown from here
+     * isn’t light-dismissed by that click; the payload’s event is the press’s
+     * mouseup, which has finished dispatching by then. For a nested (submenu)
+     * Dropdown, fires for submissions within its subtree only.
      */
     onSubmitItem?: (payload: Item) => void;
     /**
