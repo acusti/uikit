@@ -1104,9 +1104,12 @@ function RootDropdown({
         syncSubmenuDisclosure();
     };
 
+    // Only the primary button opens the dropdown or chooses an item: a right
+    // press opens the page’s context menu, and a middle press scrolls or opens
+    // a link in a new tab
     const handleMouseDown = (event: ReactMouseEvent<HTMLElement>) => {
         if (onMouseDown) onMouseDown(event);
-        if (disabled || isOpenRef.current) return;
+        if (disabled || isOpenRef.current || event.button !== 0) return;
 
         setIsOpen(true);
         isOpeningRef.current = true;
@@ -1122,9 +1125,11 @@ function RootDropdown({
 
     const handleMouseUp = (event: ReactMouseEvent<HTMLElement>) => {
         if (onMouseUp) onMouseUp(event);
-        // If dropdown is still opening or isn’t open, is closing, or has a
-        // submit waiting on its click, do nothing
+        // If the release isn’t the primary button’s, the dropdown is still
+        // opening or isn’t open, is closing, or has a submit waiting on its
+        // click, do nothing
         if (
+            event.button !== 0 ||
             isOpeningRef.current ||
             !isOpenRef.current ||
             closingTimerRef.current != null ||

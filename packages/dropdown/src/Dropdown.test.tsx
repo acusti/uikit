@@ -1515,6 +1515,50 @@ describe('@acusti/dropdown', () => {
             expect(vi.getTimerCount()).toBe(0);
             expect(handleSubmitItem).not.toHaveBeenCalled();
         });
+
+        // a right press opens the page’s context menu and a middle press
+        // scrolls or opens a link in a new tab; neither chooses an item
+        it('submits nothing for a press of a button other than the primary one', () => {
+            vi.useFakeTimers();
+            onTestFinished(() => {
+                vi.useRealTimers();
+            });
+            const { handleSubmitItem } = renderMenu();
+            const item = screen.getByText('Item A');
+            fireEvent.mouseOver(item);
+            for (const button of [1, 2]) {
+                fireEvent.mouseDown(item, { button });
+                fireEvent.mouseUp(item, { button });
+                fireEvent(item, new MouseEvent('auxclick', { bubbles: true, button }));
+                act(() => {
+                    vi.advanceTimersByTime(0);
+                });
+            }
+
+            expect(handleSubmitItem).not.toHaveBeenCalled();
+            expect(screen.getByText('Item A')).toBeTruthy();
+        });
+    });
+
+    it('opens on a press of the primary button only', () => {
+        render(
+            <Dropdown>
+                <button type="button">Menu</button>
+                <ul>
+                    <li data-ukt-value="a">Item A</li>
+                </ul>
+            </Dropdown>,
+        );
+        const trigger = screen.getByRole('button', { name: 'Menu' });
+        for (const button of [1, 2]) {
+            fireEvent.mouseDown(trigger, { button });
+            expect(screen.queryByText('Item A')).toBeNull();
+            fireEvent.mouseUp(trigger, { button });
+        }
+
+        fireEvent.mouseDown(trigger, { button: 0 });
+        fireEvent.mouseUp(trigger, { button: 0 });
+        expect(screen.queryByText('Item A')).not.toBeNull();
     });
 
     it('leaves no close pending when an openOnHover dropdown unmounts as the pointer leaves', () => {
