@@ -1,5 +1,13 @@
 # @acusti/vite-plugin-svg-react
 
+## 0.6.1
+
+### Patch Changes
+
+- 50560f1: Improve build performance by declaring filters on the plugin’s
+  `resolveId` and `load` hooks, so that Rolldown only calls them for
+  `.svg?react` imports.
+
 ## 0.6.0
 
 ### Minor Changes
