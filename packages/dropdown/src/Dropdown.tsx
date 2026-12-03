@@ -216,8 +216,12 @@ export type Props = {
      * (submenus) disclose rather than submit, so this fires for leaf items
      * only. A submit closes the dropdown 90ms later (unless the root dropdown
      * sets keepOpenOnSubmit), and the dropdown ignores any other submit in
-     * that time, so this isn’t called twice for a double press. For a nested
-     * (submenu) Dropdown, fires for submissions within its subtree only.
+     * that time, so this isn’t called twice for a double press. A press
+     * released on an item submits from the click that ends the press (or a
+     * task later if no click follows), so a popover="auto" shown from here
+     * isn’t light-dismissed by that click; the payload’s event is the press’s
+     * mouseup, which has finished dispatching by then. For a nested (submenu)
+     * Dropdown, fires for submissions within its subtree only.
      */
     onSubmitItem?: (payload: Item) => void;
     /**
@@ -441,6 +445,9 @@ function RootDropdown({
     // handleBodyRef) and each nested Dropdown’s parent item (see registerSubmenu)
     const annotatedElementsRef = useRef<WeakSet<HTMLElement>>(new WeakSet());
     const closingTimerRef = useRef<null | TimeoutID>(null);
+    // Withdraws the submit of a press released on an item, which waits for the
+    // click that ends the press (see submitOnGestureClick)
+    const cancelPendingSubmitRef = useRef<null | (() => void)>(null);
     // Whether the press that opened the dropdown is still in progress, so its
     // mouseup neither closes nor submits. Never rendered, so a ref, not state
     const isOpeningRef = useRef(false);
@@ -741,6 +748,11 @@ function RootDropdown({
         closingTimerRef.current = null;
     };
 
+    const cancelPendingSubmit = () => {
+        cancelPendingSubmitRef.current?.();
+        cancelPendingSubmitRef.current = null;
+    };
+
     // End the press that opened the dropdown along with its 1s timer. A timer
     // left running would end a later open’s press partway through, and that
     // press’s mouseup would then close the menu it had just opened.
@@ -765,6 +777,7 @@ function RootDropdown({
         safeAreaRef.current = null;
         wasInSafeAreaRef.current = false;
         clearClosingTimer();
+        cancelPendingSubmit();
         // A self-dismissal — Escape, an outside click, or an item selection —
         // takes an enclosing menubar out of menu-mode. Switching menus,
         // clearing the open menu on hover, and focus changes pass
@@ -774,12 +787,17 @@ function RootDropdown({
         }
     };
 
-    // A submit closes the dropdown 90ms later, and props.openOnHover closes it
-    // 150ms after the pointer leaves. If it unmounts in either window, close it
-    // now so the timer can’t fire against unmounted DOM, and if <Activity>
-    // hides it, so it isn’t shown again still open.
+    // A submit closes the dropdown 90ms later, a press released on an item
+    // submits at the click that ends it, and props.openOnHover closes it 150ms
+    // after the pointer leaves. If it unmounts in any of those windows, close
+    // it now so nothing fires against unmounted DOM, and if <Activity> hides
+    // it, so it isn’t shown again still open.
     const flushPendingClose = useEffectEvent(() => {
-        if (closingTimerRef.current != null || hoverCloseTimerRef.current != null) {
+        if (
+            closingTimerRef.current != null ||
+            cancelPendingSubmitRef.current != null ||
+            hoverCloseTimerRef.current != null
+        ) {
             closeDropdown();
         }
     });
@@ -991,6 +1009,36 @@ function RootDropdown({
         dispatchToSubmenus('onSubmitItem', payload);
     };
 
+    // A press released on an item submits from the click that ends the press,
+    // not from its mouseup.
+    //
+    // 1. Why: browsers that run popover light dismiss on click
+    //    (whatwg/html#11536; Chromium’s LightDismissFromClick, on in Chrome
+    //    158) do it as they dispatch that click, so a popover="auto" that
+    //    onSubmitItem (or an item’s own popovertarget button) shows during
+    //    the mouseup would close again at once.
+    // 2. The click: it comes in the same task as the mouseup, so a listener
+    //    on the document gets it before the timer runs. It lands on the item,
+    //    or, for a press that began elsewhere, on the nearest element holding
+    //    both ends of the press.
+    // 3. The timer: it submits a release no click follows (a pressed element
+    //    that left the page, a mouseup dispatched alone) and disarms the
+    //    listener, so it can’t submit on some later, unrelated click.
+    const submitOnGestureClick = (event: ReactMouseEvent<HTMLElement>) => {
+        const ownerDocument = dropdownElement?.ownerDocument ?? document;
+        const submit = () => {
+            cancelPendingSubmit();
+            handleSubmitItem(event);
+        };
+        // capture, so the submit still runs before the item’s own handlers
+        ownerDocument.addEventListener('click', submit, true);
+        const timer = setTimeout(submit, 0);
+        cancelPendingSubmitRef.current = () => {
+            ownerDocument.removeEventListener('click', submit, true);
+            clearTimeout(timer);
+        };
+    };
+
     const handleMouseMove = (event: ReactMouseEvent<HTMLElement>) => {
         const { clientX, clientY } = event;
         currentInputMethodRef.current = 'mouse';
@@ -1085,11 +1133,13 @@ function RootDropdown({
 
     const handleMouseUp = (event: ReactMouseEvent<HTMLElement>) => {
         if (onMouseUp) onMouseUp(event);
-        // If dropdown is still opening or isn’t open or is closing, do nothing
+        // If dropdown is still opening or isn’t open, is closing, or has a
+        // submit waiting on its click, do nothing
         if (
             isOpeningRef.current ||
             !isOpenRef.current ||
-            closingTimerRef.current != null
+            closingTimerRef.current != null ||
+            cancelPendingSubmitRef.current != null
         ) {
             return;
         }
@@ -1141,7 +1191,7 @@ function RootDropdown({
             }
         }
 
-        handleSubmitItem(event);
+        submitOnGestureClick(event);
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
