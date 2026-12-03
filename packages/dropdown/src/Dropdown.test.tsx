@@ -1221,6 +1221,7 @@ describe('@acusti/dropdown', () => {
         fireEvent.mouseOver(item);
         fireEvent.mouseDown(item);
         fireEvent.mouseUp(item);
+        fireEvent.click(item);
 
         // A MutationObserver callback is a microtask, so it runs right after
         // the (timer-driven) commit that takes the menu out and before that
@@ -1288,6 +1289,9 @@ describe('@acusti/dropdown', () => {
         fireEvent.mouseMove(item, { clientX: 0, clientY: 40 });
         fireEvent.mouseOver(item);
         fireEvent.mouseUp(item);
+        // the click of a press that ends on another element goes to the
+        // nearest element containing both
+        fireEvent.click(item.closest('.uktdropdown')!);
         act(() => {
             vi.advanceTimersByTime(950);
         });
@@ -1319,6 +1323,7 @@ describe('@acusti/dropdown', () => {
         fireEvent.mouseOver(item);
         // Submits, which closes the dropdown 90ms later
         fireEvent.mouseUp(item);
+        fireEvent.click(item);
         expect(vi.getTimerCount()).toBe(1);
 
         unmount();
@@ -1370,12 +1375,146 @@ describe('@acusti/dropdown', () => {
         fireEvent.mouseOver(item);
         // Submits, which closes the dropdown 90ms later
         fireEvent.mouseUp(item);
+        fireEvent.click(item);
         rerender(renderInActivity('hidden'));
         act(() => {
             vi.advanceTimersByTime(90);
         });
         rerender(renderInActivity('visible'));
         expect(screen.queryByText('Item A')).toBeNull();
+    });
+
+    // A browser runs popover light dismiss as it dispatches a click, so a
+    // popover="auto" that onSubmitItem shows while a mouseup is dispatched
+    // would be closed by the click that follows. Submitting from that click
+    // shows the popover after the check instead.
+    describe('a press released on an item', () => {
+        const renderMenu = (props?: Partial<Props>) => {
+            const handleSubmitItem = vi.fn<(payload: Item) => void>();
+            const result = render(
+                <Dropdown isOpenOnMount onSubmitItem={handleSubmitItem} {...props}>
+                    <button type="button">Menu</button>
+                    <ul data-testid="list">
+                        <li data-ukt-value="a">Item A</li>
+                        <li data-ukt-value="b">Item B</li>
+                    </ul>
+                </Dropdown>,
+            );
+            return { ...result, handleSubmitItem };
+        };
+
+        it('submits the item from the click that ends the press', () => {
+            const { handleSubmitItem } = renderMenu();
+            const item = screen.getByText('Item A');
+            fireEvent.mouseOver(item);
+            fireEvent.mouseDown(item);
+            fireEvent.mouseUp(item);
+            expect(handleSubmitItem).not.toHaveBeenCalled();
+
+            fireEvent.click(item);
+            expect(handleSubmitItem).toHaveBeenCalledTimes(1);
+            expect(handleSubmitItem.mock.calls[0]?.[0].value).toBe('a');
+        });
+
+        // the click of a press that ends on another element goes to the
+        // nearest element containing both, not to the item
+        it('submits from a click that lands on an ancestor of the item', () => {
+            const { handleSubmitItem } = renderMenu();
+            const item = screen.getByText('Item B');
+            fireEvent.mouseDown(screen.getByText('Item A'));
+            fireEvent.mouseOver(item);
+            fireEvent.mouseUp(item);
+            fireEvent.click(screen.getByTestId('list'));
+
+            expect(handleSubmitItem).toHaveBeenCalledTimes(1);
+            expect(handleSubmitItem.mock.calls[0]?.[0].value).toBe('b');
+        });
+
+        // no click follows a release whose pressed element left the page, or
+        // a mouseup that a test or a script dispatches alone
+        it('submits the item a task later when no click follows the release', () => {
+            vi.useFakeTimers();
+            onTestFinished(() => {
+                vi.useRealTimers();
+            });
+            const { handleSubmitItem } = renderMenu();
+            const item = screen.getByText('Item A');
+            fireEvent.mouseOver(item);
+            fireEvent.mouseUp(item);
+            expect(handleSubmitItem).not.toHaveBeenCalled();
+
+            act(() => {
+                vi.advanceTimersByTime(0);
+            });
+            expect(handleSubmitItem).toHaveBeenCalledTimes(1);
+        });
+
+        it('submits the item once, whatever is clicked after the release', () => {
+            vi.useFakeTimers();
+            onTestFinished(() => {
+                vi.useRealTimers();
+            });
+            const { handleSubmitItem } = renderMenu({ keepOpenOnSubmit: true });
+            const item = screen.getByText('Item A');
+            fireEvent.mouseOver(item);
+            fireEvent.mouseUp(item);
+            fireEvent.click(item);
+            act(() => {
+                vi.advanceTimersByTime(0);
+            });
+            fireEvent.click(document.body);
+            expect(handleSubmitItem).toHaveBeenCalledTimes(1);
+
+            // released with no click: the timer submits, and a click on
+            // anything later is its own
+            fireEvent.mouseOver(item);
+            fireEvent.mouseUp(item);
+            act(() => {
+                vi.advanceTimersByTime(0);
+            });
+            fireEvent.click(document.body);
+            expect(handleSubmitItem).toHaveBeenCalledTimes(2);
+        });
+
+        it('clicks the item’s one button from the click that ends the press', () => {
+            const handleClick = vi.fn<() => void>();
+            render(
+                <Dropdown isOpenOnMount>
+                    <button type="button">Menu</button>
+                    <ul>
+                        <li data-testid="item" data-ukt-value="a">
+                            <button onClick={handleClick} type="button">
+                                Item A
+                            </button>
+                        </li>
+                    </ul>
+                </Dropdown>,
+            );
+            // the press lands in the item’s padding, outside its button
+            const item = screen.getByTestId('item');
+            fireEvent.mouseOver(item);
+            fireEvent.mouseUp(item);
+            expect(handleClick).not.toHaveBeenCalled();
+
+            fireEvent.click(item);
+            expect(handleClick).toHaveBeenCalledTimes(1);
+        });
+
+        it('submits nothing when it unmounts before the click', () => {
+            vi.useFakeTimers();
+            onTestFinished(() => {
+                vi.useRealTimers();
+            });
+            const { handleSubmitItem, unmount } = renderMenu();
+            const item = screen.getByText('Item A');
+            fireEvent.mouseOver(item);
+            fireEvent.mouseUp(item);
+            unmount();
+            fireEvent.click(document.body);
+
+            expect(vi.getTimerCount()).toBe(0);
+            expect(handleSubmitItem).not.toHaveBeenCalled();
+        });
     });
 
     it('leaves no close pending when an openOnHover dropdown unmounts as the pointer leaves', () => {
@@ -2656,7 +2795,9 @@ describe('@acusti/dropdown', () => {
 
             await user.click(screen.getByRole('button', { name: 'Menu' }));
             await user.keyboard('{ArrowDown}'); // “One” becomes active
-            fireEvent.mouseUp(screen.getByText('Two'));
+            const clickedItem = screen.getByText('Two');
+            fireEvent.mouseUp(clickedItem);
+            fireEvent.click(clickedItem);
 
             expect(handleSubmitItem).toHaveBeenCalledTimes(1);
             expect(handleSubmitItem).toHaveBeenCalledWith(
@@ -2671,7 +2812,9 @@ describe('@acusti/dropdown', () => {
 
             await user.click(screen.getByRole('button', { name: 'Menu' }));
             await user.keyboard('{ArrowDown}'); // “One” becomes active
-            fireEvent.mouseUp(screen.getByTestId('separator'));
+            const separator = screen.getByTestId('separator');
+            fireEvent.mouseUp(separator);
+            fireEvent.click(separator);
 
             expect(handleSubmitItem).not.toHaveBeenCalled();
             // Like macOS, the click is a no-op: the menu stays open with
@@ -2686,7 +2829,9 @@ describe('@acusti/dropdown', () => {
 
             await user.click(screen.getByRole('button', { name: 'Menu' }));
             await user.keyboard('{ArrowDown}'); // “One” becomes active
-            fireEvent.mouseUp(screen.getByText('Three'));
+            const disabledItem = screen.getByText('Three');
+            fireEvent.mouseUp(disabledItem);
+            fireEvent.click(disabledItem);
 
             expect(handleSubmitItem).not.toHaveBeenCalled();
             expect(screen.getByText('One').hasAttribute('data-ukt-active')).toBe(true);
@@ -3346,6 +3491,7 @@ describe('@acusti/dropdown', () => {
             fireEvent.mouseOver(parentItem);
             expect(parentItem.hasAttribute('data-ukt-active')).toBe(true);
             fireEvent.mouseUp(parentItem);
+            fireEvent.click(parentItem);
 
             expect(handleSubmitItem).not.toHaveBeenCalled();
             expect(parentItem.getAttribute('aria-expanded')).toBe('true');
@@ -3362,6 +3508,7 @@ describe('@acusti/dropdown', () => {
             const parentItem = getParentItem();
             fireEvent.mouseOver(parentItem);
             fireEvent.mouseUp(parentItem);
+            fireEvent.click(parentItem);
 
             const centerItem = screen.getByText('Center');
             fireEvent.mouseOver(centerItem);
@@ -3369,6 +3516,7 @@ describe('@acusti/dropdown', () => {
             // the parent stays on the active path
             expect(parentItem.hasAttribute('data-ukt-active')).toBe(true);
             fireEvent.mouseUp(centerItem);
+            fireEvent.click(centerItem);
 
             expect(handleSubmitItem).toHaveBeenCalledTimes(1);
             expect(handleSubmitItem).toHaveBeenCalledWith(
@@ -5333,6 +5481,7 @@ describe('@acusti/dropdown', () => {
             fireEvent.mouseOver(item);
             fireEvent.mouseDown(item);
             fireEvent.mouseUp(item);
+            fireEvent.click(item);
 
             expect(handleSubmitItem).toHaveBeenCalledWith(
                 expect.objectContaining({ value: 'delta' }),
