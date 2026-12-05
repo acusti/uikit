@@ -322,7 +322,7 @@
     },
     "packages/vite-plugin-svg-react": {
       "name": "@acusti/vite-plugin-svg-react",
-      "version": "0.5.0",
+      "version": "0.6.1",
       "devDependencies": {
         "@oxvg/napi": "^0.0.10",
         "@testing-library/react": "^16.3.2",
