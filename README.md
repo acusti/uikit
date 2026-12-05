@@ -6,9 +6,9 @@
 [![Top language](https://img.shields.io/github/languages/top/acusti/uikit?style=for-the-badge)](https://github.com/acusti/uikit/search?l=typescript)
 [![Commits per month](https://img.shields.io/github/commit-activity/m/acusti/uikit?style=for-the-badge)](https://github.com/acusti/uikit/pulse)
 
-_UI toolkit monorepo containing a React component library, UI utilities, a
-generative AI LLM parser, an [AWS AppSync](https://aws.amazon.com/appsync/)
-fetch utility, and more_
+_UI toolkit monorepo containing React components and hooks, utilities for
+parsing and matching text (including a forgiving JSON parser for LLM
+output), Vite plugins, and more_
 
 ## Packages
 
