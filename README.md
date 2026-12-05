@@ -79,8 +79,6 @@ not new features.
     https://github.com/acusti/uikit/tree/main/packages/vite-plugin-react-compiler
 [@acusti/vite-plugin-svg-react]:
     https://github.com/acusti/uikit/tree/main/packages/vite-plugin-svg-react
-[@acusti/webcrypto]:
-    https://github.com/acusti/uikit/tree/main/packages/webcrypto
 
 The React components are documented and illustrated in the [storybook
 instance][], which is located at [`packages/docs/`][packages/docs] in the
