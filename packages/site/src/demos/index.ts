@@ -4,7 +4,10 @@
 // names one for a group.
 import type { ComponentType } from 'react';
 
+import CSSValuesTryIt from './data/CSSValuesTryIt.js';
 import MatchmakingRanking from './data/MatchmakingRanking.js';
+import TextualTryIt from './data/TextualTryIt.js';
+import UniquifyTryIt from './data/UniquifyTryIt.js';
 import BreakThisJSON from './parsing/BreakThisJSON.js';
 import ParsingStream from './parsing/ParsingStream.js';
 
@@ -23,6 +26,13 @@ export const demos: ReadonlyArray<Demo> = [
         Component: MatchmakingRanking,
         id: 'matchmaking-ranking',
         packageName: '@acusti/matchmaking',
+    },
+    { Component: UniquifyTryIt, id: 'uniquify-try-it', packageName: '@acusti/uniquify' },
+    { Component: TextualTryIt, id: 'textual-try-it', packageName: '@acusti/textual' },
+    {
+        Component: CSSValuesTryIt,
+        id: 'css-values-try-it',
+        packageName: '@acusti/css-values',
     },
 ];
 
