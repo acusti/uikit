@@ -283,7 +283,7 @@
     },
     "packages/uniquify": {
       "name": "@acusti/uniquify",
-      "version": "0.8.1",
+      "version": "0.9.0",
       "devDependencies": {
         "typescript": "^7",
         "vite": "^8.0.0-0",
