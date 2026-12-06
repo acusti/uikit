@@ -16,6 +16,7 @@ import InputTextScenario from './interface/InputTextScenario.js';
 import KeyboardEventsScenario from './interface/KeyboardEventsScenario.js';
 import BreakThisJSON from './parsing/BreakThisJSON.js';
 import ParsingStream from './parsing/ParsingStream.js';
+import SvgReactDemo from './toolchain/SvgReactDemo.js';
 
 export type Demo = {
     Component: ComponentType;
@@ -69,6 +70,11 @@ export const demos: ReadonlyArray<Demo> = [
         Component: CompilerExamples,
         id: 'compiler-examples',
         packageName: '@acusti/vite-plugin-react-compiler',
+    },
+    {
+        Component: SvgReactDemo,
+        id: 'svg-react-props',
+        packageName: '@acusti/vite-plugin-svg-react',
     },
 ];
 
