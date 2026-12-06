@@ -186,4 +186,10 @@ describe('Playground', () => {
             'initialValue="Quarterly ink usage"',
         );
     });
+
+    it('leaves out the callback log for a component with no callbacks', () => {
+        render(<Playground entry={{ ...inputText, callbacks: {} }} />);
+        expect(screen.queryByRole('heading', { name: 'Callbacks' })).toBeNull();
+        expect(screen.getByRole('heading', { name: 'Props' })).toBeDefined();
+    });
 });

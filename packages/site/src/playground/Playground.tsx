@@ -187,7 +187,10 @@ export default function Playground({
                     onChange={handleChange}
                     values={sanitized.values}
                 />
-                <EventLog entry={entry} events={events} />
+                {/* a component with no callbacks has nothing to log */}
+                {Object.keys(entry.callbacks).length > 0 ? (
+                    <EventLog entry={entry} events={events} />
+                ) : null}
             </div>
         </section>
     );
