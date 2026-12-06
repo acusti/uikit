@@ -23,3 +23,8 @@
     border-top: var(--rule) solid var(--ink);
     font-size: var(--step--1);
 }
+
+.toolchain-svg {
+    max-width: 100%;
+    height: auto;
+}
