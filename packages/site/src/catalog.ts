@@ -41,6 +41,7 @@ export type ShapeName = 'circle' | 'square' | 'triangle';
 export const groups: ReadonlyArray<Group> = [
     {
         colour: 'magenta',
+        featured: 'dropdown-scenario',
         id: 'interface',
         name: 'Interface',
         role: 'Components people touch, and the keyboard layer under them',
