@@ -12,20 +12,42 @@ output), Vite plugins, and more_
 
 ## Packages
 
+Actively developed packages are grouped by the role they play in building a
+React app. Packages in maintenance mode are listed after them.
+
+### Interface
+
+_Components people touch, and the keyboard layer under them_
+
+| NPM Package Name                    | Version                                                                                                                                     | Description                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **[@acusti/dropdown][]**            | [![version](https://npmx.dev/api/registry/badge/version/@acusti/dropdown)](https://npmx.dev/package/@acusti/dropdown)                       | React component that renders a dropdown with a trigger, plus search, keyboard access and submenus          |
+| **[@acusti/date-picker][]**         | [![version](https://npmx.dev/api/registry/badge/version/@acusti/date-picker)](https://npmx.dev/package/@acusti/date-picker)                 | React component that renders a date picker with range support                                              |
+| **[@acusti/input-text][]**          | [![version](https://npmx.dev/api/registry/badge/version/@acusti/input-text)](https://npmx.dev/package/@acusti/input-text)                   | React component that renders a semi-controlled text input with `multiLine` and `selectTextOnFocus` support |
+| **[@acusti/css-value-input][]**     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/css-value-input)](https://npmx.dev/package/@acusti/css-value-input)         | React component that renders a text input for CSS values, with units, arrow-key increments and validation  |
+| **[@acusti/use-keyboard-events][]** | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-keyboard-events)](https://npmx.dev/package/@acusti/use-keyboard-events) | React hook that runs document-level key handlers by priority, skipping keys a focused text field uses      |
+
+### Data
+
+_Making sense of messy text and values_
+
+| NPM Package Name            | Version                                                                                                                     | Description                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **[@acusti/parsing][]**     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/parsing)](https://npmx.dev/package/@acusti/parsing)         | Loosely parse a string as JSON with numerous affordances for syntax errors |
+| **[@acusti/matchmaking][]** | [![version](https://npmx.dev/api/registry/badge/version/@acusti/matchmaking)](https://npmx.dev/package/@acusti/matchmaking) | Utilities for approximate string matching (i.e. fuzzy search)              |
+| **[@acusti/uniquify][]**    | [![version](https://npmx.dev/api/registry/badge/version/@acusti/uniquify)](https://npmx.dev/package/@acusti/uniquify)       | A function that ensures a string is unique amongst items                   |
+| **[@acusti/textual][]**     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/textual)](https://npmx.dev/package/@acusti/textual)         | Utilities for transforming and formatting text                             |
+| **[@acusti/css-values][]**  | [![version](https://npmx.dev/api/registry/badge/version/@acusti/css-values)](https://npmx.dev/package/@acusti/css-values)   | Utilities for parsing different types of CSS values                        |
+
+### Toolchain
+
+_How the app is built, styled and shipped_
+
 | NPM Package Name                           | Version                                                                                                                                                   | Description                                                                                                 |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **[@acusti/css-value-input][]**            | [![version](https://npmx.dev/api/registry/badge/version/@acusti/css-value-input)](https://npmx.dev/package/@acusti/css-value-input)                       | React component that renders a text input for CSS values, with units, arrow-key increments and validation   |
-| **[@acusti/date-picker][]**                | [![version](https://npmx.dev/api/registry/badge/version/@acusti/date-picker)](https://npmx.dev/package/@acusti/date-picker)                               | React component that renders a date picker with range support                                               |
-| **[@acusti/dropdown][]**                   | [![version](https://npmx.dev/api/registry/badge/version/@acusti/dropdown)](https://npmx.dev/package/@acusti/dropdown)                                     | React component that renders a dropdown with a trigger, plus search, keyboard access and submenus           |
-| **[@acusti/input-text][]**                 | [![version](https://npmx.dev/api/registry/badge/version/@acusti/input-text)](https://npmx.dev/package/@acusti/input-text)                                 | React component that renders a semi-controlled text input with `multiLine` and `selectTextOnFocus` support  |
-| **[@acusti/matchmaking][]**                | [![version](https://npmx.dev/api/registry/badge/version/@acusti/matchmaking)](https://npmx.dev/package/@acusti/matchmaking)                               | Utilities for approximate string matching (i.e. fuzzy search)                                               |
-| **[@acusti/parsing][]**                    | [![version](https://npmx.dev/api/registry/badge/version/@acusti/parsing)](https://npmx.dev/package/@acusti/parsing)                                       | Loosely parse a string as JSON with numerous affordances for syntax errors                                  |
-| **[@acusti/styling][]**                    | [![version](https://npmx.dev/api/registry/badge/version/@acusti/styling)](https://npmx.dev/package/@acusti/styling)                                       | React stylesheets from CSS imports (`?sheet`), server-rendered and optionally left out of the client bundle |
-| **[@acusti/uniquify][]**                   | [![version](https://npmx.dev/api/registry/badge/version/@acusti/uniquify)](https://npmx.dev/package/@acusti/uniquify)                                     | A function that ensures a string is unique amongst items                                                    |
-| **[@acusti/use-bounding-client-rect][]**   | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-bounding-client-rect)](https://npmx.dev/package/@acusti/use-bounding-client-rect)     | React hook for getting an element’s `boundingClientRect`                                                    |
-| **[@acusti/use-keyboard-events][]**        | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-keyboard-events)](https://npmx.dev/package/@acusti/use-keyboard-events)               | React hook that runs document-level key handlers by priority, skipping keys a focused text field uses       |
 | **[@acusti/vite-plugin-react-compiler][]** | [![version](https://npmx.dev/api/registry/badge/version/@acusti/vite-plugin-react-compiler)](https://npmx.dev/package/@acusti/vite-plugin-react-compiler) | Vite plugin that runs React Compiler natively via oxc-transform-react (no Babel)                            |
 | **[@acusti/vite-plugin-svg-react][]**      | [![version](https://npmx.dev/api/registry/badge/version/@acusti/vite-plugin-svg-react)](https://npmx.dev/package/@acusti/vite-plugin-svg-react)           | Vite ≥ 8 rolldown-native plugin that imports SVGs as typed React components                                 |
+| **[@acusti/styling][]**                    | [![version](https://npmx.dev/api/registry/badge/version/@acusti/styling)](https://npmx.dev/package/@acusti/styling)                                       | React stylesheets from CSS imports (`?sheet`), server-rendered and optionally left out of the client bundle |
 
 ### Maintenance mode
 
@@ -33,14 +55,13 @@ These packages are stable and still published, but are no longer under
 active development. They get fixes for bugs and compatibility issues, but
 not new features.
 
-| NPM Package Name                     | Version                                                                                                                                       | Description                                                                                              |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **[@acusti/appsync-fetch][]**        | [![version](https://npmx.dev/api/registry/badge/version/@acusti/appsync-fetch)](https://npmx.dev/package/@acusti/appsync-fetch)               | A promise-based node.js function for making AWS AppSync API graphql requests                             |
-| **[@acusti/aws-signature-v4][]**     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/aws-signature-v4)](https://npmx.dev/package/@acusti/aws-signature-v4)         | An isomorphic module implementing the [AWS Signature V4 (SigV4) signing process][aws sigv4] for requests |
-| **[@acusti/css-values][]**           | [![version](https://npmx.dev/api/registry/badge/version/@acusti/css-values)](https://npmx.dev/package/@acusti/css-values)                     | Utilities for parsing different types of CSS values                                                      |
-| **[@acusti/post][]**                 | [![version](https://npmx.dev/api/registry/badge/version/@acusti/post)](https://npmx.dev/package/@acusti/post)                                 | A promise-based node.js function for making graphql requests                                             |
-| **[@acusti/textual][]**              | [![version](https://npmx.dev/api/registry/badge/version/@acusti/textual)](https://npmx.dev/package/@acusti/textual)                           | Utilities for transforming and formatting text                                                           |
-| **[@acusti/use-is-out-of-bounds][]** | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-is-out-of-bounds)](https://npmx.dev/package/@acusti/use-is-out-of-bounds) | React hook to check if an element is outside its parent’s bounds                                         |
+| NPM Package Name                         | Version                                                                                                                                               | Description                                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **[@acusti/post][]**                     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/post)](https://npmx.dev/package/@acusti/post)                                         | A promise-based node.js function for making graphql requests                                             |
+| **[@acusti/appsync-fetch][]**            | [![version](https://npmx.dev/api/registry/badge/version/@acusti/appsync-fetch)](https://npmx.dev/package/@acusti/appsync-fetch)                       | A promise-based node.js function for making AWS AppSync API graphql requests                             |
+| **[@acusti/aws-signature-v4][]**         | [![version](https://npmx.dev/api/registry/badge/version/@acusti/aws-signature-v4)](https://npmx.dev/package/@acusti/aws-signature-v4)                 | An isomorphic module implementing the [AWS Signature V4 (SigV4) signing process][aws sigv4] for requests |
+| **[@acusti/use-is-out-of-bounds][]**     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-is-out-of-bounds)](https://npmx.dev/package/@acusti/use-is-out-of-bounds)         | React hook to check if an element is outside its parent’s bounds                                         |
+| **[@acusti/use-bounding-client-rect][]** | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-bounding-client-rect)](https://npmx.dev/package/@acusti/use-bounding-client-rect) | React hook for getting an element’s `boundingClientRect`                                                 |
 
 [@acusti/appsync-fetch]:
     https://github.com/acusti/uikit/tree/main/packages/appsync-fetch
