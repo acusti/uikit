@@ -6,6 +6,7 @@ import CSSValueInput from '@acusti/css-value-input';
 import { DatePicker } from '@acusti/date-picker';
 import Dropdown from '@acusti/dropdown';
 import InputText from '@acusti/input-text';
+import { Style } from '@acusti/styling';
 import type { JsonValue } from '@acusti/uikit-stage';
 import uniquify from '@acusti/uniquify';
 import { useId, useRef, useState } from 'react';
@@ -20,6 +21,8 @@ import {
     parseCSSLength,
     toLocalDate,
 } from './controls.js';
+import kitThemeSheet from './kit-theme.css?sheet';
+import propsPanelSheet from './props-panel.css?sheet';
 import type { ControlValues } from './registry.js';
 
 type ChangeHandler = (name: string, value: JsonValue | undefined) => void;
@@ -62,7 +65,9 @@ export default function PropsPanel({
             KIND_ORDER.indexOf(first.kind) - KIND_ORDER.indexOf(second.kind),
     );
     return (
-        <fieldset className="playground-props" disabled={disabled}>
+        <fieldset className="playground-props kit-theme" disabled={disabled}>
+            <Style sheet={kitThemeSheet} />
+            <Style sheet={propsPanelSheet} />
             <legend className="visually-hidden">Props</legend>
             {entries.map(([name, control]) => (
                 <ControlField

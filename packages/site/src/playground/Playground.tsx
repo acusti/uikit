@@ -9,6 +9,7 @@ import { type ReactNode, useId, useState } from 'react';
 import { getValueError } from './controls.js';
 import frameSheet from './frame.css?sheet';
 import { printModule } from './jsx.js';
+import kitThemeSheet from './kit-theme.css?sheet';
 import playgroundSheet from './playground.css?sheet';
 import PropsPanel from './PropsPanel.js';
 import { bindCallbacks, getJSX, type RegistryEntry, sanitizeProps } from './registry.js';
@@ -110,8 +111,13 @@ export default function Playground({
 
     const titleId = `${id}-title`;
     return (
-        <section aria-labelledby={titleId} className="playground" data-mode={mode}>
+        <section
+            aria-labelledby={titleId}
+            className="playground kit-theme"
+            data-mode={mode}
+        >
             <Style sheet={frameSheet} />
+            <Style sheet={kitThemeSheet} />
             <Style sheet={playgroundSheet} />
             <header className="playground-header">
                 <h3 className="playground-title" id={titleId}>

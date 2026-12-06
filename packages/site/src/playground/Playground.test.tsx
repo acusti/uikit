@@ -21,7 +21,7 @@ describe('Playground', () => {
     it('renders on the server, code and all', () => {
         for (const entry of registry.values()) {
             const html = renderToString(<Playground entry={entry} />);
-            expect(html, entry.type).toContain('class="playground"');
+            expect(html, entry.type).toContain('class="playground kit-theme"');
             expect(html, entry.type).toContain(`from &#x27;${entry.packageName}&#x27;`);
             expect(html, entry.type).toContain('export default function Example()');
             expect(html, entry.type).toContain(`&lt;${entry.import.localName}`);
