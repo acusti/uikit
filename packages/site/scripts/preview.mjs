@@ -13,6 +13,7 @@ const TYPES = {
     '.js': 'text/javascript',
     '.json': 'application/json',
     '.svg': 'image/svg+xml',
+    '.wasm': 'application/wasm',
     '.woff2': 'font/woff2',
 };
 
