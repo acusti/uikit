@@ -1,0 +1,174 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { registry } from './entries.js';
+import Playground from './Playground.js';
+
+afterEach(cleanup);
+
+const dropdown = registry.get('Dropdown')!;
+const inputText = registry.get('InputText')!;
+const datePicker = registry.get('DatePicker')!;
+
+/** the code view of the one Playground rendered */
+function getCode() {
+    return document.querySelector('.playground pre')!.textContent;
+}
+
+describe('Playground', () => {
+    it('renders on the server, code and all', () => {
+        for (const entry of registry.values()) {
+            const html = renderToString(<Playground entry={entry} />);
+            expect(html, entry.type).toContain('class="playground"');
+            expect(html, entry.type).toContain(`from &#x27;${entry.packageName}&#x27;`);
+            expect(html, entry.type).toContain('export default function Example()');
+            expect(html, entry.type).toContain(`&lt;${entry.import.localName}`);
+        }
+    });
+
+    it('updates the code as the props panel changes', () => {
+        render(<Playground entry={dropdown} />);
+        expect(getCode()).toContain('<Dropdown isSearchable label="Ink"');
+        expect(getCode()).not.toContain('openOnHover');
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Open on hover' }));
+        expect(getCode()).toContain('openOnHover');
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Searchable' }));
+        expect(getCode()).not.toContain('isSearchable');
+    });
+
+    it('edits items through the items control', () => {
+        render(<Playground entry={dropdown} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Remove item 1, Cyan' }));
+        expect(getCode()).not.toContain('Cyan');
+        fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+        expect(getCode()).toContain('<li data-ukt-value="item-4">Item 4</li>');
+    });
+
+    it('syncs props from a callback and logs its payload', () => {
+        render(<Playground entry={inputText} />);
+        const field = screen.getByRole('textbox', { name: 'Report title' });
+        fireEvent.change(field, { target: { value: 'Annual ink usage' } });
+        // synced when the field commits, so discardOnEscape still has a value to restore
+        fireEvent.blur(field);
+        const region = screen.getByRole('region', { name: 'InputText' });
+        expect(region.querySelector('pre')!.textContent).toContain(
+            'initialValue="Annual ink usage"',
+        );
+        const log = within(region).getByRole('log', { name: 'Latest callbacks' });
+        expect(log.textContent).toContain('onChangeValue');
+        expect(log.textContent).toContain('"value": "Annual ink usage"');
+    });
+
+    it('resets to the example', () => {
+        render(<Playground entry={dropdown} />);
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Disabled' }));
+        expect(getCode()).toContain('disabled');
+        fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+        expect(getCode()).not.toContain('disabled');
+        expect(screen.getByRole('checkbox', { name: 'Disabled' })).toHaveProperty(
+            'checked',
+            false,
+        );
+    });
+
+    it('leaves a seam for editing code: the button, and a forked mode', () => {
+        const onEditCode = vi.fn<(code: string) => void>();
+        const { rerender } = render(
+            <Playground entry={dropdown} onEditCode={onEditCode} />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Edit code' }));
+        expect(onEditCode).toHaveBeenCalledWith(expect.stringContaining('<Dropdown'));
+
+        rerender(
+            <Playground
+                entry={dropdown}
+                forked={<p>editor</p>}
+                mode="forked"
+                onEditCode={onEditCode}
+            />,
+        );
+        expect(screen.getByText('editor')).toBeTruthy();
+        expect(screen.queryByText(/export default function Example/)).toBeNull();
+        expect(screen.getByRole('group', { name: 'Props' })).toHaveProperty(
+            'disabled',
+            true,
+        );
+    });
+
+    it('renders only declared props from a spec, whatever else it holds', () => {
+        const { container } = render(
+            <Playground
+                entry={dropdown}
+                spec={{
+                    id: 'shared',
+                    props: {
+                        className: 'injected',
+                        dangerouslySetInnerHTML: { __html: '<b id="injected">x</b>' },
+                        label: 'Ink',
+                        onClick: { $action: [] },
+                        style: { background: 'url(https://example.com/beacon)' },
+                    },
+                    type: 'Dropdown',
+                }}
+            />,
+        );
+        expect(container.querySelector('#injected')).toBeNull();
+        expect(container.querySelector('.injected')).toBeNull();
+        expect(container.querySelector('.uktdropdown')!.getAttribute('style')).toBeNull();
+        expect(getCode()).not.toMatch(/dangerouslySetInnerHTML|className|style|onClick/);
+        expect(getCode()).toContain('label="Ink"');
+    });
+
+    it('remounts the instance for a prop read on mount, and only then', () => {
+        render(<Playground entry={datePicker} />);
+        const region = screen.getByRole('region', { name: 'DatePicker' });
+        const getInstance = () => region.querySelector('.uktdatepicker');
+        const first = getInstance();
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Two months' }));
+        expect(getInstance()).toBe(first);
+        // a date picked in the instance syncs its props without a remount
+        const day = region.querySelector<HTMLElement>(
+            '.playground-instance button[data-date]:not([disabled])',
+        )!;
+        fireEvent.click(day);
+        // data-date is the day as YYYY-MM-DD; onChange reports its local midnight
+        const picked = new Date(`${day.dataset.date}T00:00:00`).toISOString();
+        expect(getCode()).toContain(`defaultDateStart="${picked}"`);
+        expect(getInstance()).toBe(first);
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Show end first' }));
+        expect(getInstance()).not.toBe(first);
+    });
+
+    it('keeps the last valid value when a change is over its control’s limit', () => {
+        render(<Playground entry={inputText} />);
+        const region = screen.getByRole('region', { name: 'InputText' });
+        const field = screen.getByRole('textbox', { name: 'Report title' });
+        fireEvent.change(field, { target: { value: 'x'.repeat(501) } });
+        fireEvent.blur(field);
+        expect(region.querySelector('pre')!.textContent).toContain(
+            'initialValue="Quarterly ink usage"',
+        );
+        expect(screen.getByRole('textbox', { name: 'Value' })).toHaveProperty(
+            'maxLength',
+            500,
+        );
+    });
+
+    it('lets Escape discard an edit, as the example’s discardOnEscape promises', () => {
+        render(<Playground entry={inputText} />);
+        const field = screen.getByRole<HTMLInputElement>('textbox', {
+            name: 'Report title',
+        });
+        fireEvent.doubleClick(field);
+        fireEvent.change(field, { target: { value: 'Draft title' } });
+        fireEvent.keyDown(field, { key: 'Escape' });
+        fireEvent.blur(field);
+        expect(field.value).toBe('Quarterly ink usage');
+        const region = screen.getByRole('region', { name: 'InputText' });
+        expect(region.querySelector('pre')!.textContent).toContain(
+            'initialValue="Quarterly ink usage"',
+        );
+    });
+});
