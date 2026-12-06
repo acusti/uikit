@@ -11,4 +11,12 @@ export {
 export type { AppendOptions } from './history.js';
 export { defaultGenerateId, isActionSpec, resolveAction, resolveOp } from './resolve.js';
 export type { ResolveOptions } from './resolve.js';
+export {
+    deserialize,
+    MAX_SERIALIZED_ENTRIES,
+    MAX_SERIALIZED_NODES,
+    serialize,
+    SERIALIZATION_VERSION,
+} from './serialize.js';
+export type { DeserializeResult } from './serialize.js';
 export type * from './types.js';
