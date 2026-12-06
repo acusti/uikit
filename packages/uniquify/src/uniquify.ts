@@ -82,7 +82,7 @@ const otherInstanceExists = ({
 }) => {
     const existingRegexString = `^${escapeRegExp(
         valueStem,
-    )}(?:${separator}${counterRegexString})?$`;
+    )}(?:${escapeRegExp(separator)}${counterRegexString})?$`;
     const existingRegex = caseSensitive
         ? new RegExp(existingRegexString)
         : new RegExp(existingRegexString, 'i');
@@ -130,7 +130,8 @@ const uniquify = ({
     suffix?: string;
     value: string;
 }) => {
-    const valueIdxRegexString = `${separator}${
+    const separatorRegexString = escapeRegExp(separator);
+    const valueIdxRegexString = `${separatorRegexString}${
         identify1AsCounter ? counterFromOneRegexString : counterRegexString
     }$`;
     const valueIdxRegex = caseSensitive
@@ -141,7 +142,7 @@ const uniquify = ({
     let suffixRegex = null;
     if (suffix) {
         const optionalValueIdxRegexString = `(?:${valueIdxRegexString.slice(0, -1)})?$`;
-        suffixRegexString = `${separator}${escapeRegExp(
+        suffixRegexString = `${separatorRegexString}${escapeRegExp(
             suffix,
         )}${optionalValueIdxRegexString}`;
         suffixRegex = caseSensitive
@@ -215,7 +216,11 @@ const uniquify = ({
 
             // If a suffix was passed and the value doesn’t yet have it, add it here
             if (suffix && suffixRegex && !suffixRegex.test(value)) {
-                value = value.replace(valueIdxRegex, `${separator}${suffix}$&`);
+                // a function, so $ in the separator or suffix isn’t a pattern
+                value = value.replace(
+                    valueIdxRegex,
+                    (counter) => `${separator}${suffix}${counter}`,
+                );
             }
         }
 
