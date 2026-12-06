@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -94,6 +94,17 @@ function getRatio(first: number, second: number) {
     return (lighter + 0.05) / (darker + 0.05);
 }
 
+// highlighted code: a rule in code.css whose every selector is scoped to
+// .code-highlight, which code.css itself puts on ink (checked below)
+function isCode(rule: Rule) {
+    return (
+        basename(rule.file) === 'code.css' &&
+        rule.selector
+            .split(',')
+            .every((selector) => selector.trim().startsWith('.code-highlight'))
+    );
+}
+
 function resolve(value: string | undefined) {
     const name = value?.match(/^var\((--[\w-]+)\)$/)?.[1];
     return name == null ? undefined : palette.get(name);
@@ -148,7 +159,7 @@ describe('colour contrast', () => {
         },
     );
 
-    it('never sets text in a process colour', () => {
+    it('never sets text in a process colour, except code on ink', () => {
         const colours = /var\(--(?:cyan|group|magenta|yellow)\)/;
         // a shape is an SVG filled with currentColor, not text
         const shape = /(?:^|[\s.-])(?:shape|hero-(?:circle|square|triangle))/;
@@ -158,9 +169,49 @@ describe('colour contrast', () => {
         expect(coloured.length).toBeGreaterThan(0);
         expect(
             coloured
-                .filter((rule) => !shape.test(rule.selector))
+                .filter((rule) => !shape.test(rule.selector) && !isCode(rule))
                 .map((rule) => `${rule.file}: ${rule.selector}`),
         ).toEqual([]);
+    });
+
+    it('puts highlighted code on ink, which its colours are checked against', () => {
+        const surface = rules.find(
+            (rule) =>
+                basename(rule.file) === 'code.css' && rule.selector === '.code-highlight',
+        );
+        expect(surface?.declarations.get('background')).toBe('var(--ink)');
+        expect(surface?.declarations.get('color')).toBe('var(--paper)');
+    });
+
+    it('colours code tokens only with what meets WCAG AA on ink', () => {
+        // the tokens: code.css rules that set text in a process colour (the
+        // surface and the selection set paper and ink, checked as pairs)
+        const tokens = rules.filter(
+            (rule) =>
+                isCode(rule) &&
+                /var\(--(?:cyan|magenta|yellow)\)/.test(
+                    rule.declarations.get('color') ?? '',
+                ),
+        );
+        expect(tokens.length).toBeGreaterThan(0);
+        const ink = palette.get('--ink')!;
+        for (const rule of tokens) {
+            const foreground = rule.declarations.get('color');
+            const name = foreground?.match(/^var\((--[\w-]+)\)$/)?.[1];
+            expect(name, rule.selector).toBeDefined();
+            expect(
+                getContrast(palette.get(name!)!, ink),
+                rule.selector,
+            ).toBeGreaterThanOrEqual(4.5);
+            // and its wide-gamut version: code is coloured only with the process
+            // colours, which all have one
+            const p3 = p3Palette.get(name!);
+            expect(p3, rule.selector).toBeDefined();
+            expect(
+                getRatio(getLuminance(ink), getOklchLuminance(p3!)),
+                `${rule.selector} (P3)`,
+            ).toBeGreaterThanOrEqual(4.5);
+        }
     });
 
     it('puts only ink on a process colour fill', () => {

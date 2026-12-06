@@ -8,6 +8,7 @@ import PackagePage from './pages/PackagePage.js';
 import Stage from './pages/Stage.js';
 import Rail from './Rail.js';
 import { MAIN_ID, matchRoute, type Route, useRoutedPathname } from './router.js';
+import codeSheet from './code.css?sheet';
 import shellSheet from './shell.css?sheet';
 import tokensSheet from './tokens.css?sheet';
 
@@ -39,6 +40,7 @@ export default function App({ pathname: initialPathname, preloads = [] }: Props)
             <body>
                 <Style precedence="low" sheet={tokensSheet} />
                 <Style precedence="low" sheet={shellSheet} />
+                <Style precedence="low" sheet={codeSheet} />
                 <a className="skip-link" href={`#${MAIN_ID}`}>
                     Skip to content
                 </a>

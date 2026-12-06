@@ -11,8 +11,8 @@ import {
     type Package,
 } from '../catalog.js';
 import { getDemosForPackage } from '../demos/index.js';
+import LivePlayground from '../live/LivePlayground.js';
 import { getEntriesForPackage } from '../playground/entries.js';
-import Playground from '../playground/Playground.js';
 import { getPackagePath, getStorybookDocsPath } from '../router.js';
 import Shape from '../shapes/Shape.js';
 import packageSheet from './package.css?sheet';
@@ -82,7 +82,7 @@ export default function PackagePage({ item }: Props) {
                             <Component key={id} />
                         ))}
                         {entries.map((entry) => (
-                            <Playground entry={entry} key={entry.type} />
+                            <LivePlayground entry={entry} key={entry.type} />
                         ))}
                     </div>
                 ) : (

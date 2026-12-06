@@ -97,6 +97,21 @@ describe('Playground', () => {
         );
     });
 
+    it('says when the visitor points at or focuses “Edit code”', () => {
+        const onEditCodeIntent = vi.fn<() => void>();
+        render(
+            <Playground
+                entry={dropdown}
+                onEditCode={() => undefined}
+                onEditCodeIntent={onEditCodeIntent}
+            />,
+        );
+        const button = screen.getByRole('button', { name: 'Edit code' });
+        fireEvent.pointerEnter(button);
+        fireEvent.focus(button);
+        expect(onEditCodeIntent).toHaveBeenCalledTimes(2);
+    });
+
     it('renders only declared props from a spec, whatever else it holds', () => {
         const { container } = render(
             <Playground

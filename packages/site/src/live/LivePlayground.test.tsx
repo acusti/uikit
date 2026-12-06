@@ -1,0 +1,226 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { registry } from '../playground/entries.js';
+import { DEBOUNCE_MS } from './LiveEditor.js';
+import LivePlayground from './LivePlayground.js';
+
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    // the console spies, even when a test fails before restoring them
+    vi.restoreAllMocks();
+});
+
+const dropdown = registry.get('Dropdown')!;
+
+// these render the visitor’s code twice over and catch errors on the way,
+// which takes longer than the default second when every project runs at once
+const SLOW = { timeout: 5000 };
+
+async function fork() {
+    render(<LivePlayground entry={dropdown} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit code' }));
+    return screen.findByRole('textbox', { name: 'Dropdown code' });
+}
+
+/** sets the editor’s text as typing would; CodeMirror reads input from its DOM */
+async function setCode(code: string) {
+    const { EditorView } = await import('@codemirror/view');
+    const view = EditorView.findFromDOM(
+        document.querySelector<HTMLElement>('.cm-content')!,
+    )!;
+    view.dispatch({ changes: { from: 0, insert: code, to: view.state.doc.length } });
+}
+
+describe('LivePlayground', () => {
+    it('renders the spec Playground on the server, without the editor', () => {
+        const html = renderToString(<LivePlayground entry={dropdown} />);
+        expect(html).toContain('data-mode="spec"');
+        expect(html).not.toContain('cm-editor');
+    });
+
+    it('forks into the editor, starting from the generated code', async () => {
+        const editor = await fork();
+        const region = screen.getByRole('region', { name: 'Dropdown' });
+        expect(region.dataset.mode).toBe('forked');
+        expect(editor.textContent).toContain("import Dropdown from '@acusti/dropdown';");
+        expect(
+            within(region).getByRole('group', { name: 'Dropdown, live' }).textContent,
+        ).toContain('Ink');
+        // the props panel is disabled while forked
+        expect(screen.getByRole('group', { name: 'Props' })).toHaveProperty(
+            'disabled',
+            true,
+        );
+        expect(screen.getByRole('button', { name: 'Edit code' })).toHaveProperty(
+            'disabled',
+            true,
+        );
+    });
+
+    it('returns to the spec on Reset', async () => {
+        await fork();
+        fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+        const region = screen.getByRole('region', { name: 'Dropdown' });
+        expect(region.dataset.mode).toBe('spec');
+        expect(screen.queryByRole('textbox', { name: 'Dropdown code' })).toBeNull();
+        expect(region.querySelector('pre')!.textContent).toContain('<Dropdown');
+        expect(screen.getByRole('group', { name: 'Props' })).toHaveProperty(
+            'disabled',
+            false,
+        );
+    });
+
+    it('runs the code once typing has paused for the whole delay', async () => {
+        await fork();
+        vi.useFakeTimers();
+        await setCode('export default function Example() {\n    return <p>;\n}\n');
+        vi.advanceTimersByTime(DEBOUNCE_MS - 1);
+        expect(screen.queryByText(/Syntax error/)).toBeNull();
+        // more typing restarts the wait: the broken code above never runs
+        await setCode('export default function Example() {\n    return <p>Hi</p>;\n}\n');
+        vi.advanceTimersByTime(DEBOUNCE_MS - 1);
+        expect(screen.queryByText(/Syntax error/)).toBeNull();
+        vi.advanceTimersByTime(1);
+        await vi.waitFor(() =>
+            expect(
+                screen.getByRole('group', { name: 'Dropdown, live' }).textContent,
+            ).toBe('Hi'),
+        );
+        expect(screen.queryByText(/Syntax error/)).toBeNull();
+    });
+
+    it('shows an error at its line and keeps the last version that worked', async () => {
+        await fork();
+        vi.useFakeTimers();
+        await setCode('export default function Example() {\n    return <p>;\n}\n');
+        vi.advanceTimersByTime(DEBOUNCE_MS);
+        await vi.waitFor(() =>
+            expect(screen.getByText(/Syntax error on line 2/)).toBeDefined(),
+        );
+        // the last version that worked stays up
+        expect(
+            screen.getByRole('group', { name: 'Dropdown, live' }).textContent,
+        ).toContain('Ink');
+        expect(
+            screen.getByText('The preview shows the last version that worked.'),
+        ).toBeDefined();
+        expect(document.querySelectorAll('.cm-error-line')).toHaveLength(1);
+    });
+
+    /** forks, runs code that renders GOOD, then runs `code` in its place */
+    async function runAfterGood(code: string) {
+        await fork();
+        vi.useFakeTimers();
+        await setCode(
+            'export default function Example() {\n    return <p>GOOD</p>;\n}\n',
+        );
+        await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+        await vi.waitFor(
+            () =>
+                expect(
+                    screen.getByRole('group', { name: 'Dropdown, live' }).textContent,
+                ).toBe('GOOD'),
+            SLOW,
+        );
+        // React logs each error it catches
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        await setCode(code);
+        await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+        vi.useRealTimers();
+    }
+
+    it('keeps the last good version when a render throws', async () => {
+        await runAfterGood(
+            "export default function Example() {\n    throw new Error('in render');\n}\n",
+        );
+        expect(
+            (await screen.findByText(/Runtime error on line 2/, undefined, SLOW))
+                .textContent,
+        ).toBeDefined();
+        expect(screen.getByRole('group', { name: 'Dropdown, live' }).textContent).toBe(
+            'GOOD',
+        );
+    });
+
+    it('keeps the last good version when an effect throws', async () => {
+        await runAfterGood(
+            "import { useEffect } from 'react';\nexport default function Example() {\n    useEffect(() => {\n        globalThis.effectRuns = (globalThis.effectRuns ?? 0) + 1;\n        throw new Error('in effect');\n    }, []);\n    return <p>BAD</p>;\n}\n",
+        );
+        expect(
+            await screen.findByText(/Runtime error on line 5/, undefined, SLOW),
+        ).toBeDefined();
+        await vi.waitFor(
+            () =>
+                expect(
+                    screen.getByRole('group', { name: 'Dropdown, live' }).textContent,
+                ).toBe('GOOD'),
+            SLOW,
+        );
+        // the visitor’s effect ran once: the failing run wasn’t mounted again
+        expect(Reflect.get(globalThis, 'effectRuns')).toBe(1);
+        Reflect.deleteProperty(globalThis, 'effectRuns');
+    });
+
+    it('shows an error from an event handler, at its line', async () => {
+        await runAfterGood(
+            'export default function Example() {\n    return (\n        <button onClick={() => {\n            throw new Error(\'in handler\');\n        }} type="button">Go</button>\n    );\n}\n',
+        );
+        const preview = screen.getByRole('group', { name: 'Dropdown, live' });
+        // React reports a handler’s error to the window
+        fireEvent.click(await within(preview).findByRole('button', { name: 'Go' }, SLOW));
+        expect(
+            await screen.findByText(/Runtime error on line 4/, undefined, SLOW),
+        ).toBeDefined();
+        expect(document.querySelector('.live-error-message')!.textContent).toBe(
+            'Error: in handler',
+        );
+        // the preview rendered, so it stays
+        expect(within(preview).getByRole('button', { name: 'Go' })).toBeDefined();
+        expect(
+            screen.queryByText('The preview shows the last version that worked.'),
+        ).toBeNull();
+    });
+
+    it('shows an error from a handler that runs as soon as the run commits', async () => {
+        await runAfterGood(
+            'export default function Example() {\n    return <p>OK</p>;\n}\n',
+        );
+        await screen.findByText('OK', undefined, SLOW);
+        // click the moment the button is inserted: before React’s passive
+        // effects, as a timer set in a layout effect would fire
+        const preview = screen.getByRole('group', { name: 'Dropdown, live' });
+        const observer = new MutationObserver(() => {
+            const button = preview.querySelector('button');
+            if (button == null) return;
+            observer.disconnect();
+            fireEvent.click(button);
+        });
+        observer.observe(preview, { childList: true, subtree: true });
+        vi.useFakeTimers();
+        await setCode(
+            'export default function Example() {\n    return (\n        <button onClick={() => {\n            throw new Error(\'early\');\n        }} type="button">Go</button>\n    );\n}\n',
+        );
+        await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+        vi.useRealTimers();
+        expect(
+            await screen.findByText(/Runtime error on line 4/, undefined, SLOW),
+        ).toBeDefined();
+        observer.disconnect();
+    });
+
+    it('ignores window errors that no code of its own threw', async () => {
+        await runAfterGood(
+            'export default function Example() {\n    return <p>OK</p>;\n}\n',
+        );
+        await screen.findByText('OK', undefined, SLOW);
+        // from the site, not the visitor’s code (evaluate.test covers a
+        // message that names a module)
+        window.dispatchEvent(new ErrorEvent('error', { error: new Error('elsewhere') }));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(screen.queryByText(/Runtime error/)).toBeNull();
+    });
+});
