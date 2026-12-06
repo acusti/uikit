@@ -137,6 +137,17 @@
     > :first-child {
         anchor-name: --uktdd-anchor;
     }
+
+    /* with a label, the trigger inside it is the anchor, so the body lines
+       up with the trigger rather than with the label’s text (except for a
+       labelled Menubar title: see .uktmenubar) */
+    > .uktdropdown-label:first-child {
+        anchor-name: none;
+
+        > :last-child {
+            anchor-name: --uktdd-anchor;
+        }
+    }
 }
 
 /* like a <select>: keeps the chevron on the label’s line */
@@ -478,6 +489,20 @@ div.uktdropdown-body {
        trigger already has, so it works regardless of how it’s styled */
     .uktdropdown.is-open .uktdropdown-trigger {
         box-shadow: inset 0 0 0 100vmax var(--uktdd-menubar-trigger-bg-color-active);
+    }
+
+    /* a labelled menu’s title is its label text (its generated trigger is
+       an empty button, with no chevron), so the whole label stays the
+       anchor and the menu opens under its title. Only a button: an input
+       (a searchable member’s trigger) is void, so it matches :empty too,
+       and it stays the anchor. */
+    .uktdropdown
+        > .uktdropdown-label:first-child:has(> button.uktdropdown-trigger:empty) {
+        anchor-name: --uktdd-anchor;
+
+        > :last-child {
+            anchor-name: none;
+        }
     }
 
     /* menu bar titles open on their own terms, with no chevron */
