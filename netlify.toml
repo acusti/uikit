@@ -21,3 +21,10 @@ from = "/iframe.html"
 to = "/storybook/iframe.html"
 status = 301
 force = true
+
+# Vite names everything under /assets/ by its content hash, so a cached copy
+# never goes stale: the 1 MB React Compiler wasm, above all, is downloaded once
+[[headers]]
+for = "/assets/*"
+[headers.values]
+Cache-Control = "public, max-age=31536000, immutable"
