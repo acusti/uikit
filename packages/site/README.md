@@ -1,0 +1,75 @@
+# @acusti/uikit-site
+
+The site at [uikit.acusti.ca](https://uikit.acusti.ca): what each uikit
+package is for and how they fit together. It is private and never
+published. The brief it implements is
+[`plans/showcase-site.md`](../../plans/showcase-site.md).
+
+It runs the latest workspace code of every package it shows, built with the
+kit’s own toolchain: `@acusti/vite-plugin-react-compiler`,
+`@acusti/vite-plugin-svg-react` and `@acusti/styling` with
+`stripClientCSS`.
+
+## Commands
+
+Build the workspace packages first (`bun run build` at the repo root),
+since the site imports their builds.
+
+```bash
+bun run --filter '@acusti/uikit-site' dev      # dev server with server rendering
+bun run --filter '@acusti/uikit-site' build    # prerender every route to dist/client
+bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify does
+```
+
+## How it’s put together
+
+- **`src/catalog.ts`** lists the groups and the packages in each. The home
+  page, the rail and every package page are generated from it, and
+  `catalog.test.ts` fails if a published workspace package is in neither a
+  group nor `unlisted`.
+- **Routing** is `src/router.ts`: three kinds of page matched by pathname.
+  `vite build` builds the client and the server, then renders every route
+  `getRoutePaths()` lists with React’s `prerender` to
+  `dist/client/<path>/index.html` (and `404.html`). On the client, the
+  Navigation API turns same-site link clicks into React transitions; a
+  browser without it loads each prerendered page in full.
+- **Styles** are `?sheet` imports rendered with `<Style>`: in the
+  prerendered HTML, and kept out of the client JavaScript.
+- **Design tokens** are in `src/tokens.css`. `contrast.test.ts` checks each
+  text and ground pairing the CSS declares against WCAG AA.
+- **Rules** are black. Most are light (`--rule-thin` 1px, `--rule` 2px,
+  `--rule-heavy` 3px). `--rule-accent` is a heavy bar (2.75rem), across the
+  hero’s composition and beside a package page’s shape. It’s there to bring
+  visual interest to another grid now and then, such as a demo layout. Use
+  it sparingly, one bar per view at most, so it stays an accent and doesn’t
+  become a pattern.
+- **Shapes** always sit beside the text they stand for (the rail’s labels,
+  the group headings). A shape shown without its group’s name, as in the
+  “works with” lists, gets a black keyline (`<Shape hasKeyline>`), since
+  cyan and yellow alone are faint on white. The hero’s composition is
+  decorative and hidden from assistive tech, so its shapes go without. The
+  wordmark is the only colour used as text; its SVG is hidden from
+  assistive tech and the heading and link it sits in are named “uikit”.
+
+## Typeface
+
+[Jost](https://github.com/indestructible-type/Jost), by the Jost Project
+Authors, under the SIL Open Font License 1.1 (`src/fonts/OFL-Jost.txt`).
+The latin subsets of the variable upright and italic fonts come from
+[Fontsource](https://fontsource.org/fonts/jost). It is named only in the
+`@font-face` blocks and `--font-sans` in `src/tokens.css`, so it can be
+swapped there alone.
+
+Code is set in
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), by the
+JetBrains Mono Project Authors, also under the SIL Open Font License 1.1
+(`src/fonts/OFL-JetBrainsMono.txt`): the latin subset of its regular
+weight, from Fontsource. It is named only in its `@font-face` block and
+`--font-mono`, and a page downloads it only if it shows code.
+
+## Wordmark
+
+`src/wordmark.svg` is the repo’s `wordmark.svg` with its “ui” path filled
+with `currentColor`, imported through `?react`, so the same file is black
+on white in the hero and white on black in the rail. The original at the
+repo root stays as it is for the README.

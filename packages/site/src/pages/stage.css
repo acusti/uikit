@@ -1,0 +1,17 @@
+/* the Stage’s placeholder, beyond its poster: a timeline to come, a strip of ops, each its node’s group shape */
+.stage-timeline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rule);
+}
+
+.stage-timeline > li {
+    padding: 0.625rem;
+    background: var(--paper);
+}
+
+.stage-timeline .shape {
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--group);
+}

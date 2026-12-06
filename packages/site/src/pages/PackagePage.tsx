@@ -1,0 +1,170 @@
+import { Style } from '@acusti/styling';
+import { type CSSProperties, Fragment } from 'react';
+
+import {
+    getBuiltOn,
+    getGroup,
+    getOutsideDependencies,
+    getPackagesInGroup,
+    getPeerDependencies,
+    getUsedBy,
+    type Package,
+} from '../catalog.js';
+import { getPackagePath, getStorybookDocsPath } from '../router.js';
+import Shape from '../shapes/Shape.js';
+import packageSheet from './package.css?sheet';
+
+type Props = { item: Package };
+
+export default function PackagePage({ item }: Props) {
+    const group = getGroup(item.group);
+    const builtOn = getBuiltOn(item);
+    const outside = getOutsideDependencies(item);
+    const peers = getPeerDependencies(item);
+    const usedBy = getUsedBy(item);
+    const siblings = getPackagesInGroup(item.group).filter((other) => other !== item);
+    const repositoryURL = `https://github.com/acusti/uikit/tree/main/packages/${item.slug}#readme`;
+    const npmURL = `https://www.npmjs.com/package/${item.name}`;
+
+    return (
+        <>
+            <Style sheet={packageSheet} />
+            <header
+                className="package-header"
+                data-colour={group.colour}
+                style={{ '--chars': item.slug.length } as CSSProperties}
+            >
+                <div className="package-title-block">
+                    <a className="package-group" href={`/#${group.id}`}>
+                        <Shape
+                            className="package-group-shape"
+                            isOutlined={item.status === 'maintenance'}
+                            shape={group.shape}
+                        />
+                        <span className="package-group-name">{group.name}</span>
+                    </a>
+                    <p className="package-scope">@acusti/</p>
+                    <h1 className="package-title">{item.slug}</h1>
+                    {item.status === 'maintenance' ? (
+                        <p className="package-status">Maintenance</p>
+                    ) : null}
+                    <p className="package-pitch">{item.pitch}</p>
+                </div>
+                <div aria-hidden className="package-composition">
+                    <Shape
+                        className="package-composition-shape"
+                        isOutlined={item.status === 'maintenance'}
+                        shape={group.shape}
+                    />
+                </div>
+            </header>
+            <section aria-label="Install" className="package-install">
+                <code className="package-command">npm install {item.name}</code>
+                <a className="package-install-link" href={repositoryURL}>
+                    README
+                </a>
+                <a className="package-install-link" href={npmURL}>
+                    npm
+                </a>
+            </section>
+            <section aria-labelledby="demos-title" className="package-demos">
+                <h2 className="package-section-title" id="demos-title">
+                    Demos
+                </h2>
+                <p className="package-demos-note">
+                    Scenarios you can change, then read the code for, arrive with the
+                    Playground.{' '}
+                    {item.storybook == null ? (
+                        <>
+                            Until then, <a href={repositoryURL}>its README</a> covers what
+                            it does.
+                        </>
+                    ) : (
+                        <>
+                            Until then, {item.slug}’s stories are in{' '}
+                            <a href={getStorybookDocsPath(item.storybook)}>Storybook</a>.
+                        </>
+                    )}
+                </p>
+            </section>
+            <section aria-labelledby="works-with-title" className="package-works-with">
+                <h2 className="package-section-title" id="works-with-title">
+                    Works with
+                </h2>
+                <div className="package-relations">
+                    <div className="package-relation">
+                        <h3 className="package-relation-title">Dependencies</h3>
+                        {builtOn.length > 0 ? <PackageList items={builtOn} /> : null}
+                        {outside.length > 0 ? (
+                            <ul className="package-list">
+                                {outside.map((name) => (
+                                    <li key={name}>
+                                        <a
+                                            className="package-list-link"
+                                            href={`https://www.npmjs.com/package/${name}`}
+                                        >
+                                            <span className="package-list-spacer" />
+                                            <span>{name}</span>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : null}
+                        {builtOn.length === 0 && outside.length === 0 ? (
+                            <p className="package-relation-empty">None.</p>
+                        ) : null}
+                        {peers.length > 0 ? (
+                            <p className="package-relation-note">
+                                Peer dependencies:{' '}
+                                {peers.map((name, index) => (
+                                    <Fragment key={name}>
+                                        {index > 0 ? ', ' : null}
+                                        {name}
+                                    </Fragment>
+                                ))}
+                            </p>
+                        ) : null}
+                    </div>
+                    <div className="package-relation">
+                        <h3 className="package-relation-title">Used by</h3>
+                        {usedBy.length > 0 ? (
+                            <PackageList items={usedBy} />
+                        ) : (
+                            <p className="package-relation-empty">
+                                No other uikit package.
+                            </p>
+                        )}
+                    </div>
+                    <div className="package-relation">
+                        <h3 className="package-relation-title">Also in {group.name}</h3>
+                        <PackageList items={siblings} />
+                    </div>
+                </div>
+            </section>
+        </>
+    );
+}
+
+function PackageList({ items }: { items: ReadonlyArray<Package> }) {
+    return (
+        <ul className="package-list">
+            {items.map((other) => {
+                const group = getGroup(other.group);
+                return (
+                    <li data-colour={group.colour} key={other.slug}>
+                        <a className="package-list-link" href={getPackagePath(other)}>
+                            <Shape
+                                className="package-list-shape"
+                                hasKeyline
+                                isOutlined={other.status === 'maintenance'}
+                                shape={group.shape}
+                            />
+                            <span>{other.slug}</span>
+                            <span className="visually-hidden">, {group.name}</span>
+                        </a>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}

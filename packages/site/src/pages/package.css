@@ -1,0 +1,254 @@
+/*
+ * a package page: the name set as large as its length allows, under an edge
+ * in its group’s colour, beside a large cell holding the group’s shape
+ */
+.package-header {
+    display: grid;
+    min-height: min(70vh, 44rem);
+    border-top: var(--group-edge) solid var(--group);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    grid-template-columns: minmax(0, 1fr) min(36%, 30rem);
+}
+
+.package-title-block {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: var(--gutter);
+    container-type: inline-size;
+    gap: 1rem;
+}
+
+/* the eyebrow: the group’s shape and name, back to its block on the home page */
+.package-group {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    margin-bottom: auto;
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    gap: 0.625rem;
+    letter-spacing: var(--tracking-caps);
+    line-height: 1;
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+.package-group-shape {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    color: var(--group);
+}
+
+.package-group:hover .package-group-name {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule-thin);
+}
+
+/* the group’s shape, large, against the accent rule and cropped by its cell */
+.package-composition {
+    position: relative;
+    overflow: hidden;
+    border-left: var(--rule-accent) solid var(--ink);
+}
+
+.package-composition-shape {
+    position: absolute;
+    bottom: -15%;
+    left: 0;
+    width: 115%;
+    height: auto;
+    color: var(--group);
+}
+
+.package-scope {
+    font-size: var(--step-1);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+}
+
+/* as large as the name fits on one line, up to --step-4 */
+.package-title {
+    /* room for descenders below the tight leading */
+    padding-bottom: 0.14em;
+    margin-left: -0.05em;
+    font-size: min(
+        var(--step-4),
+        calc(100cqi * 0.95 / (var(--chars) * var(--font-sans-bold-advance)))
+    );
+    font-weight: var(--weight-bold);
+    /* looser than other display type, so the hyphens in a name stay apart */
+    letter-spacing: -0.025em;
+    line-height: var(--leading-display);
+}
+
+.package-status {
+    align-self: flex-start;
+    padding: 0.25rem 0.5rem;
+    border: var(--rule-thin) solid currentColor;
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+}
+
+.package-pitch {
+    max-width: 28ch;
+    margin-top: 1rem;
+    font-size: var(--step-2);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-heading);
+}
+
+.package-install {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: var(--rule-heavy) solid var(--ink);
+}
+
+.package-command {
+    flex: 1 1 20rem;
+    padding: 1.25rem var(--gutter);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--step-0);
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.package-install-link {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 1.25rem 2rem;
+    border-left: var(--rule-heavy) solid var(--ink);
+    font-size: var(--step--1);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-caps);
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+.package-install-link:hover {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.package-install-link:focus-visible {
+    outline-offset: calc(-2 * var(--rule));
+}
+
+.package-demos,
+.package-works-with {
+    display: grid;
+    padding: var(--gutter);
+    gap: 1.5rem var(--gutter);
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+
+.package-demos {
+    min-height: 18rem;
+    border-bottom: var(--rule-heavy) solid var(--ink);
+}
+
+.package-section-title {
+    font-size: var(--step-3);
+    font-weight: var(--weight-bold);
+    grid-column: 1 / 5;
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-display);
+    text-transform: lowercase;
+}
+
+.package-demos-note {
+    max-width: 34ch;
+    font-size: var(--step-1);
+    grid-column: 5 / -1;
+    line-height: 1.3;
+}
+
+.package-relations {
+    display: grid;
+    gap: 2rem var(--gutter);
+    grid-column: 5 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.package-relation-title {
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
+    border-bottom: var(--rule) solid var(--ink);
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+}
+
+.package-list-link {
+    display: flex;
+    align-items: center;
+    padding-block: 0.375rem;
+    font-weight: var(--weight-medium);
+    gap: 0.75rem;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+.package-list-link:hover {
+    text-decoration: underline;
+}
+
+.package-list-shape {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    color: var(--group);
+}
+
+/* a package from outside the kit has no shape: its name lines up with the rest */
+.package-list-spacer {
+    width: 1rem;
+    flex: none;
+}
+
+.package-relation-note {
+    margin-top: 0.75rem;
+    font-size: var(--step--1);
+}
+
+.package-relation-empty {
+    padding-block: 0.375rem;
+}
+
+@media (max-width: 47.999rem) {
+    .package-header {
+        min-height: 26rem;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* the rail and the group edge carry the colour here */
+    .package-composition {
+        display: none;
+    }
+
+    .package-install-link {
+        flex: 1;
+        justify-content: center;
+        border-top: var(--rule-heavy) solid var(--ink);
+    }
+
+    .package-install-link + .package-install-link {
+        border-left: var(--rule-heavy) solid var(--ink);
+    }
+
+    .package-install-link:first-of-type {
+        border-left: none;
+    }
+
+    .package-section-title,
+    .package-demos-note,
+    .package-relations {
+        grid-column: 1 / -1;
+    }
+}
