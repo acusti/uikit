@@ -10,6 +10,7 @@ import {
     getUsedBy,
     type Package,
 } from '../catalog.js';
+import { getDemosForPackage } from '../demos/index.js';
 import { getEntriesForPackage } from '../playground/entries.js';
 import Playground from '../playground/Playground.js';
 import { getPackagePath, getStorybookDocsPath } from '../router.js';
@@ -28,6 +29,7 @@ export default function PackagePage({ item }: Props) {
     const repositoryURL = `https://github.com/acusti/uikit/tree/main/packages/${item.slug}#readme`;
     const npmURL = `https://www.npmjs.com/package/${item.name}`;
     const entries = getEntriesForPackage(item.name);
+    const demos = getDemosForPackage(item.name);
 
     return (
         <>
@@ -74,8 +76,11 @@ export default function PackagePage({ item }: Props) {
                 <h2 className="package-section-title" id="demos-title">
                     Demos
                 </h2>
-                {entries.length > 0 ? (
+                {demos.length > 0 || entries.length > 0 ? (
                     <div className="package-playgrounds">
+                        {demos.map(({ Component, id }) => (
+                            <Component key={id} />
+                        ))}
                         {entries.map((entry) => (
                             <Playground entry={entry} key={entry.type} />
                         ))}
