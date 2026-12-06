@@ -860,7 +860,13 @@ function RootDropdown({
         }
     }, [dropdownElement, isOpen, menubar]);
 
-    const handleSubmitItem = (event: Event | React.SyntheticEvent<HTMLElement>) => {
+    // clickTarget is the target of the browser’s own click for this press
+    // (event.target when there’s none): a button that holds it has had that
+    // click already, so the forwarded click below leaves it alone
+    const handleSubmitItem = (
+        event: Event | React.SyntheticEvent<HTMLElement>,
+        clickTarget?: EventTarget | null,
+    ) => {
         // An earlier submit is closing the dropdown, 90ms after it was made.
         // One more before then is a repeat of it: a double press of Enter
         // or a form submitted twice. handleMouseUp stands down the same way.
@@ -974,13 +980,13 @@ function RootDropdown({
         }
 
         // If the item is clickable or contains exactly one clickable element, invoke it
-        // (but only if the event didn’t already originate from that element)
+        // (but only if the browser’s own click didn’t already reach that element)
         if (element) {
-            const eventTarget = event.target as HTMLElement;
+            const clickedNode = (clickTarget ?? event.target) as Node | null;
 
             if (element.matches(CLICKABLE_SELECTOR)) {
                 // The item element itself is clickable (e.g., <button data-ukt-value="…">)
-                if (element !== eventTarget && !element.contains(eventTarget)) {
+                if (!element.contains(clickedNode)) {
                     element.click();
                 }
             } else {
@@ -988,10 +994,7 @@ function RootDropdown({
                 const clickableElements = element.querySelectorAll(CLICKABLE_SELECTOR);
                 if (clickableElements.length === 1) {
                     const clickableElement = clickableElements[0] as HTMLElement;
-                    if (
-                        clickableElement !== eventTarget &&
-                        !clickableElement.contains(eventTarget)
-                    ) {
+                    if (!clickableElement.contains(clickedNode)) {
                         clickableElement.click();
                     }
                 }
@@ -1020,19 +1023,21 @@ function RootDropdown({
     // 2. The click: it comes in the same task as the mouseup, so a listener
     //    on the document gets it before the timer runs. It lands on the item,
     //    or, for a press that began elsewhere, on the nearest element holding
-    //    both ends of the press.
+    //    both ends of the press, which is why handleSubmitItem decides from
+    //    its target whether a button in the item still needs clicking.
     // 3. The timer: it submits a release no click follows (a pressed element
     //    that left the page, a mouseup dispatched alone) and disarms the
     //    listener, so it can’t submit on some later, unrelated click.
     const submitOnGestureClick = (event: ReactMouseEvent<HTMLElement>) => {
         const ownerDocument = dropdownElement?.ownerDocument ?? document;
-        const submit = () => {
+        const submit = (clickEvent?: MouseEvent) => {
             cancelPendingSubmit();
-            handleSubmitItem(event);
+            // with no click (the timer), the mouseup’s target stands in for it
+            handleSubmitItem(event, clickEvent?.target);
         };
         // capture, so the submit still runs before the item’s own handlers
         ownerDocument.addEventListener('click', submit, true);
-        const timer = setTimeout(submit, 0);
+        const timer = setTimeout(() => submit(), 0);
         cancelPendingSubmitRef.current = () => {
             ownerDocument.removeEventListener('click', submit, true);
             clearTimeout(timer);

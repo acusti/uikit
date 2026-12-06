@@ -1500,6 +1500,124 @@ describe('@acusti/dropdown', () => {
             expect(handleClick).toHaveBeenCalledTimes(1);
         });
 
+        // the browser’s click lands on the nearest element holding both ends
+        // of the press, so a press that began elsewhere never reaches the
+        // button and the dropdown has to click it
+        describe('clicks the button the browser’s click missed', () => {
+            it('when the item is a button and the press began on another item', () => {
+                const handleClick = vi.fn<() => void>();
+                const handleSubmitItem = vi.fn<(payload: Item) => void>();
+                render(
+                    <Dropdown isOpenOnMount onSubmitItem={handleSubmitItem}>
+                        <button type="button">Menu</button>
+                        <div data-testid="list">
+                            <button data-ukt-value="a" type="button">
+                                Item A
+                            </button>
+                            <button
+                                data-ukt-value="b"
+                                onClick={handleClick}
+                                type="button"
+                            >
+                                Item B
+                            </button>
+                        </div>
+                    </Dropdown>,
+                );
+                const item = screen.getByText('Item B');
+                fireEvent.mouseDown(screen.getByText('Item A'));
+                fireEvent.mouseOver(item);
+                fireEvent.mouseUp(item);
+                fireEvent.click(screen.getByTestId('list'));
+
+                expect(handleClick).toHaveBeenCalledTimes(1);
+                expect(handleSubmitItem).toHaveBeenCalledTimes(1);
+            });
+
+            it('when the press began in the item’s padding and ended on its button', () => {
+                const handleClick = vi.fn<() => void>();
+                render(
+                    <Dropdown isOpenOnMount>
+                        <button type="button">Menu</button>
+                        <ul>
+                            <li data-testid="item" data-ukt-value="a">
+                                <button onClick={handleClick} type="button">
+                                    Item A
+                                </button>
+                            </li>
+                        </ul>
+                    </Dropdown>,
+                );
+                const item = screen.getByTestId('item');
+                fireEvent.mouseOver(item);
+                fireEvent.mouseDown(item);
+                fireEvent.mouseUp(screen.getByText('Item A'));
+                fireEvent.click(item);
+
+                expect(handleClick).toHaveBeenCalledTimes(1);
+            });
+
+            // the browser’s click already reached the button through the
+            // element inside it, so a second click would activate it twice
+            it('but not when the click landed inside the button', () => {
+                const handleClick = vi.fn<() => void>();
+                render(
+                    <Dropdown isOpenOnMount>
+                        <button type="button">Menu</button>
+                        <div>
+                            <button
+                                data-ukt-value="a"
+                                onClick={handleClick}
+                                type="button"
+                            >
+                                <span>Item A</span>
+                            </button>
+                        </div>
+                    </Dropdown>,
+                );
+                const label = screen.getByText('Item A');
+                fireEvent.mouseOver(label);
+                fireEvent.mouseUp(label);
+                fireEvent.click(label);
+
+                expect(handleClick).toHaveBeenCalledTimes(1);
+            });
+
+            // with no click to go by, a release on the button is taken to
+            // be its activation, as for a submit made from the mouseup
+            it('but not when no click follows a release on the button', () => {
+                vi.useFakeTimers();
+                onTestFinished(() => {
+                    vi.useRealTimers();
+                });
+                const handleClick = vi.fn<() => void>();
+                const handleSubmitItem = vi.fn<(payload: Item) => void>();
+                render(
+                    <Dropdown isOpenOnMount onSubmitItem={handleSubmitItem}>
+                        <button type="button">Menu</button>
+                        <div>
+                            <button
+                                data-ukt-value="a"
+                                onClick={handleClick}
+                                type="button"
+                            >
+                                Item A
+                            </button>
+                        </div>
+                    </Dropdown>,
+                );
+                const item = screen.getByText('Item A');
+                fireEvent.mouseOver(item);
+                fireEvent.mouseUp(item);
+                act(() => {
+                    vi.advanceTimersByTime(0);
+                });
+
+                expect(handleSubmitItem).toHaveBeenCalledTimes(1);
+                expect(handleClick).not.toHaveBeenCalled();
+            });
+        });
+
         it('submits before the item’s own click handlers run', () => {
             const calls: Array<string> = [];
             render(
