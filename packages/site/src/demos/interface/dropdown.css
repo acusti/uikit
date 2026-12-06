@@ -1,0 +1,131 @@
+/*
+ * Dropdown’s scenario: a dot-grid stage with the trigger on its handle in
+ * the middle, until it is moved: then it floats over the page, and scrolls
+ * with it.
+ */
+.dropdown-stage {
+    position: relative;
+    display: flex;
+    min-height: 24rem;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: var(--gutter);
+    /* a dot grid in ink, the ground the trigger is dragged off */
+    background-image: radial-gradient(circle, var(--ink) 1px, transparent 1.5px);
+    background-position: 1.5rem 1.5rem;
+    background-size: 3rem 3rem;
+}
+
+/* in the stage’s bottom left, away from where the trigger sits */
+.dropdown-scenario-away {
+    position: absolute;
+    z-index: 1;
+    bottom: var(--gutter);
+    left: var(--gutter);
+    max-width: 30ch;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: var(--rule) solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: var(--step--1);
+}
+
+/* the trigger on its handle */
+.dropdown-scenario-puck {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    padding: 0.5rem;
+    border: var(--rule) solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    gap: 0.5rem;
+}
+
+/*
+ * floating over the page, moved with translate from the stage’s top left,
+ * above the rail. Absolute, not fixed: Safari places an anchored panel
+ * against a fixed anchor as if the page weren’t scrolled (WebKit bug
+ * 295002), so on a scrolled page the panel opened far from its trigger.
+ */
+.dropdown-scenario-puck.is-floating {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    border-width: var(--rule-heavy);
+}
+
+/* dragging: a dashed ink outline */
+.dropdown-scenario-puck.is-dragging {
+    outline: var(--rule) dashed var(--ink);
+    outline-offset: var(--rule);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /*
+     * a corner button or arrow key slides it; a drag follows the pointer, and
+     * floating or docking it, which changes what it is placed against,
+     * doesn’t animate
+     */
+    .dropdown-scenario-puck.is-sliding {
+        transition: translate 0.18s cubic-bezier(0.2, 0, 0, 1);
+    }
+}
+
+/* the handle: an ink square with a grid of paper dots */
+.dropdown-scenario-grip {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background-color: var(--ink);
+    background-image: radial-gradient(circle, var(--paper) 1.5px, transparent 2px);
+    background-position: center;
+    background-size: 0.625rem 0.625rem;
+    cursor: grab;
+    touch-action: none;
+}
+
+.dropdown-scenario-puck.is-dragging .dropdown-scenario-grip {
+    cursor: grabbing;
+}
+
+.dropdown-scenario-grip:focus-visible {
+    outline-offset: var(--rule);
+}
+
+.dropdown-scenario-puck .uktdropdown-label {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.dropdown-scenario-puck .uktdropdown-label-text {
+    font-size: 0.75rem;
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.dropdown-scenario-puck .uktdropdown-trigger {
+    width: 11rem;
+    font-size: var(--step--1);
+}
+
+button.dropdown-scenario-trigger {
+    cursor: pointer;
+    text-align: start;
+}
+
+.dropdown-scenario-where {
+    flex: 1;
+}
+
+.dropdown-scenario-corners .scenario-button {
+    flex: 1 1 calc(50% - 0.5rem);
+}

@@ -1,13 +1,14 @@
 // The bespoke demos: one or more for each package that isn’t a component
-// (the Data utilities, the Vite plugins, styling), shown on its package page
-// above any Playgrounds, and featured on the home page where catalog.ts
-// names one for a group.
+// (the Data utilities, the Vite plugins, styling) and a scenario for each
+// Interface package, shown on its package page above any Playgrounds, and
+// featured on the home page where catalog.ts names one for a group.
 import type { ComponentType } from 'react';
 
 import CSSValuesTryIt from './data/CSSValuesTryIt.js';
 import MatchmakingRanking from './data/MatchmakingRanking.js';
 import TextualTryIt from './data/TextualTryIt.js';
 import UniquifyTryIt from './data/UniquifyTryIt.js';
+import DropdownScenario, { DROPDOWN_SCENARIO_ID } from './interface/DropdownScenario.js';
 import BreakThisJSON from './parsing/BreakThisJSON.js';
 import ParsingStream from './parsing/ParsingStream.js';
 
@@ -20,6 +21,11 @@ export type Demo = {
 };
 
 export const demos: ReadonlyArray<Demo> = [
+    {
+        Component: DropdownScenario,
+        id: DROPDOWN_SCENARIO_ID,
+        packageName: '@acusti/dropdown',
+    },
     { Component: ParsingStream, id: 'parsing-stream', packageName: '@acusti/parsing' },
     { Component: BreakThisJSON, id: 'parsing-break', packageName: '@acusti/parsing' },
     {

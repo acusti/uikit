@@ -8,6 +8,8 @@ type Props = {
     /** buttons for the header, beside the title */
     actions?: ReactNode;
     children: ReactNode;
+    /** the element id, for a link to the demo from another page */
+    id?: string;
     /** a sentence under the title on what to try */
     lede?: ReactNode;
     title: string;
@@ -19,10 +21,16 @@ type Props = {
  * frame.css, which the Playground renders too, so the two read as one family
  * and can’t drift apart.
  */
-export default function DemoFrame({ actions, children, lede, title }: Props) {
+export default function DemoFrame({
+    actions,
+    children,
+    id: elementId,
+    lede,
+    title,
+}: Props) {
     const id = useId();
     return (
-        <section aria-labelledby={`${id}-title`} className="demo">
+        <section aria-labelledby={`${id}-title`} className="demo" id={elementId}>
             <Style sheet={frameSheet} />
             <Style sheet={demoSheet} />
             <header className="playground-header">
