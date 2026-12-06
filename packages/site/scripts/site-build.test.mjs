@@ -36,6 +36,17 @@ describe('getProbe', () => {
     });
 });
 
+describe('the lists the demos depend on', () => {
+    it('include the styling demo’s sheet and the svg-react demo’s SVG', async () => {
+        const { SOURCE_SHEETS, SVG_REACT_FILES } = await import('./site-build.mjs');
+        const { default: sheetDemo } =
+            await import('../src/demos/toolchain/sheet-demo.css?sheet');
+        const { SVG_FILE } = await import('../src/demos/toolchain/SvgReactDemo.tsx');
+        expect(SOURCE_SHEETS).toContain(sheetDemo.href);
+        expect(SVG_REACT_FILES).toContain(SVG_FILE);
+    });
+});
+
 describe('isDeclaredIn', () => {
     it('finds a function’s declaration, renamed by the bundler or not', () => {
         expect(isDeclaredIn('function Dropdown(t0) {}', 'Dropdown')).toBe(true);

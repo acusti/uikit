@@ -1,11 +1,24 @@
 // @vitest-environment happy-dom
 import { act } from '@testing-library/react';
 import { hydrateRoot, type Root } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { prerender } from 'react-dom/static';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getPackage, groups } from '../catalog.js';
 import { demos, getDemo } from './index.js';
+
+// what a demo fetches from the build (its stats, a stripped sheet) isn’t
+// there in a test, as in dev
+beforeEach(() => {
+    vi.stubGlobal(
+        'fetch',
+        vi.fn<typeof fetch>(async () => new Response('', { status: 404 })),
+    );
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
 
 describe('demos', () => {
     it('belong to packages in the catalog, with unique ids', () => {
@@ -28,7 +41,8 @@ describe('demos', () => {
     it.each(demos)(
         '$id prerenders and hydrates without a mismatch',
         async ({ Component }) => {
-            const html = renderToString(<Component />);
+            const { prelude } = await prerender(<Component />);
+            const html = await new Response(prelude).text();
             const container = document.createElement('div');
             container.innerHTML = html;
             document.body.append(container);

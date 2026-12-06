@@ -1,0 +1,83 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type * as stats from './stats.js';
+import type { SiteStats } from './stats.js';
+import StylingDemo from './StylingDemo.js';
+
+const STATS: SiteStats = {
+    compiler: { kit: { components: 0, hooks: 0 }, site: { components: 0, hooks: 0 } },
+    css: {
+        sheets: [
+            {
+                bytes: 900,
+                gzipBytes: 400,
+                href: 'src/demos/toolchain/sheet-demo.css',
+                inJavaScript: false,
+                url: '/assets/sheet-demo-abc.css',
+            },
+        ],
+        sources: {
+            'src/demos/toolchain/sheet-demo.css':
+                '[data-sheet-demo] .card { color: red; }',
+        },
+    },
+    javaScript: { bytes: 400_000, entryBytes: 300_000 },
+    svg: [],
+};
+
+vi.mock('./stats.js', async (importOriginal) => ({
+    ...(await importOriginal<typeof stats>()),
+    useSiteStats: () => STATS,
+}));
+
+afterEach(cleanup);
+
+describe('the styling demo', () => {
+    it('shows the sheet as written, in the HTML and in the client’s JavaScript', () => {
+        render(<StylingDemo />);
+        const text = document.body.textContent;
+        expect(text).toContain('[data-sheet-demo] .card { color: red; }');
+        expect(text).toContain(
+            '<style data-precedence="sheet-demo" data-href="src/demos/toolchain/sheet-demo.css">',
+        );
+        expect(text).toContain('url: "/assets/sheet-demo-abc.css"');
+        expect(text).toContain('the sheet’s text isn’t in it');
+    });
+
+    it('renders each edit through RuntimeStyle, scoped to that edit alone', async () => {
+        render(<StylingDemo />);
+        const field = screen.getByRole<HTMLTextAreaElement>('textbox', {
+            name: 'Edit the sheet',
+        });
+        const edit = async (value: string) => {
+            await act(async () => {
+                fireEvent.change(field, { target: { value } });
+            });
+            const wrapper = document.querySelector('[data-sheet-demo-edit]')!;
+            const href = wrapper.getAttribute('data-sheet-demo-edit')!;
+            return { href, wrapper };
+        };
+        const first = await edit('[data-sheet-demo] .card { color: blue; }');
+        expect(document.body.textContent).toContain(
+            `<RuntimeStyle href="${first.href}">`,
+        );
+        const styles = () =>
+            [...document.querySelectorAll('style')].map((style) => style.textContent);
+        expect(styles()).toContain(
+            `[data-sheet-demo-edit="${first.href}"] .card { color: blue; }`,
+        );
+        // a later edit gets its own scope, so the earlier sheet no longer applies
+        const second = await edit('[data-sheet-demo] .card { }');
+        expect(second.href).not.toBe(first.href);
+        expect(second.wrapper.matches(`[data-sheet-demo-edit="${first.href}"]`)).toBe(
+            false,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Back to the sheet' }));
+        expect(document.querySelector('[data-sheet-demo-edit]')).toBeNull();
+        expect(document.querySelector('[data-sheet-demo]')).not.toBeNull();
+        expect(field.value).toBe(STATS.css.sources['src/demos/toolchain/sheet-demo.css']);
+    });
+});

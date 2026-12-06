@@ -1,0 +1,39 @@
+/*
+ * A card for the styling demo to style: a circle against a heavy rule.
+ * Edit it on the styling page, and the edit renders through RuntimeStyle.
+ */
+[data-sheet-demo] .card {
+    display: grid;
+    width: min(100%, 18rem);
+    border: 3px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    grid-template-rows: 9rem auto;
+}
+
+[data-sheet-demo] .card-art {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 2.75rem solid var(--ink);
+}
+
+[data-sheet-demo] .card-circle {
+    position: absolute;
+    right: -2rem;
+    bottom: -4rem;
+    width: 11rem;
+    height: 11rem;
+    border-radius: 50%;
+    background: var(--cyan);
+    /* no text here, but any text on a fill is ink */
+    color: var(--ink);
+}
+
+[data-sheet-demo] .card-title {
+    padding: 0.75rem 1rem 1rem;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    text-transform: lowercase;
+}
