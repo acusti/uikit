@@ -1,7 +1,8 @@
 import { Style } from '@acusti/styling';
 import { capitalize } from '@acusti/textual';
 
-import { getPackagesInGroup, groups, packages } from '../catalog.js';
+import { type Group, getPackagesInGroup, groups, packages } from '../catalog.js';
+import { getDemo } from '../demos/index.js';
 import { getPackagePath, STORYBOOK_PATH } from '../router.js';
 import Shape from '../shapes/Shape.js';
 import Wordmark from '../wordmark.svg?react';
@@ -95,6 +96,14 @@ export default function Home() {
                     </section>
                 ))}
             </section>
+            <section aria-labelledby="featured-title" className="featured">
+                <h2 className="featured-title" id="featured-title">
+                    Try them
+                </h2>
+                {groups.map((group) => (
+                    <FeaturedDemo group={group} key={group.id} />
+                ))}
+            </section>
             <footer className="home-footer">
                 <p>
                     Every component’s stories and props are in{' '}
@@ -103,5 +112,32 @@ export default function Home() {
                 </p>
             </footer>
         </>
+    );
+}
+
+/**
+ * the demo catalog.ts features for a group, under an eyebrow with the
+ * group’s shape and name: the demo’s own title is the heading
+ */
+function FeaturedDemo({ group }: { group: Group }) {
+    const demo = group.featured == null ? undefined : getDemo(group.featured);
+    if (demo == null) return null;
+    const item = packages.find((other) => other.name === demo.packageName);
+    const { Component } = demo;
+    return (
+        <div className="featured-demo" data-colour={group.colour}>
+            <p className="featured-group">
+                <Shape className="featured-shape" shape={group.shape} />
+                <span>
+                    {group.name}
+                    {item == null ? null : (
+                        <>
+                            : <a href={getPackagePath(item)}>{item.slug}</a>
+                        </>
+                    )}
+                </span>
+            </p>
+            <Component />
+        </div>
     );
 }

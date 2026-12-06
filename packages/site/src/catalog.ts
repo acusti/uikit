@@ -8,6 +8,8 @@ export type Colour = 'cyan' | 'magenta' | 'yellow';
 
 export type Group = {
     readonly colour: Colour;
+    /** the id of the demo the home page features for the group (see demos/index.ts) */
+    readonly featured?: string;
     readonly id: GroupId;
     readonly name: string;
     readonly role: string;
@@ -46,6 +48,7 @@ export const groups: ReadonlyArray<Group> = [
     },
     {
         colour: 'yellow',
+        featured: 'parsing-stream',
         id: 'data',
         name: 'Data',
         role: 'Making sense of messy text and values',

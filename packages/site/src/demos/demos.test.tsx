@@ -4,8 +4,8 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPackage } from '../catalog.js';
-import { demos } from './index.js';
+import { getPackage, groups } from '../catalog.js';
+import { demos, getDemo } from './index.js';
 
 describe('demos', () => {
     it('belong to packages in the catalog, with unique ids', () => {
@@ -16,6 +16,13 @@ describe('demos', () => {
             ).toBeDefined();
         }
         expect(new Set(demos.map((demo) => demo.id)).size).toBe(demos.length);
+    });
+
+    it('include every demo a group features', () => {
+        for (const group of groups) {
+            if (group.featured == null) continue;
+            expect(getDemo(group.featured), group.id).toBeDefined();
+        }
     });
 
     it.each(demos)(
