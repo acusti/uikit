@@ -7,6 +7,7 @@ import type { EventPayload, JsonValue, NodeSpec, PropValue } from '@acusti/uikit
 import { type ReactNode, useId, useState } from 'react';
 
 import { getValueError } from './controls.js';
+import frameSheet from './frame.css?sheet';
 import { printModule } from './jsx.js';
 import playgroundSheet from './playground.css?sheet';
 import PropsPanel from './PropsPanel.js';
@@ -110,6 +111,7 @@ export default function Playground({
     const titleId = `${id}-title`;
     return (
         <section aria-labelledby={titleId} className="playground" data-mode={mode}>
+            <Style sheet={frameSheet} />
             <Style sheet={playgroundSheet} />
             <header className="playground-header">
                 <h3 className="playground-title" id={titleId}>

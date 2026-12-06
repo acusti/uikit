@@ -18,54 +18,6 @@
     margin-top: var(--gutter);
 }
 
-.playground-header {
-    display: flex;
-    align-items: stretch;
-    justify-content: space-between;
-    border-bottom: var(--rule-heavy) solid var(--ink);
-    grid-area: header;
-}
-
-.playground-title {
-    padding: 0.75rem 1rem;
-    font-size: var(--step-1);
-    font-weight: var(--weight-bold);
-    letter-spacing: var(--tracking-display);
-    line-height: var(--leading-heading);
-}
-
-.playground-actions {
-    display: flex;
-}
-
-.playground-button {
-    padding: 0.75rem 1.25rem;
-    border: none;
-    border-left: var(--rule-heavy) solid var(--ink);
-    background: var(--paper);
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    font-size: var(--step--1);
-    font-weight: var(--weight-bold);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-}
-
-.playground-button:hover {
-    background: var(--ink);
-    color: var(--paper);
-}
-
-.playground-button:focus-visible {
-    outline-offset: calc(-2 * var(--rule));
-}
-
-.playground-button:disabled {
-    cursor: not-allowed;
-    text-decoration: line-through;
-}
-
 .playground-preview {
     display: flex;
     padding: var(--gutter);
@@ -107,17 +59,6 @@
 .playground-code:focus-visible {
     outline-color: var(--paper);
     outline-offset: calc(-2 * var(--rule));
-}
-
-.playground-label {
-    margin: 0;
-    padding: 0.5rem 1rem;
-    border-bottom: var(--rule) solid var(--ink);
-    font-size: 0.75rem;
-    font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-caps);
-    line-height: 1.2;
-    text-transform: uppercase;
 }
 
 .playground-panel {
