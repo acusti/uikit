@@ -45,6 +45,14 @@ bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify do
   reserved names, unknown types and children) for the Stage’s share-link
   loader to reject a spec with. The code view is printed by `jsx.ts` and
   leaves out props equal to their defaults.
+- **Interface scenarios** (`src/demos/interface/`) are a realistic demo for
+  each Interface package, registered in `demos/index.ts` with the other
+  bespoke demos and shown on its package page before its Playground. Each
+  sits in `DemoFrame` with a stage beside a panel (`Scenario.tsx`), under
+  `.kit-theme`, which themes the kit’s components inside it as in a
+  Playground (`playground/kit-theme.css`). Most take their toggles from the
+  Playground’s `PropsPanel` and the registry’s controls; the
+  css-value-input scenario’s panel is its own row of CSSValueInputs.
 - **Styles** are `?sheet` imports rendered with `<Style>`: in the
   prerendered HTML, and kept out of the client JavaScript.
 - **Design tokens** are in `src/tokens.css`. `contrast.test.ts` checks each
