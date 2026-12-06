@@ -502,6 +502,33 @@ describe('uniquify', () => {
                 value: 'section copy 42',
             }),
         ).toBe('section copy 43');
+        // including one past 99, which uniquify returns once “copy 99” is taken
+        expect(
+            uniquify({
+                items: ['section copy 100', 'section copy 101'],
+                suffix: 'copy',
+                value: 'section copy 100',
+            }),
+        ).toBe('section copy 102');
+        // but a number too long to count on safely is content (counting on
+        // from it would round: “…993” would give “…992”). Only one item, so
+        // a regression fails this rather than hanging the loop.
+        expect(
+            uniquify({
+                items: ['a copy 9007199254740993'],
+                suffix: 'copy',
+                value: 'a copy 9007199254740993',
+            }),
+        ).toBe('a copy 9007199254740993 copy');
+        expect(
+            uniquify({
+                items: ['a copy 999999999999999'],
+                suffix: 'copy',
+                value: 'a copy 999999999999999',
+            }),
+        ).toBe('a copy 1000000000000000');
+        // a suffix that looks like a counter is still the suffix
+        expect(uniquify({ items: ['X', 'X 2'], suffix: '2', value: 'X' })).toBe('X 2 2');
     });
 
     it('handles adding a suffix before applying counter', () => {
