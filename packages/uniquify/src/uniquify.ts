@@ -119,8 +119,8 @@ const otherInstanceExists = ({
 
 const uniquify = ({
     caseSensitive = false,
+    forceSuffix = false,
     identify1AsCounter = false,
-    isSuffixOptional = false,
     items,
     propertyPath,
     propertyPathAlternate,
@@ -129,8 +129,8 @@ const uniquify = ({
     value,
 }: {
     caseSensitive?: boolean;
+    forceSuffix?: boolean;
     identify1AsCounter?: boolean;
-    isSuffixOptional?: boolean;
     items: Items;
     propertyPath?: StringKeyPath;
     propertyPathAlternate?: StringKeyPath;
@@ -157,11 +157,11 @@ const uniquify = ({
             ? new RegExp(suffixRegexString)
             : new RegExp(suffixRegexString, 'i');
 
-        // If there is no number counter at end of value, append suffix
-        if (!suffixRegex.test(value) && !valueIdxRegex.test(value)) {
-            // If suffix is optional, first try the value as is
+        // Append the suffix to a value without it, unless the value is free
+        // and forceSuffix is off
+        if (!suffixRegex.test(value)) {
             if (
-                isSuffixOptional &&
+                !forceSuffix &&
                 !propertyValueExists({
                     caseSensitive,
                     items,
@@ -226,15 +226,6 @@ const uniquify = ({
                         value += `${separator}2`;
                     }
                 }
-            }
-
-            // If a suffix was passed and the value doesn’t yet have it, add it here
-            if (suffix && suffixRegex && !suffixRegex.test(value)) {
-                // a function, so $ in the separator or suffix isn’t a pattern
-                value = value.replace(
-                    valueIdxRegex,
-                    (counter) => `${separator}${suffix}${counter}`,
-                );
             }
         }
 
