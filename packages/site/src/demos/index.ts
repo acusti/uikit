@@ -12,6 +12,7 @@ import CSSValueInputScenario from './interface/CSSValueInputScenario.js';
 import DatePickerScenario from './interface/DatePickerScenario.js';
 import DropdownScenario, { DROPDOWN_SCENARIO_ID } from './interface/DropdownScenario.js';
 import InputTextScenario from './interface/InputTextScenario.js';
+import KeyboardEventsScenario from './interface/KeyboardEventsScenario.js';
 import BreakThisJSON from './parsing/BreakThisJSON.js';
 import ParsingStream from './parsing/ParsingStream.js';
 
@@ -43,6 +44,11 @@ export const demos: ReadonlyArray<Demo> = [
         Component: InputTextScenario,
         id: 'input-text-scenario',
         packageName: '@acusti/input-text',
+    },
+    {
+        Component: KeyboardEventsScenario,
+        id: 'use-keyboard-events-scenario',
+        packageName: '@acusti/use-keyboard-events',
     },
     { Component: ParsingStream, id: 'parsing-stream', packageName: '@acusti/parsing' },
     { Component: BreakThisJSON, id: 'parsing-break', packageName: '@acusti/parsing' },
