@@ -192,6 +192,36 @@ panel and a code view.
 ### 2. Live code editing
 
 - Editor: CodeMirror 6 (small, modular, accessible) with TSX highlighting.
+- **Highlighting** adds no library beyond the editor’s own Lezer. Every
+  pane marks tokens with the `tok-*` classes of Lezer’s `classHighlighter`,
+  styled by one shared stylesheet (`code.css`). Highlighted code always
+  sits on ink, the one background its colours are checked against for
+  contrast:
+    - **The generated code view** is highlighted by a small lexer in the
+      main bundle (`playground/tokenize.ts`, about 1 KB brotli), written
+      for the TSX the printer emits: imports, the Example function, const
+      statements with type arguments, and JSX with attribute strings and
+      `{expressions}`. The printer doesn’t return segments itself, because
+      it takes raw code for expressions and statements (the Dropdown demo’s
+      handler, `useState<…>()`), which would need tokenizing anyway. A test
+      holds the lexer’s classes to Lezer’s, character by character, for
+      every registry entry and the printed variants. The prerendered HTML
+      is highlighted before any JS runs.
+    - **The editor** gets highlighting from CodeMirror, with the same
+      classes.
+    - **Code compiled at build time** (the Compiled tab’s examples, and
+      W9’s example SVGs and components) is highlighted during the build
+      with CodeMirror’s own parsers (`@lezer/javascript`, and `@lezer/xml`
+      for SVG markup) through `@lezer/highlight`’s `highlightCode`, and
+      ships as spans, so the browser runs no parser or highlighter for it.
+    - **Output for the visitor’s own code** (the live Compiled tab, a
+      pasted SVG’s panes) uses the same Lezer highlighter in the browser:
+      the JavaScript parser is in the chunk the editor already loaded, and
+      the XML parser loads with W9’s optimizer.
+    - **Not microlighter or the CSS Custom Highlight API**: both colour
+      only once JS has run, which gives up the prerender for the panes
+      every visitor sees, and the lexer and the editor already cover the
+      rest.
 - Transform: JSX/TS → JS in the browser with `sucrase` (about 37 KB
   brotli), per S1 (#601). Its `imports` transform turns imports into
   `require()` calls, and the site’s `require` looks each one up in a fixed
