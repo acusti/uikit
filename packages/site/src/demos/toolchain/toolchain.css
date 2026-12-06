@@ -18,10 +18,24 @@
     list-style: square;
 }
 
+.toolchain-code-wrap {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .toolchain-note {
     padding: 0.75rem 1rem;
     border-top: var(--rule) solid var(--ink);
     font-size: var(--step--1);
+}
+
+/* the styling demo’s card: what the sheet styles, before and after an edit */
+.toolchain-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 14rem;
+    padding: var(--gutter);
 }
 
 .toolchain-svg {

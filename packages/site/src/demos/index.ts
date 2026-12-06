@@ -16,6 +16,7 @@ import InputTextScenario from './interface/InputTextScenario.js';
 import KeyboardEventsScenario from './interface/KeyboardEventsScenario.js';
 import BreakThisJSON from './parsing/BreakThisJSON.js';
 import ParsingStream from './parsing/ParsingStream.js';
+import StylingDemo from './toolchain/StylingDemo.js';
 import SvgReactDemo from './toolchain/SvgReactDemo.js';
 
 export type Demo = {
@@ -76,6 +77,7 @@ export const demos: ReadonlyArray<Demo> = [
         id: 'svg-react-props',
         packageName: '@acusti/vite-plugin-svg-react',
     },
+    { Component: StylingDemo, id: 'styling-sheet', packageName: '@acusti/styling' },
 ];
 
 export function getDemo(id: string): Demo | undefined {
