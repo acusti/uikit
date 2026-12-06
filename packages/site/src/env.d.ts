@@ -42,3 +42,18 @@ declare module 'virtual:compiled-sources' {
     >;
     export default compiledSources;
 }
+
+declare module 'virtual:svg-react-examples' {
+    /** the module vite-plugin-svg-react generates for each SVG, by its path from the site root */
+    const examples: Readonly<Record<string, string>>;
+    export default examples;
+}
+
+declare module 'virtual:site-stats' {
+    /**
+     * the client build’s numbers, in the server build only: null in dev and
+     * on the client (src/demos/toolchain/stats.ts types them)
+     */
+    const stats: unknown;
+    export default stats;
+}

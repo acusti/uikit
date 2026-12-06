@@ -1,0 +1,286 @@
+// What the Toolchain demos show about the site’s own build, gathered while
+// it builds:
+//
+// - virtual:svg-react-examples: the module @acusti/vite-plugin-svg-react
+//   generates for each SVG the svg-react demo imports
+// - site-stats.json, beside the client build: the CSS bytes @acusti/styling
+//   kept out of the client’s JavaScript (and proof that none of it is
+//   there), the components and hooks the compiler memoized, and the SVGs
+//   imported with ?react. The server build reads it as virtual:site-stats;
+//   the client fetches it.
+import { readFile } from 'node:fs/promises';
+import { join, relative, resolve, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+import svgReact from '@acusti/vite-plugin-svg-react';
+import { parseSync } from 'vite';
+
+export const STATS_FILE = 'site-stats.json';
+
+const SITE_STATS = 'virtual:site-stats';
+const SVG_REACT_EXAMPLES = 'virtual:svg-react-examples';
+const COMPILER_RUNTIME = 'react/compiler-runtime';
+// the prefix of the virtual ids vite-plugin-svg-react gives a ?react import
+// (its internal VIRTUAL_PREFIX): change the two together
+const SVG_REACT_PREFIX = '\0vite-plugin-svg-react:';
+
+/** the sheets the styling demo shows as written, from the site root */
+export const SOURCE_SHEETS = ['src/demos/toolchain/sheet-demo.css'];
+
+/** the SVGs the svg-react demo shows the generated code of, from the site root */
+export const SVG_REACT_FILES = ['src/shapes/triangle.svg'];
+
+const toPosix = (path) => path.split(sep).join('/');
+
+/**
+ * Every function the compiler memoized in a module: each one that calls
+ * the compiler runtime’s cache function, by its name and whether that names
+ * a component, a hook or something else
+ */
+export function findMemoized(code) {
+    const { program } = parseSync('module.js', code);
+    const locals = new Set();
+    for (const node of program.body) {
+        if (node.type !== 'ImportDeclaration' || node.source.value !== COMPILER_RUNTIME) {
+            continue;
+        }
+        for (const specifier of node.specifiers) {
+            if (specifier.type === 'ImportSpecifier' && specifier.imported.name === 'c') {
+                locals.add(specifier.local.name);
+            }
+        }
+    }
+    if (locals.size === 0) return [];
+
+    const found = [];
+    const visit = (node, ancestors) => {
+        if (node == null || typeof node.type !== 'string') return;
+        if (
+            node.type === 'CallExpression' &&
+            node.callee.type === 'Identifier' &&
+            locals.has(node.callee.name)
+        ) {
+            const name = getFunctionName(ancestors);
+            found.push({ kind: getKind(name), name });
+        }
+        const next = [...ancestors, node];
+        for (const value of Object.values(node)) {
+            if (Array.isArray(value)) {
+                for (const child of value) visit(child, next);
+            } else if (value != null && typeof value === 'object') {
+                visit(value, next);
+            }
+        }
+    };
+    visit(program, []);
+    return found;
+}
+
+// the name of the function nearest the call: its own, or the variable,
+// property or export it is assigned to
+function getFunctionName(ancestors) {
+    for (let index = ancestors.length - 1; index >= 0; index--) {
+        const node = ancestors[index];
+        if (!/Function/.test(node.type)) continue;
+        if (node.id?.name != null) return node.id.name;
+        for (let outer = index - 1; outer >= 0; outer--) {
+            const parent = ancestors[outer];
+            if (parent.type === 'VariableDeclarator') return parent.id.name ?? null;
+            if (parent.type === 'Property') return parent.key.name ?? null;
+            if (parent.type === 'ExportDefaultDeclaration') return 'default';
+            // a wrapper such as memo() or forwardRef(): keep looking outward
+            if (parent.type !== 'CallExpression') break;
+        }
+        return null;
+    }
+    return null;
+}
+
+function getKind(name) {
+    if (name == null) return 'other';
+    if (/^use[A-Z0-9]/.test(name)) return 'hook';
+    if (/^[A-Z]/.test(name) || name === 'default') return 'component';
+    return 'other';
+}
+
+/** the longest stretch of a sheet’s text that a JS string would hold unescaped */
+export function getProbe(css) {
+    const runs = css.split(/["'\\\n]/);
+    return runs.reduce(
+        (longest, run) => (run.length > longest.length ? run : longest),
+        '',
+    );
+}
+
+function getSizes(text) {
+    return { bytes: Buffer.byteLength(text), gzipBytes: gzipSync(text).length };
+}
+
+/**
+ * The plugin that gathers the numbers and the svg-react demo’s code
+ * @param {{ root: string, svgReactOptions: import('@acusti/vite-plugin-svg-react').Options }} options
+ *   svgReactOptions are the ones the site builds with, so the generated
+ *   module the demo shows is the one the build makes
+ * @returns {import('vite').Plugin}
+ */
+export default function siteBuild({ root, svgReactOptions }) {
+    const siteStatsId = `\0${SITE_STATS}`;
+    const svgReactExamplesId = `\0${SVG_REACT_EXAMPLES}`;
+    const clientDirectory = join(root, 'dist/client');
+
+    // the site’s own source, and the kit’s packages (which arrive compiled,
+    // from their builds); a third-party module counts as neither
+    const siteDirectory = join(root, 'src') + sep;
+    const packagesDirectory = join(root, '..') + sep;
+    // each module’s memoized functions, by id, as the transform found them:
+    // generateBundle keeps the ones tree-shaking left in
+    const memoizedById = new Map();
+
+    const isClientBuild = (environment) =>
+        environment.config.consumer === 'client' && environment.mode === 'build';
+
+    return {
+        async generateBundle(_options, bundle) {
+            if (!isClientBuild(this.environment)) return;
+            const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+            const javaScript = chunks.map((chunk) => chunk.code).join('\n');
+            const sheets = [];
+            for (const file of Object.values(bundle)) {
+                if (file.type !== 'asset' || !file.fileName.endsWith('.css')) continue;
+                const css = String(file.source);
+                const original = file.originalFileNames[0];
+                sheets.push({
+                    // the path from the site root, as the sheet’s href has it
+                    href:
+                        original == null
+                            ? null
+                            : toPosix(relative(root, resolve(root, original))),
+                    inJavaScript: javaScript.includes(getProbe(css)),
+                    url: `/${file.fileName}`,
+                    ...getSizes(css),
+                });
+            }
+            sheets.sort((first, second) => (first.url < second.url ? -1 : 1));
+            // what ships: the memoized functions whose declarations are still
+            // in a chunk’s rendered code (a bundler may suffix a name with $1),
+            // and the SVGs imported with ?react
+            const memoized = [];
+            const svgFiles = new Set();
+            for (const chunk of chunks) {
+                for (const [id, module] of Object.entries(chunk.modules)) {
+                    if (id.startsWith(SVG_REACT_PREFIX)) {
+                        svgFiles.add(
+                            toPosix(relative(root, id.slice(SVG_REACT_PREFIX.length))),
+                        );
+                    }
+                    for (const item of memoizedById.get(id) ?? []) {
+                        if (isDeclaredIn(module.code ?? '', item.name))
+                            memoized.push(item);
+                    }
+                }
+            }
+            const count = (source, kind) =>
+                memoized.filter((item) => item.source === source && item.kind === kind)
+                    .length;
+            const sources = {};
+            for (const path of SOURCE_SHEETS) {
+                sources[path] = await readFile(join(root, path), 'utf8');
+            }
+            const stats = {
+                compiler: {
+                    kit: {
+                        components: count('kit', 'component'),
+                        hooks: count('kit', 'hook'),
+                    },
+                    site: {
+                        components: count('site', 'component'),
+                        hooks: count('site', 'hook'),
+                    },
+                },
+                css: { sheets, sources },
+                javaScript: {
+                    bytes: Buffer.byteLength(javaScript),
+                    // what every page loads: the entry chunk (the site has no other static chunk)
+                    entryBytes: chunks
+                        .filter((chunk) => chunk.isEntry)
+                        .reduce(
+                            (total, chunk) => total + Buffer.byteLength(chunk.code),
+                            0,
+                        ),
+                },
+                svg: [...svgFiles].sort((first, second) => (first < second ? -1 : 1)),
+            };
+            this.emitFile({
+                fileName: STATS_FILE,
+                source: `${JSON.stringify(stats, null, 2)}\n`,
+                type: 'asset',
+            });
+        },
+        async load(id) {
+            if (id === svgReactExamplesId) {
+                const plugin = svgReact(svgReactOptions);
+                await plugin.configResolved({ command: 'build', root });
+                const examples = {};
+                for (const path of SVG_REACT_FILES) {
+                    const file = join(root, path);
+                    this.addWatchFile(file);
+                    const { code } = await plugin.load.handler.call(
+                        { addWatchFile: () => undefined },
+                        `${SVG_REACT_PREFIX}${file}`,
+                    );
+                    examples[path] = code;
+                }
+                return `export default ${JSON.stringify(examples)};`;
+            }
+            if (id === siteStatsId) {
+                // only the server build has numbers, from the client build
+                // before it; in dev and on the client, there are none
+                if (
+                    this.environment.mode !== 'build' ||
+                    isClientBuild(this.environment)
+                ) {
+                    return 'export default null;';
+                }
+                const text = await readFile(join(clientDirectory, STATS_FILE), 'utf8');
+                return `export default ${text};`;
+            }
+            return null;
+        },
+        name: 'uikit-site:build',
+        resolveId(source) {
+            if (source === SITE_STATS) return siteStatsId;
+            if (source === SVG_REACT_EXAMPLES) return svgReactExamplesId;
+            return null;
+        },
+        transform: {
+            order: 'post',
+            handler(code, id) {
+                if (!isClientBuild(this.environment)) return null;
+                if (!code.includes(COMPILER_RUNTIME)) return null;
+                const [file] = id.split('?');
+                const source = file.startsWith(siteDirectory)
+                    ? 'site'
+                    : file.startsWith(packagesDirectory) && !file.includes('node_modules')
+                      ? 'kit'
+                      : null;
+                if (source == null) return null;
+                memoizedById.set(
+                    id,
+                    findMemoized(code).map((item) => ({ ...item, source })),
+                );
+                return null;
+            },
+        },
+    };
+}
+
+/** whether rendered code still declares a function by that name */
+export function isDeclaredIn(code, name) {
+    // an anonymous function has no declaration to look for: its module being
+    // in the chunk is all there is to go on
+    if (name == null || name === 'default') return true;
+    const escaped = name.replace(/\$/g, '\\$');
+    return new RegExp(
+        `(?:\\bfunction\\s+|\\b(?:const|let|var)\\s+)${escaped}(?:\\$\\d+)?(?![\\w$])`,
+    ).test(code);
+}
