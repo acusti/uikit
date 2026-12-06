@@ -211,6 +211,9 @@
     "packages/stage": {
       "name": "@acusti/uikit-stage",
       "version": "0.0.0",
+      "dependencies": {
+        "@acusti/uniquify": "workspace:^",
+      },
       "devDependencies": {
         "typescript": "^7",
         "vite": "^8.0.0-0",
