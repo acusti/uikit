@@ -187,7 +187,9 @@ const uniquify = ({
                     10,
                 );
 
-                if (identify1AsCounter) {
+                // a number right after the suffix is in the shape uniquify
+                // returns, so it’s a counter even with no siblings
+                if (identify1AsCounter || suffixRegex?.test(value)) {
                     valueIdx = existingValueIdx;
                 } else {
                     // Try to determine if existing value is content or counter by

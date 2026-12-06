@@ -284,6 +284,24 @@ describe('uniquify', () => {
         ).toBe('I ❤️ the Smell of Napalm in the Morning 3');
     });
 
+    it('takes a number right after the suffix as a counter', () => {
+        // the shape uniquify returns, even when no other item shares the name
+        expect(
+            uniquify({
+                items: ['section', 'section copy 2'],
+                suffix: 'copy',
+                value: 'section copy 2',
+            }),
+        ).toBe('section copy 3');
+        expect(
+            uniquify({
+                items: ['section copy 42'],
+                suffix: 'copy',
+                value: 'section copy 42',
+            }),
+        ).toBe('section copy 43');
+    });
+
     it('handles adding a suffix before applying counter', () => {
         expect(
             uniquify({
