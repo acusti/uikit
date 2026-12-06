@@ -103,11 +103,25 @@
     writing-mode: vertical-rl;
 }
 
-/* a group shows an edge in its own colour: on hover, on focus and while current */
+/* a group shows an edge in its own colour on hover and on focus */
 .rail-groups .rail-link:hover,
-.rail-groups .rail-link:focus-visible,
-.rail-groups .rail-link[aria-current] {
+.rail-groups .rail-link:focus-visible {
     box-shadow: inset var(--group-edge) 0 0 var(--group);
+}
+
+/*
+ * the current group fills its cell with its colour, with its label and
+ * shape in ink: ink on each process colour clears 4.5:1, so the state reads
+ * without relying on the colour, and it differs from hover’s edge
+ */
+.rail-groups .rail-link[aria-current] {
+    background: var(--group);
+    box-shadow: none;
+    color: var(--ink);
+}
+
+.rail-groups .rail-link[aria-current] .rail-shape {
+    color: var(--ink);
 }
 
 .rail-stage {
@@ -200,12 +214,12 @@
     }
 
     /*
-     * the page’s own full-width edge marks the current group here, so a cell
-     * edge would only double it (focus still shows the outline)
+     * no hover edge here: it would run into the page’s full-width edge just
+     * below, and on a touch screen it sticks after a tap (the current fill
+     * and the focus outline still show)
      */
     .rail-groups .rail-link:hover,
-    .rail-groups .rail-link:focus-visible,
-    .rail-groups .rail-link[aria-current] {
+    .rail-groups .rail-link:focus-visible {
         box-shadow: none;
     }
 
