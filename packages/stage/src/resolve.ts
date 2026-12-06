@@ -163,6 +163,18 @@ function isCloneSpec(value: unknown): value is CloneSpec {
     return isRecord(value) && Object.hasOwn(value, 'clone');
 }
 
+/**
+ * The name a taken label is made unique from: the node’s type when its label
+ * is the type, alone or followed by a number of 2 or more (“Dropdown”,
+ * “Dropdown 3”), so the node takes the first free name of its type, and the
+ * label itself otherwise (“Hero” gives “Hero 2”)
+ */
+function labelBase({ label, type }: NodeSpec): string {
+    if (label === undefined || label === type) return type;
+    const counter = label.startsWith(`${type} `) ? label.slice(type.length + 1) : '';
+    return /^(?:[2-9]|[1-9][0-9]+)$/.test(counter) ? type : label;
+}
+
 function resolveIndex(
     doc: StageDocument,
     index: unknown,
@@ -250,7 +262,13 @@ function resolveNode(
         labels.push(getLabel(existing));
     });
     walkNodes(node, (inserted) => {
-        const label = uniquify({ items: labels, value: getLabel(inserted) });
+        // a free label is kept; a taken one (always, for a clone) counts from
+        // labelBase. uniquify returns its value as is exactly when it’s free
+        const own = getLabel(inserted);
+        const label =
+            uniquify({ items: labels, value: own }) === own
+                ? own
+                : uniquify({ items: labels, value: labelBase(inserted) });
         inserted.label = label;
         labels.push(label);
     });

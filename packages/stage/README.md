@@ -49,7 +49,14 @@ its `node` may be a `NodeTemplate` (ids optional) or `{ clone: NodeRef }`.
 `resolveOp(doc, template, { self, generateId })` turns it into an `Op`:
 `$self` and `$parent` become ids, `'after-self'` becomes an index, and an
 inserted `{ clone: NodeRef }` or node template becomes a complete
-`NodeSpec` with generated ids and unique labels.
+`NodeSpec` with generated ids and unique labels. An inserted node keeps its
+label (or its type, if it has none) when no other node has it. Otherwise
+`@acusti/uniquify` makes it unique, starting from the node’s type when the
+label is the type, alone or followed by a number of 2 or more (“Dropdown”,
+“Dropdown 3”), and from the label otherwise. So a copy of “Dropdown 3”
+takes the first free name (“Dropdown”, then “Dropdown 2”, …), whichever
+earlier Dropdowns were deleted, and a copy of a node labelled “Hero” is
+“Hero 2”.
 
 ## Actions
 

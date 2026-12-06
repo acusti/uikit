@@ -172,21 +172,110 @@ describe('resolveOp', () => {
         }
     });
 
-    it('labels inserted nodes uniquely with uniquify', () => {
-        let doc = createDoc();
-        const labels: Array<string | undefined> = [];
-        const generateId = counter();
-        for (let i = 0; i < 3; i++) {
-            const op = resolveOp(
-                doc,
-                { node: { props: {}, type: 'Dropdown' }, op: 'insert', parent: 'root' },
-                { generateId },
+    describe('labels of inserted nodes', () => {
+        const stage = (labels: Array<string>): StageDocument => ({
+            children: labels.map((label, index) => ({
+                id: `n${index}`,
+                label,
+                props: {},
+                type: label.startsWith('Dropdown') ? 'Dropdown' : 'Box',
+            })),
+            id: 'root',
+            props: {},
+            type: 'Stage',
+        });
+        const cloneLabel = (doc: StageDocument, self: string) =>
+            (
+                resolveOp(
+                    doc,
+                    { node: { clone: '$self' }, op: 'insert', parent: '$parent' },
+                    { generateId: counter(), self },
+                ) as { node: NodeSpec }
+            ).node.label;
+
+        it('are made unique with uniquify', () => {
+            let doc = createDoc();
+            const labels: Array<string | undefined> = [];
+            const generateId = counter();
+            for (let i = 0; i < 3; i++) {
+                const op = resolveOp(
+                    doc,
+                    {
+                        node: { props: {}, type: 'Dropdown' },
+                        op: 'insert',
+                        parent: 'root',
+                    },
+                    { generateId },
+                );
+                labels.push((op as { node: NodeSpec }).node.label);
+                doc = applyOp(doc, op).doc;
+            }
+            // the unlabelled Dropdown already in the document counts as “Dropdown”
+            expect(labels).toEqual(['Dropdown 2', 'Dropdown 3', 'Dropdown 4']);
+        });
+
+        it('count from the type for a copy, not from the copied label', () => {
+            // copying “Dropdown 3” with “Dropdown” and “Dropdown 2” deleted
+            expect(cloneLabel(stage(['Dropdown 3']), 'n0')).toBe('Dropdown');
+            expect(cloneLabel(stage(['Dropdown', 'Dropdown 3']), 'n1')).toBe(
+                'Dropdown 2',
             );
-            labels.push((op as { node: NodeSpec }).node.label);
-            doc = applyOp(doc, op).doc;
-        }
-        // the unlabelled Dropdown already in the document counts as “Dropdown”
-        expect(labels).toEqual(['Dropdown 2', 'Dropdown 3', 'Dropdown 4']);
+            expect(
+                cloneLabel(stage(['Dropdown', 'Dropdown 2', 'Dropdown 3']), 'n2'),
+            ).toBe('Dropdown 4');
+        });
+
+        it('keep counting past 99', () => {
+            const labels = [
+                'Dropdown',
+                ...Array.from({ length: 99 }, (_, index) => `Dropdown ${index + 2}`),
+            ];
+            expect(cloneLabel(stage(labels), 'n99')).toBe('Dropdown 101');
+        });
+
+        it('keep a free label on a template or action node', () => {
+            const insert = (doc: StageDocument, label: string) =>
+                (
+                    resolveOp(
+                        doc,
+                        {
+                            node: { label, props: {}, type: 'Dropdown' },
+                            op: 'insert',
+                            parent: 'root',
+                        },
+                        { generateId: counter() },
+                    ) as { node: NodeSpec }
+                ).node.label;
+            expect(insert(stage([]), 'Dropdown 5')).toBe('Dropdown 5');
+            expect(insert(stage(['Dropdown']), 'Dropdown 5')).toBe('Dropdown 5');
+            // a taken one counts from the type, like a copy
+            expect(insert(stage(['Dropdown', 'Dropdown 5']), 'Dropdown 5')).toBe(
+                'Dropdown 2',
+            );
+            const action: ActionSpec = {
+                $action: [
+                    {
+                        node: { label: '$value', props: {}, type: 'Dropdown' },
+                        op: 'insert',
+                        parent: '$parent',
+                    },
+                ],
+            };
+            expect(
+                resolveAction(stage(['Box']), action, {
+                    generateId: counter(),
+                    payload: { value: 'Dropdown 7' },
+                    self: 'n0',
+                }),
+            ).toMatchObject([{ node: { label: 'Dropdown 7' } }]);
+        });
+
+        it('count from a label someone gave the node', () => {
+            expect(cloneLabel(stage(['Hero']), 'n0')).toBe('Hero 2');
+            expect(cloneLabel(stage(['Hero', 'Hero 2']), 'n1')).toBe('Hero 3');
+            // a number that isn’t a counter of the type is part of the label
+            expect(cloneLabel(stage(['Dropdown 1']), 'n0')).toBe('Dropdown 1 2');
+        });
     });
 
     it('clones a node with fresh ids for it and every descendant', () => {
