@@ -1,4 +1,4 @@
-/* the Data packages’ demos */
+/* the Data packages’ demos: ranked lists and input/output tables */
 .data-controls {
     display: flex;
     flex-wrap: wrap;
@@ -64,6 +64,104 @@
     text-transform: uppercase;
 }
 
+/*
+ * a small try-it widget: the input above, then a row per call. The call
+ * keeps to one line where it fits, and its result sits
+ * in a column of its own past an ink rule, which lines up across the rows.
+ * The call’s column stops growing at 60%, so a long call leaves its result
+ * room; only a call longer than that wraps, at its spaces where it can.
+ */
+.data-outputs-frame {
+    container-type: inline-size;
+}
+
+.data-outputs {
+    display: grid;
+    margin: 0;
+    font-size: var(--step--1);
+    grid-template-columns: fit-content(60%) minmax(0, 1fr);
+}
+
+.data-output {
+    display: grid;
+    align-items: baseline;
+    border-top: var(--rule-thin) solid var(--ink);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+}
+
+.data-output dt {
+    padding: 0.625rem 1rem;
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+}
+
+.data-output dd {
+    align-self: stretch;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    border-left: var(--rule) solid var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--step-0);
+    font-weight: var(--weight-bold);
+    overflow-wrap: anywhere;
+}
+
+.data-list {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+    gap: 0.5rem;
+}
+
+.data-chip {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem 0.25rem 0.25rem 0.5rem;
+    gap: 0.25rem;
+    border: var(--rule) solid var(--ink);
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+}
+
+/* a field or label under the cells above it */
+.data-field-ruled,
+.data-label-ruled {
+    border-top: var(--rule) solid var(--ink);
+}
+
+/*
+ * a chip’s remove button, in the chip’s own colours: ink on paper, paper on
+ * ink. It turns bold under the pointer.
+ */
+.data-chip-remove {
+    /* a bare glyph: no button chrome */
+    all: unset;
+    display: grid;
+    width: 1.25rem;
+    height: 1.25rem;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    place-items: center;
+}
+
+.data-chip-remove:hover {
+    font-weight: var(--weight-bold);
+}
+
+/* all: unset took the focus ring too; inside the button, clear of the chip’s border */
+.data-chip-remove:focus-visible {
+    outline: var(--rule) solid currentColor;
+    outline-offset: calc(-1 * var(--rule));
+}
+
+/* the latest name added: ink, with paper text */
+.data-chip[data-latest] {
+    background: var(--ink);
+    color: var(--paper);
+}
+
 @media (max-width: 47.999rem) {
     .data-ranked {
         grid-template-columns: 2ch minmax(0, 1fr) 7ch;
@@ -75,5 +173,22 @@
 
     .data-note:empty {
         display: none;
+    }
+}
+
+/* stacked where the outputs are narrow: the result under its call, still
+   past its rule */
+@container (max-width: 28rem) {
+    .data-outputs {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .data-output dt {
+        padding-bottom: 0.25rem;
+    }
+
+    .data-output dd {
+        margin: 0 1rem 0.625rem;
+        padding-block: 0.125rem;
     }
 }
