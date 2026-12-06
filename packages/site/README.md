@@ -72,4 +72,6 @@ weight, from Fontsource. It is named only in its `@font-face` block and
 `src/wordmark.svg` is the repo’s `wordmark.svg` with its “ui” path filled
 with `currentColor`, imported through `?react`, so the same file is black
 on white in the hero and white on black in the rail. The original at the
-repo root stays as it is for the README.
+repo root stays as it is for the README, except that it repeats the cyan
+token’s P3 value for its “kit”, picked by the README’s `<picture>` through
+the `#p3` fragment, so a change to that value goes in both.

@@ -95,6 +95,8 @@
  * On a wide-gamut screen, the process colours as P3 shows them: each keeps
  * its sRGB colour’s lightness and hue above, with chroma raised to just
  * inside the P3 gamut. Ink on each still clears 4.5:1 (contrast.test.ts).
+ * The repo-root wordmark.svg repeats --cyan’s value for the README’s
+ * “kit”; change both together.
  */
 @media (color-gamut: p3) {
     :root {
