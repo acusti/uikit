@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import DatePickerScenario from './DatePickerScenario.js';
 import { describePlacement } from './DropdownScenario.js';
+import { toDegrees, toMilliseconds } from './CSSValueInputScenario.js';
 
 describe('describePlacement', () => {
     const trigger = { bottom: 140, left: 100, right: 260, top: 100 };
@@ -58,5 +59,22 @@ describe('DatePickerScenario', () => {
             ),
         ).toBeDefined();
         expect(screen.getByText(/Pick a check-in day\./)).toBeDefined();
+    });
+});
+
+describe('the property panel’s conversions', () => {
+    it('reads an angle in any unit as degrees', () => {
+        expect(toDegrees('15deg')).toBe(15);
+        expect(toDegrees('0.25turn')).toBe(90);
+        expect(toDegrees('100grad')).toBe(90);
+        expect(toDegrees('-1rad')).toBeCloseTo(-57.2958);
+        expect(toDegrees('12')).toBe(12);
+        expect(toDegrees('a lot')).toBeNull();
+    });
+
+    it('reads a time in s or ms as milliseconds', () => {
+        expect(toMilliseconds('0.2s')).toBe(200);
+        expect(toMilliseconds('150ms')).toBe(150);
+        expect(toMilliseconds('soon')).toBeNull();
     });
 });

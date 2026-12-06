@@ -1,0 +1,107 @@
+/*
+ * CSSValueInput’s scenario: the home page’s composition, its geometry read
+ * from the custom properties the fields set, and the fields beside it.
+ */
+.css-scenario-stage {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: var(--gutter);
+}
+
+.css-scenario-composition {
+    position: relative;
+    width: min(100%, 32rem);
+    border: var(--rule-heavy) solid var(--ink);
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+}
+
+.css-scenario-composition .shape {
+    position: absolute;
+    height: auto;
+}
+
+.css-scenario-composition .shape-square {
+    top: 7%;
+    right: 14%;
+    width: var(--square-size);
+    color: var(--magenta);
+}
+
+.css-scenario-composition .shape-circle {
+    top: 44%;
+    left: var(--circle-left);
+    width: var(--circle-size);
+    color: var(--cyan);
+}
+
+.css-scenario-composition .shape-triangle {
+    right: 4%;
+    bottom: 0;
+    width: 50%;
+    color: var(--yellow);
+    rotate: var(--triangle-turn);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .css-scenario-composition .shape-triangle {
+        transition: rotate var(--turn-duration) cubic-bezier(0.2, 0, 0, 1);
+    }
+}
+
+/* the accent bar, as a top border so it takes border-width’s keywords */
+.css-scenario-rule {
+    position: absolute;
+    top: 37%;
+    left: 0;
+    width: 100%;
+    height: 0;
+    border-top: var(--rule-weight) solid var(--ink);
+}
+
+.css-scenario-fields {
+    display: grid;
+}
+
+.css-scenario-field {
+    display: grid;
+    padding: 0.625rem 1rem 0.75rem;
+    border-bottom: var(--rule-thin) solid var(--ink);
+    gap: 0.25rem;
+}
+
+.css-scenario-input {
+    display: grid;
+    gap: 0.375rem;
+}
+
+.css-scenario-input .cssvalueinput-label-text {
+    margin: 0;
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+}
+
+.css-scenario-input input {
+    width: 100%;
+    padding: 0.375rem 0.5rem;
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+}
+
+.css-scenario-computed,
+.css-scenario-hint {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+.css-scenario-computed span {
+    font-family: var(--font-mono);
+}
