@@ -10,6 +10,7 @@ import { defineConfig, runnerImport } from 'vite';
 
 import { assertInstallMatchesLockfile } from '../../scripts/assert-install-matches-lockfile.mjs';
 import { compilerOptions } from '../../vite.config.base.js';
+import siteBuild from './scripts/site-build.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -22,6 +23,8 @@ const clientDirectory = join(root, 'dist/client');
 const serverDirectory = join(root, 'dist/server');
 const CLIENT_ENTRY = 'src/entry-client.tsx';
 const WORKSPACE_DEPENDENCIES = 'virtual:workspace-dependencies';
+// shared with siteBuild, which shows the module the plugin generates
+const svgReactOptions = {};
 const COMPILED_SOURCES = 'virtual:compiled-sources';
 
 // Exports the dependency names of every workspace package by name (its
@@ -207,10 +210,11 @@ export default defineConfig({
             compiler: compilerOptions,
             exclude: /[/\\](?:dist|node_modules)[/\\]/,
         }),
-        svgReact(),
+        svgReact(svgReactOptions),
         styleSheets({ stripClientCSS: true }),
         workspaceDependencies(),
         compiledSources(),
+        siteBuild({ root, svgReactOptions }),
     ],
     worker: { format: 'es' },
     test: {
