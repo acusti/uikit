@@ -43,7 +43,7 @@ The three primary design goals for the existence of this component:
 See the [storybook docs and demo][] to get a feel for what it can do.
 
 [storybook docs and demo]:
-    https://uikit.acusti.ca/?path=/docs/uikit-controls-Dropdown--docs
+    https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-Dropdown--docs
 
 ## Installation
 
@@ -620,7 +620,7 @@ the icon’s strokes scale with it, so a much smaller icon needs a heavier
 `stroke-width` in its SVG to keep its weight.
 
 [`TriggerChevron` story]:
-    https://uikit.acusti.ca/?path=/docs/uikit-controls-Dropdown--docs#trigger-chevron
+    https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-Dropdown--docs#trigger-chevron
 
 The default rules have the specificity of a bare element, so a class
 selector overrides them regardless of stylesheet order.
@@ -1001,7 +1001,7 @@ chevron still points the preferred way.
 See the [`DirectionRecipes` story][] for a live demo of all four.
 
 [`DirectionRecipes` story]:
-    https://uikit.acusti.ca/?path=/docs/uikit-controls-Dropdown--docs#direction-recipes
+    https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-Dropdown--docs#direction-recipes
 
 The primary placement wins whenever the body fits there at its natural
 size, then the fallbacks are tried in order — the body opens in the
