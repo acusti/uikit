@@ -47,7 +47,9 @@ export default function Home() {
                     React apps: components and the keyboard layer under them, utilities
                     for messy text and values, and the Vite plugins that build this site.
                     Each is kept as lean as possible, with no runtime dependencies where
-                    practical.
+                    practical. They’re developed for{' '}
+                    <a href="https://outlyne.com">Outlyne</a>, where every one runs in
+                    production.
                 </p>
                 <div aria-hidden className="hero-composition">
                     <div className="hero-shapes">
