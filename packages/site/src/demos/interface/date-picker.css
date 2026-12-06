@@ -1,0 +1,76 @@
+/*
+ * DatePicker’s scenario: the calendar, then the season as a bar of months
+ * with the stay drawn on it. The code under it is a ScenarioCode.
+ */
+.date-picker-scenario-calendar {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    justify-content: center;
+    padding: var(--gutter);
+}
+
+/* the season: a block per month, as wide as its days, divided by ink rules */
+.date-picker-scenario-season {
+    display: grid;
+    padding: 0 var(--gutter) var(--gutter);
+    gap: 0.75rem;
+}
+
+.date-picker-scenario-bar {
+    position: relative;
+    display: flex;
+    height: 3rem;
+    border: var(--rule) solid var(--ink);
+}
+
+.date-picker-scenario-month {
+    display: flex;
+    flex-basis: 0;
+    align-items: flex-end;
+    padding: 0.25rem 0.375rem;
+    font-size: 0.75rem;
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    line-height: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-transform: uppercase;
+}
+
+.date-picker-scenario-month + .date-picker-scenario-month {
+    border-left: var(--rule-thin) solid var(--ink);
+}
+
+/*
+ * The stay: a magenta block over the top half of its days, outlined in ink,
+ * so it reads without the colour too. Waiting for its check-out, it is open
+ * on its right side.
+ */
+.date-picker-scenario-stay {
+    position: absolute;
+    top: 0;
+    height: 55%;
+    min-width: 0.375rem;
+    border: var(--rule) solid var(--ink);
+    background: var(--magenta);
+    color: var(--ink);
+}
+
+.date-picker-scenario-stay.is-open-ended {
+    border-right-style: dashed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .date-picker-scenario-stay {
+        transition:
+            left 0.15s cubic-bezier(0.2, 0, 0, 1),
+            width 0.15s cubic-bezier(0.2, 0, 0, 1);
+    }
+}
+
+.date-picker-scenario-summary {
+    min-height: 1.5em;
+    font-size: var(--step-0);
+    font-weight: var(--weight-medium);
+}

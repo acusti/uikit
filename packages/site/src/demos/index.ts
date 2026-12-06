@@ -8,6 +8,7 @@ import CSSValuesTryIt from './data/CSSValuesTryIt.js';
 import MatchmakingRanking from './data/MatchmakingRanking.js';
 import TextualTryIt from './data/TextualTryIt.js';
 import UniquifyTryIt from './data/UniquifyTryIt.js';
+import DatePickerScenario from './interface/DatePickerScenario.js';
 import DropdownScenario, { DROPDOWN_SCENARIO_ID } from './interface/DropdownScenario.js';
 import BreakThisJSON from './parsing/BreakThisJSON.js';
 import ParsingStream from './parsing/ParsingStream.js';
@@ -25,6 +26,11 @@ export const demos: ReadonlyArray<Demo> = [
         Component: DropdownScenario,
         id: DROPDOWN_SCENARIO_ID,
         packageName: '@acusti/dropdown',
+    },
+    {
+        Component: DatePickerScenario,
+        id: 'date-picker-scenario',
+        packageName: '@acusti/date-picker',
     },
     { Component: ParsingStream, id: 'parsing-stream', packageName: '@acusti/parsing' },
     { Component: BreakThisJSON, id: 'parsing-break', packageName: '@acusti/parsing' },

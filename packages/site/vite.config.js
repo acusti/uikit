@@ -121,6 +121,9 @@ export default defineConfig({
             },
         },
     },
+    // the year of the build, for demos that name a date to come: the
+    // prerendered page and the client bundle are built together, so they agree
+    define: { __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()) },
     oxc: { jsx: { runtime: 'automatic' } },
     plugins: [
         // the workspace packages arrive already compiled, from their dist
