@@ -64,7 +64,8 @@ export const groups: ReadonlyArray<Group> = [
     },
 ];
 
-// status defaults to 'active'
+// status defaults to 'active'. The home page says every package listed here
+// runs in production in Outlyne, so list only packages it uses.
 const listed: ReadonlyArray<
     Omit<Package, 'slug' | 'status'> & { status?: PackageStatus }
 > = [
