@@ -59,7 +59,11 @@ const propertyValueExists = ({
     });
 };
 
-// Valid counter is any number between 2-99
+// A trailing number is recognized as a counter only from 2 to 99, both in the
+// value passed in and in the items checked for its siblings; with
+// identify1AsCounter, the value passed in also counts 1 (and its siblings
+// aren’t checked). A longer number is content. The counters uniquify appends
+// have no such limit.
 const counterRegexString = '(?:[1-9][0-9]|[2-9])';
 const counterFromOneRegexString = '(?:[1-9][0-9]|[1-9])';
 
@@ -170,6 +174,10 @@ const uniquify = ({
 
     // Counter starts at 2, but will be incremented first
     let valueIdx = 1;
+    // The value without its counter, set on the first pass. Later passes build
+    // on it rather than strip the counter they appended, because a counter
+    // past 99 no longer matches valueIdxRegex.
+    let counterStem: string | undefined;
     while (
         propertyValueExists({
             caseSensitive,
@@ -219,8 +227,9 @@ const uniquify = ({
             }
         }
 
+        counterStem ??= value.replace(valueIdxRegex, '');
         valueIdx++;
-        value = `${value.replace(valueIdxRegex, '')}${separator}${valueIdx}`;
+        value = `${counterStem}${separator}${valueIdx}`;
     }
     return value;
 };
