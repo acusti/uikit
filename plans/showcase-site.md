@@ -204,7 +204,19 @@ panel and a code view.
   using the oxc React Compiler’s WASM binding in a worker, loaded only when
   the tab opens. Its output is byte-identical to the plugin’s. The default
   demos are compiled at build time, so the tab shows them without loading
-  the binding. See #601 for sizes and loading.
+  the binding. See #601 for sizes and loading. One build-time module (#619)
+  serves every page: `virtual:compiled-sources` compiles each source in
+  `getShippedSources()` (`src/live/sources.ts`) with the plugin’s options
+  and diagnostics, highlights it, and keys the result by source text, not
+  by demo. A page reads it with `getPrecompiled(source)` and renders it
+  with `Highlighted`, so a demo that shows compiled code (W7’s before/after
+  examples) adds its sources to `getShippedSources()` rather than compiling
+  them itself.
+- **Infinite loops (W8)**: the visitor’s code runs on the main thread, so a
+  loop that never ends (often a half-typed one) freezes the tab, and the
+  reload that ends it loses their code. W8 handles it: a loop guard that
+  gives each loop an iteration budget, or each fork’s code kept in
+  `sessionStorage` so a reload brings it back.
 - **Sharing**: code the visitor typed runs in their own page, which is
   fine. Share links carry only declarative documents (specs and Stage
   logs), never free-form code. That alone doesn’t stop a link from running
@@ -521,13 +533,14 @@ the page light.
   wordmark takes its “kit” from the cyan token so the two match. No
   gradients, no other hues. Each colour belongs to one group, so colour on
   the page carries information. Colour is a fill only: it appears in the
-  shapes and a thin top edge on each group, and never as text. Large flat
-  blocks of colour are kept for one thing: a selected or current state (the
-  current rail item is filled with its group colour, its shape turning
-  ink). Smaller states (a selected option, the active timeline entry) may
-  set ink on any of the three fills too. The fill is never the only cue
-  (see “Accessibility”). The wordmark is the one exception to “never as
-  text”: it is a logo, and its accessible name is “uikit”.
+  shapes and a thin top edge on each group, and never as text, with two
+  exceptions: code highlighted on ink (see “Accessibility”), and the
+  wordmark, a logo whose accessible name is “uikit”. Large flat blocks of
+  colour are kept for one thing: a selected or current state (the current
+  rail item is filled with its group colour, its shape turning ink).
+  Smaller states (a selected option, the active timeline entry) may set ink
+  on any of the three fills too. The fill is never the only cue (see
+  “Accessibility”).
 - **Wordmark**: the repo’s `wordmark.svg` (Futura, adjusted; black “ui”,
   cyan “kit”) is the home page heading. On black, “ui” turns white.
 - **Shape**: circle, square and triangle are the navigation, the group
@@ -559,7 +572,9 @@ workflow”). Copy should be specific, short and slightly dry.
   three. Ink on a fill passes: about 14.5:1 on yellow, 8.9:1 on cyan and
   5.0:1 on magenta (4.9:1 for its P3 version). (Process magenta was chosen
   over `#ec008c` partly for this: ink on `#ec008c` is 4.3:1, short of AA.)
-  Verify every text/background pair against WCAG AA.
+  The same ratios hold the other way round, so code highlighting sets the
+  three as text on ink (`code.css`, which puts highlighted code on ink
+  itself). Verify every text/background pair against WCAG AA.
 - Colour is never the only carrier of meaning: groups always pair colour
   with shape and name. Because a coloured shape is always next to the text
   it stands for (rail labels, group headings, Stage timeline entries with
@@ -661,7 +676,7 @@ dependencies; everything else can run in parallel.
 | W5  | Stage UI                      | W1, W2, W3                        | Stage canvas, “Put on stage”, timeline scrubber, replay, share link, dropdown-spawns-dropdowns starter                                                                                                                                       |
 | W6  | Demos, Interface              | W3                                | Scenarios from the catalogue                                                                                                                                                                                                                 |
 | W7  | Demos, Data + Toolchain       | W3 (W4 for the live compiler tab) | Parsing stream demo, matchmaking, uniquify/textual/css-values widgets, compiler before/after examples, svg-react and styling demos, “How this site is built” section                                                                         |
-| W8  | Polish and launch             | W3, W4, W6, W7                    | Accessibility audit, contrast check, reduced motion, OG images, Storybook redirects, performance budget                                                                                                                                      |
+| W8  | Polish and launch             | W3, W4, W6, W7                    | Accessibility audit, contrast check, reduced motion, OG images, Storybook redirects, performance budget, the live editor’s infinite loops                                                                                                    |
 | W9  | SVG playground                | W3, W4, W7                        | svg-react’s demo (W7) extended to pasted and uploaded SVGs: original, optimized and component panes; the plugin’s source bundled for the browser with OXVG’s node build in a worker; a napi/WASM parity test; its chunk added to W8’s budget |
 
 **First wave**: W0, W1, W2 and S1 have no dependencies and can start at
