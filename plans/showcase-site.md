@@ -420,7 +420,75 @@ Featured demos on the home page are marked ★.
   before/after examples compiled at build time.
 - **vite-plugin-svg-react**: an SVG imported with `?react`, its props
   (size, colour, `aria-label` with `role="img"`) driven from a props panel,
-  next to the component code the plugin generates.
+  next to the component code the plugin generates. After launch, W9 turns
+  it into an **SVG playground**:
+    - **Input**: example SVGs, a paste box and a file upload. A paste runs
+      as `pasted.svg` and an upload keeps its file name. The plugin derives
+      the component’s name (`SvgPasted`) and the per-file id prefix from
+      that path.
+    - **What runs where**: `generate.ts` needs no WASM, so it runs in the
+      browser for whichever options the visitor picks. Only the optimized
+      SVG needs OXVG. For the examples, it is built ahead of time with the
+      plugin’s `createOptimizer` on napi, as the Compiled tab’s examples
+      are (see “2. Live code editing”). So browsing the examples and
+      changing their options never loads OXVG. Its WASM loads the first
+      time a paste or upload is optimized, and never with `optimize` off.
+    - **Options**: `optimize` on or off, and the `svg` options `icon` and
+      `dimensions`. Custom `jobs` and `svgProps` are out of scope. The
+      props panel already sets the root `<svg>`’s props at runtime, and
+      `jobs` would need an editor for OXVG’s job schema.
+    - **Three panes**, or a parse error with its line and column in place
+      of the panes it stops:
+        - **Original**: an `<img>` of a blob URL, so its scripts never run.
+          Markup copied from a page’s inline `<svg>` often has no `xmlns`,
+          so the `<img>` copy gets one added, since without it the image
+          breaks.
+        - **Optimized**: the SVG, with both byte sizes and the saving.
+        - **Component**: the module. Its TSX isn’t what an app ships, so it
+          gets no size to compare.
+    - **The component, live**: compiled and rendered through W4’s runtime,
+      with W3’s props panel and JSX view. A generated component takes the
+      same props whatever the SVG, so one controls schema covers it. The
+      props don’t have the same effect on every SVG, though. Colour only
+      changes an SVG that paints with `currentColor`. Size scales an SVG
+      with a `viewBox`, and only crops or pads one without. The panel says
+      when a control does nothing for the current SVG (“this SVG doesn’t
+      use `currentColor`”), or crops instead of scaling.
+    - **Rendered in the page, unisolated** (the maintainer’s decision, as
+      for code typed in the editor): a pasted SVG’s `<script>`, an iframe
+      in its `<foreignObject>` and its `<style>` rules all reach the page,
+      and the styles can restyle the site and the examples. SVG input is
+      code in this pipeline, so it never goes in a share link (Decision 4).
+    - **The same pipeline as the build**: the plugin’s own `optimize.ts`
+      and `generate.ts`, bundled for the browser unchanged (see Decision
+      6), with OXVG from `@oxvg/wasm`. It uses the package’s **node build**
+      (`dist/node/`), loaded in a Web Worker. The web build parses with
+      `DOMParser`, which workers don’t have, and on input napi rejects it
+      returns `""` instead of throwing. The node build uses OXVG’s own
+      parser, matched napi on every input a reviewer tried (20, invalid
+      ones included), and is the binary a Node test loads. Loading it this
+      way is unofficial, so it depends on wasm-bindgen’s nodejs glue
+      staying easy to shim. Vite 8 won’t do it by itself. The package
+      doesn’t export the node `.wasm`, and bundling the glue (exported as
+      `@oxvg/wasm/server`) stubs its top-level `require('fs')` and leaves
+      `__dirname` undefined. The site’s Vite plugin (Decision 6) handles
+      both, in a shape checked with Vite 8.3 in a Chromium worker:
+        - **`resolveId`/`load`**: the node `.wasm` resolves to its file, to
+          load as a `?url` asset. The glue’s `fs` becomes a module that
+          holds the bytes, receives them through a setter and returns them
+          from `readFileSync`. It can’t await anything itself: the glue’s
+          `require('fs')` is synchronous, so a top-level await there fails
+          the build (`REQUIRE_TLA`).
+        - **The await goes in the `@oxvg/napi` stand-in**, which
+          `optimize.ts` already reaches through a dynamic `import()`. It
+          fetches the `.wasm`, hands the bytes to the setter, then runs
+          `await import('@oxvg/wasm/server')`, so the glue runs with the
+          bytes in place.
+        - **`transform`**: prepends `var __dirname = "";` to the glue,
+          which a `resolveId` hook can’t define.
+    - **Cost**: the node build’s `.wasm` is 1.22 MiB and its glue 7.4 KiB,
+      both brotli, in their own chunk. W9 adds the chunk to W8’s
+      performance budget as a separate line.
 - **styling**: a component’s `?sheet` source, read-only, next to what the
   prerendered page holds (the `<style>` in the HTML) and the proof that the
   JS bundle has none of it. Edits go through `RuntimeStyle`: fetch the
@@ -582,18 +650,19 @@ example JetBrains Mono, or the system monospace stack to save bytes.
 Each workstream is sized for one implementation session. Arrows show
 dependencies; everything else can run in parallel.
 
-| #   | Workstream                    | Depends on                        | Output                                                                                                                                                                                                              |
-| --- | ----------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| W0  | Repo hygiene and grouping     | —                                 | Fixed stale references; README regrouped by the groups above                                                                                                                                                        |
-| W1  | Site scaffold + design tokens | —                                 | `packages/site` with Vite, compiler plugin, styling, prerendering; Jost; colour, grid and type tokens; shell with left rail; `catalog.ts` and its completeness test; Netlify config with Storybook at `/storybook/` |
-| W2  | Stage core (`packages/stage`) | —                                 | Document model, ops, inverses, log, cursor, coalescing, URL serialization, action-spec interpreter; full unit tests                                                                                                 |
-| W3  | Playground                    | W1                                | Component registry, controls schema, props panel built from kit components, JSX generation                                                                                                                          |
-| S1  | Spike: in-browser transform   | —                                 | Done (#601): sucrase for the editor, the oxc React Compiler WASM binding for the Compiled tab                                                                                                                       |
-| W4  | Live code editing             | W3, S1                            | CodeMirror editor, transform, scoped eval, error boundary; live Compiled tab per S1 (#601)                                                                                                                          |
-| W5  | Stage UI                      | W1, W2, W3                        | Stage canvas, “Put on stage”, timeline scrubber, replay, share link, dropdown-spawns-dropdowns starter                                                                                                              |
-| W6  | Demos, Interface              | W3                                | Scenarios from the catalogue                                                                                                                                                                                        |
-| W7  | Demos, Data + Toolchain       | W3 (W4 for the live compiler tab) | Parsing stream demo, matchmaking, uniquify/textual/css-values widgets, compiler before/after examples, svg-react and styling demos, “How this site is built” section                                                |
-| W8  | Polish and launch             | W3, W4, W6, W7                    | Accessibility audit, contrast check, reduced motion, OG images, Storybook redirects, performance budget                                                                                                             |
+| #   | Workstream                    | Depends on                        | Output                                                                                                                                                                                                                                       |
+| --- | ----------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W0  | Repo hygiene and grouping     | —                                 | Fixed stale references; README regrouped by the groups above                                                                                                                                                                                 |
+| W1  | Site scaffold + design tokens | —                                 | `packages/site` with Vite, compiler plugin, styling, prerendering; Jost; colour, grid and type tokens; shell with left rail; `catalog.ts` and its completeness test; Netlify config with Storybook at `/storybook/`                          |
+| W2  | Stage core (`packages/stage`) | —                                 | Document model, ops, inverses, log, cursor, coalescing, URL serialization, action-spec interpreter; full unit tests                                                                                                                          |
+| W3  | Playground                    | W1                                | Component registry, controls schema, props panel built from kit components, JSX generation                                                                                                                                                   |
+| S1  | Spike: in-browser transform   | —                                 | Done (#601): sucrase for the editor, the oxc React Compiler WASM binding for the Compiled tab                                                                                                                                                |
+| W4  | Live code editing             | W3, S1                            | CodeMirror editor, transform, scoped eval, error boundary; live Compiled tab per S1 (#601)                                                                                                                                                   |
+| W5  | Stage UI                      | W1, W2, W3                        | Stage canvas, “Put on stage”, timeline scrubber, replay, share link, dropdown-spawns-dropdowns starter                                                                                                                                       |
+| W6  | Demos, Interface              | W3                                | Scenarios from the catalogue                                                                                                                                                                                                                 |
+| W7  | Demos, Data + Toolchain       | W3 (W4 for the live compiler tab) | Parsing stream demo, matchmaking, uniquify/textual/css-values widgets, compiler before/after examples, svg-react and styling demos, “How this site is built” section                                                                         |
+| W8  | Polish and launch             | W3, W4, W6, W7                    | Accessibility audit, contrast check, reduced motion, OG images, Storybook redirects, performance budget                                                                                                                                      |
+| W9  | SVG playground                | W3, W4, W7                        | svg-react’s demo (W7) extended to pasted and uploaded SVGs: original, optimized and component panes; the plugin’s source bundled for the browser with OXVG’s node build in a worker; a napi/WASM parity test; its chunk added to W8’s budget |
 
 **First wave**: W0, W1, W2 and S1 have no dependencies and can start at
 once.
@@ -622,4 +691,33 @@ once.
    and W8. W5 (Stage UI) follows. This costs little extra work because the
    Playground already stores instances as the Stage’s `NodeSpec`s and the
    Stage core is built: launch leaves out the `/stage` route and the “Put
-   on stage” buttons, and W5 adds them.
+   on stage” buttons, and W5 adds them. W9 (the SVG playground) also comes
+   after launch; W7’s smaller svg-react demo covers the package until then.
+6. **Published packages don’t change to serve a demo.** A change to a
+   package has to stand on its own: as clean and easy to follow as the code
+   it replaces, or useful beyond the site. Otherwise the site adapts the
+   unchanged source at build time. W9 does this:
+    - A small Vite plugin in the site’s config, with `resolveId`, `load`
+      and `transform` hooks, swaps `node:path`, `node:crypto` and
+      `@oxvg/napi` for browser modules, only for importers under
+      `packages/vite-plugin-svg-react/src/`. `resolve.alias` can’t be
+      scoped that way, and the same config drives the prerender. The same
+      plugin loads OXVG’s node build (see W9’s entry in the demo
+      catalogue).
+    - The `@oxvg/napi` stand-in loads `@oxvg/wasm` and translates configs
+      both ways, because the two bindings spell jobs differently
+      (`extend('Default')` vs `'default'`, a tagged vs a plain
+      `prefixIds.prefix`, and more). This is to be reported upstream, with
+      the web build’s two problems above. Link the issue here once it
+      exists, so W9 can check whether the translation is still needed.
+    - A site test runs a corpus through napi and through the stand-in and
+      requires identical output, errors included: the plugin’s fixtures,
+      the repo’s real SVGs (`packages/site/src/**`,
+      `packages/docs/stories/assets/*`, `wordmark.svg`) and invalid input.
+      With the node build in the worker, the test checks the binary that
+      ships, so an OXVG upgrade that moves either one fails there.
+    - The site imports plugin files the package doesn’t export, so it
+      depends on the plugin’s file layout and import list. When the plugin
+      moves `createOptimizer` or adds a Node import, fixing the site is the
+      site’s job, and the plugin isn’t held back for it. Site tests run in
+      `bun run test`, so CI catches the break.
