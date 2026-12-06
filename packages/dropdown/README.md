@@ -341,8 +341,14 @@ type Props = {
      */
     keepOpenOnSubmit?: boolean;
     /**
-     * Label content for the trigger button (when using single child syntax).
-     * For a nested (submenu) Dropdown, this is the parent item’s content.
+     * A top-level Dropdown renders this as the text of a <label> next to the
+     * trigger, not inside it. It also names the trigger and the popup. To put
+     * a title inside the trigger, use two children, e.g.
+     * <Dropdown>File<ul>…</ul></Dropdown>. With single child syntax, the
+     * generated trigger is an empty button (a text input if isSearchable).
+     * For a nested (submenu) Dropdown, this is the parent item’s content,
+     * unless two children are passed, in which case the first child is used
+     * instead.
      */
     label?: ReactNode;
     /**
