@@ -1,5 +1,58 @@
 # @acusti/dropdown
 
+## 1.5.0
+
+### Minor Changes
+
+- fe96a6c: Submit an item pressed with the mouse from the click that ends
+  the press
+
+    A popover with `popover="auto"` that `onSubmitItem` shows now stays
+    open in browsers that run popover light dismiss on `click` (e.g. Chrome
+    158). That includes a popover opened by an item’s own `popovertarget`
+    button when the press lands beside the button. Without this change, the
+    popover closes as soon as it opens, because the dropdown submits during
+    the `mouseup` and the click that follows dismisses it.
+
+    A press released on an item now submits from the click that ends the
+    press. When no click follows, it submits a task after the `mouseup`.
+    Keyboard submits are unchanged.
+
+    What to look out for:
+
+    - `onSubmitItem` runs after the `mouseup` has finished dispatching, so
+      calling `preventDefault()` or `stopPropagation()` on the payload’s
+      `event` has no effect, and its `currentTarget` is `null`.
+    - A test that fires `mouseUp` on an item without a `click` now sees the
+      submit a task later. Fire the `click` too (as a browser does, and as
+      `@testing-library/user-event` does) to keep it synchronous, or wait
+      for it.
+
+### Patch Changes
+
+- 74882c2: Fix a press that starts off but ends on a button in an item
+
+    A press released on a button item, or on an item’s one button, now
+    clicks that button even when the press began somewhere else (on the
+    trigger, another item, or the item’s padding).
+
+- d7253ae: Align a labelled dropdown’s body with the trigger, not the label
+
+    The body now starts at the trigger’s edge, as it does without a label,
+    and centers on the trigger when it fills the space above or below. If
+    you offset a labelled dropdown’s body to line it up with its trigger,
+    remove the offset. In a `Menubar`, a labelled menu still opens under
+    its title.
+
+- d28d993: Fix a right or middle press opening a dropdown or choosing an
+  item
+
+    A right or middle press on a dropdown’s trigger no longer opens it (a
+    right press opens only the page’s context menu), a right or middle
+    press released on an item no longer submits it, and a right or middle
+    press on an open dropdown’s trigger leaves it open. The `onMouseDown`
+    and `onMouseUp` props are still called for every button.
+
 ## 1.4.0
 
 ### Minor Changes
