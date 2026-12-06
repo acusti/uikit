@@ -21,10 +21,12 @@ yarn-error.log*
 # what the parseAsJSON harnesses save and write (packages/parsing/scripts)
 packages/parsing/scripts/runs/
 
-# claude code (all but the root settings and skills that every session shares)
-**/.claude/*
-!.claude/settings.json
-!.claude/skills
+# claude code: .claude/ is shared config (skills, agents, settings.json); only
+# the per-person files stay out. Claude Code writes "don't ask again" permission
+# approvals into settings.local.json, so it belongs to whoever clicked them.
+**/.claude/settings.local.json
+**/.claude/worktrees/
+CLAUDE.local.md
 
 # playwright output
 **/playwright-report/
