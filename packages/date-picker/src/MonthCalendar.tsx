@@ -25,6 +25,30 @@ export type Props = {
 type DateRangeDays = [null | number, null | number, null | number];
 
 const DAYS = Array(7).fill(null);
+
+const pad = (value: number, length: number) => String(value).padStart(length, '0');
+
+// A day’s data-date: its calendar date as YYYY-MM-DD. An ISO time would
+// depend on the time zone it was made in, so a calendar rendered on a server
+// in UTC and hydrated west of UTC (hydration keeps the server’s attributes)
+// would hand the browser midnight UTC: the evening before, locally.
+const getDayKey = (date: Date) => {
+    const year = date.getFullYear();
+    // a year before 1 keeps its sign, as ISO 8601’s expanded years do
+    const yearText = year < 0 ? `-${pad(-year, 4)}` : pad(year, 4);
+    return `${yearText}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
+};
+
+// a data-date as the ISO time of that day’s local midnight, as onChange reports it
+const getISOStringFromDayKey = (key: string) => {
+    const match = /^(-?\d+)-(\d{2})-(\d{2})$/.exec(key);
+    if (match == null) return null;
+    const [year, month, day] = match.slice(1).map(Number);
+    const date = new Date(0);
+    date.setFullYear(year, month - 1, day);
+    date.setHours(0, 0, 0, 0);
+    return date.toISOString();
+};
 const ROOT_CLASS_NAME = 'uktmonthcalendar';
 
 // The current date is external state: reading it with useSyncExternalStore
@@ -100,14 +124,14 @@ export default function MonthCalendar({
     );
 
     const handleClickDay = (event: React.SyntheticEvent<HTMLElement>) => {
-        const { date } = event.currentTarget.dataset;
-        if (date && onChange) onChange(date);
+        const date = getISOStringFromDayKey(event.currentTarget.dataset.date ?? '');
+        if (date != null && onChange) onChange(date);
     };
 
     const handleMouseEnterDay = (event: React.SyntheticEvent<HTMLElement>) => {
         if (isRange && onChangeEndPreview) {
-            const { date } = event.currentTarget.dataset;
-            if (date) onChangeEndPreview(date);
+            const date = getISOStringFromDayKey(event.currentTarget.dataset.date ?? '');
+            if (date != null) onChangeEndPreview(date);
         }
     };
 
@@ -193,7 +217,9 @@ export default function MonthCalendar({
                                                         dayNumber === dateRangeStartDay,
                                                 },
                                             )}
-                                            data-date={date?.toISOString()}
+                                            data-date={
+                                                date == null ? undefined : getDayKey(date)
+                                            }
                                             disabled={isEmpty}
                                             key={`MonthDayItem-${dayNumber}`}
                                             onClick={handleClickDay}

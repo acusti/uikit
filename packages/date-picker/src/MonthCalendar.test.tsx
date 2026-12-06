@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MonthCalendar from './MonthCalendar.js';
 import { getMonthFromDate } from './utils.js';
@@ -61,5 +63,71 @@ describe('MonthCalendar.tsx', () => {
         });
         expect(todayButton.classList.contains('is-today')).toBe(true);
         expect(todayButton.classList.contains('start-date')).toBe(true);
+    });
+
+    describe('in a calendar rendered on a server in another time zone', () => {
+        afterEach(() => {
+            vi.unstubAllEnvs();
+        });
+
+        // March 2027
+        const month = getMonthFromDate(new Date(2027, 2, 15));
+
+        it('marks each day with its calendar date, whatever the time zone', () => {
+            vi.stubEnv('TZ', 'America/Los_Angeles');
+            render(<MonthCalendar month={month} onChange={noop} />);
+            expect(screen.getByRole('button', { name: '20' }).dataset.date).toBe(
+                '2027-03-20',
+            );
+        });
+
+        it('keeps the sign of a year before 1', () => {
+            const date = new Date(0);
+            date.setFullYear(-1, 0, 5);
+            date.setHours(0, 0, 0, 0);
+            const onChange = vi.fn<(picked: string) => void>();
+            render(<MonthCalendar month={getMonthFromDate(date)} onChange={onChange} />);
+            const day = screen.getByRole('button', { name: '5' });
+            expect(day.dataset.date).toBe('-0001-01-05');
+            fireEvent.click(day);
+            expect(onChange).toHaveBeenCalledWith(date.toISOString());
+        });
+
+        it('reports the day that was clicked, after hydrating server markup', async () => {
+            // prerendered on a server in UTC, then hydrated west of UTC, where
+            // midnight UTC is the evening before
+            vi.stubEnv('TZ', 'UTC');
+            const html = renderToString(<MonthCalendar month={month} onChange={noop} />);
+            vi.stubEnv('TZ', 'America/Los_Angeles');
+            const container = document.createElement('div');
+            container.innerHTML = html;
+            document.body.append(container);
+            const onChange = vi.fn<(date: string) => void>();
+            const onChangeEndPreview = vi.fn<(date: string) => void>();
+            const root = await act(() =>
+                hydrateRoot(
+                    container,
+                    <MonthCalendar
+                        isRange
+                        month={month}
+                        onChange={onChange}
+                        onChangeEndPreview={onChangeEndPreview}
+                    />,
+                ),
+            );
+            const day = [...container.querySelectorAll('button')].find(
+                (button) => button.textContent === '20',
+            )!;
+            fireEvent.click(day);
+            fireEvent.mouseEnter(day);
+            const [picked] = onChange.mock.calls[0];
+            expect(picked).toBe(new Date(2027, 2, 20).toISOString());
+            expect(new Date(picked).getDate()).toBe(20);
+            expect(onChangeEndPreview).toHaveBeenCalledWith(picked);
+            act(() => {
+                root.unmount();
+            });
+            container.remove();
+        });
     });
 });
