@@ -91,6 +91,19 @@
     --rail-width: 7rem;
 }
 
+/*
+ * On a wide-gamut screen, the process colours as P3 shows them: each keeps
+ * its sRGB colour’s lightness and hue above, with chroma raised to just
+ * inside the P3 gamut. Ink on each still clears 4.5:1 (contrast.test.ts).
+ */
+@media (color-gamut: p3) {
+    :root {
+        --cyan: oklch(76.2% 0.18 222.8);
+        --magenta: oklch(65% 0.292 357.5);
+        --yellow: oklch(91.7% 0.217 101.4);
+    }
+}
+
 *,
 *::before,
 *::after {
@@ -172,6 +185,11 @@ svg {
     stroke: var(--ink);
     stroke-width: 1px;
     vector-effect: non-scaling-stroke;
+}
+
+/* the wordmark’s “kit” follows the cyan token, P3 included */
+.wordmark-kit {
+    fill: var(--cyan);
 }
 
 .visually-hidden {

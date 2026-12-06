@@ -45,11 +45,18 @@ for (const rule of rules) {
     }
 }
 
+// the wide-gamut versions, set in oklch() inside @media (color-gamut: p3),
+// which the hex palette above leaves out
+const p3Palette = new Map<string, string>();
+for (const rule of rules) {
+    if (rule.selector !== ':root') continue;
+    for (const [property, value] of rule.declarations) {
+        if (value.startsWith('oklch(')) p3Palette.set(property, value);
+    }
+}
+
 function getContrast(foreground: string, background: string) {
-    const [lighter, darker] = [getLuminance(foreground), getLuminance(background)].sort(
-        (a, b) => b - a,
-    );
-    return (lighter + 0.05) / (darker + 0.05);
+    return getRatio(getLuminance(foreground), getLuminance(background));
 }
 
 function getLuminance(hex: string) {
@@ -58,6 +65,33 @@ function getLuminance(hex: string) {
         return channel <= 0.039_28 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
     });
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/**
+ * The relative luminance (CIE Y) of an oklch() colour, through OKLab and
+ * linear sRGB. A P3 colour outside sRGB gives channels below 0 or above 1,
+ * but Y, their weighted sum, is still its luminance.
+ */
+function getOklchLuminance(value: string) {
+    const match = value.match(/^oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+)\)$/);
+    if (match == null) throw new Error(`Unreadable oklch(): ${value}`);
+    const lightness = Number(match[1]) / 100;
+    const chroma = Number(match[2]);
+    const hue = (Number(match[3]) * Math.PI) / 180;
+    const a = chroma * Math.cos(hue);
+    const b = chroma * Math.sin(hue);
+    const l = (lightness + 0.396_337_777_4 * a + 0.215_803_757_3 * b) ** 3;
+    const m = (lightness - 0.105_561_345_8 * a - 0.063_854_172_8 * b) ** 3;
+    const s = (lightness - 0.089_484_177_5 * a - 1.291_485_548 * b) ** 3;
+    const red = 4.076_741_662_1 * l - 3.307_711_591_3 * m + 0.230_969_929_2 * s;
+    const green = -1.268_438_004_6 * l + 2.609_757_401_1 * m - 0.341_319_396_5 * s;
+    const blue = -0.004_196_086_3 * l - 0.703_418_614_7 * m + 1.707_614_701 * s;
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function getRatio(first: number, second: number) {
+    const [lighter, darker] = [first, second].sort((x, y) => y - x);
+    return (lighter + 0.05) / (darker + 0.05);
 }
 
 function resolve(value: string | undefined) {
@@ -151,6 +185,24 @@ describe('colour contrast', () => {
             const group = rule.declarations.get('--group');
             if (group == null) continue;
             expect(group).toMatch(/^var\(--(?:cyan|magenta|yellow)\)$/);
+        }
+    });
+
+    it('keeps ink on each P3 process colour at WCAG AA, as on its sRGB fallback', () => {
+        expect([...p3Palette.keys()].toSorted()).toEqual([
+            '--cyan',
+            '--magenta',
+            '--yellow',
+        ]);
+        const ink = getLuminance(palette.get('--ink')!);
+        for (const [name, value] of p3Palette) {
+            const ratio = getRatio(ink, getOklchLuminance(value));
+            expect(ratio, name).toBeGreaterThanOrEqual(4.5);
+            // a P3 version keeps its fallback’s lightness, so the ratio barely moves
+            expect(
+                Math.abs(ratio - getContrast(palette.get('--ink')!, palette.get(name)!)),
+                name,
+            ).toBeLessThan(0.5);
         }
     });
 });
