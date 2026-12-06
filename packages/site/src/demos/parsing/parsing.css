@@ -1,0 +1,190 @@
+/* the parsing demos: a scrubber over the stream, and the readers’ results */
+.parsing-scrubber {
+    display: grid;
+    align-items: center;
+    padding: 0.75rem 1rem 1rem;
+    gap: 0.5rem 1rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+/*
+ * the scrubber: an ink rule for a track, and a square thumb in Data’s
+ * yellow with an ink border, which is what clears 3:1 against the paper
+ * (yellow alone doesn’t). Each engine’s pseudo-elements need rules of
+ * their own: one unknown selector would drop the other’s.
+ */
+.parsing-range {
+    width: 100%;
+    height: 1.5rem;
+    margin: 0;
+    /* room between the track’s ends and the focus ring */
+    padding-inline: 0.25rem;
+    appearance: none;
+    background: transparent;
+    /* a press anywhere moves the thumb there, and dragging carries on from it */
+    cursor: grab;
+}
+
+.parsing-range:active {
+    cursor: grabbing;
+}
+
+.parsing-range::-webkit-slider-runnable-track {
+    height: var(--rule);
+    background: var(--ink);
+}
+
+.parsing-range::-moz-range-track {
+    height: var(--rule);
+    background: var(--ink);
+}
+
+.parsing-range::-webkit-slider-thumb {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: calc((var(--rule) - 1.25rem) / 2);
+    appearance: none;
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+    background: var(--yellow);
+    color: var(--ink);
+}
+
+.parsing-range::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+    background: var(--yellow);
+    color: var(--ink);
+}
+
+.parsing-range:focus-visible {
+    /* the global ring follows currentColor, which a range input sets to grey */
+    outline-color: var(--ink);
+    outline-offset: var(--rule);
+}
+
+.parsing-count {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+}
+
+/*
+ * the strip shares the scrubber’s columns, so its ticks run under the
+ * slider: each tick sits below the thumb’s position for that step
+ */
+.parsing-strip {
+    display: grid;
+    align-items: center;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: 1.25rem 1.25rem;
+}
+
+.parsing-strip-label {
+    font-family: var(--font-mono);
+    grid-column: 1;
+    font-size: 0.75rem;
+    line-height: 1;
+}
+
+.parsing-strip-ticks {
+    /*
+     * inset by the slider’s padding and half its thumb, where the thumb’s
+     * centre stops at either end
+     */
+    width: calc(100% - 2 * (0.25rem + 0.625rem));
+    height: 100%;
+    margin-inline: calc(0.25rem + 0.625rem);
+    overflow: visible;
+    fill: var(--ink);
+    grid-column: 2;
+    grid-row: 1 / 3;
+}
+
+.parsing-tally {
+    font-size: var(--step--1);
+    grid-column: 1 / -1;
+}
+
+.parsing-response {
+    max-height: 26rem;
+    overflow-y: auto;
+}
+
+/* where the next token lands: an ink block, as a terminal’s cursor */
+.parsing-caret {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.1em;
+    margin-left: 0.05em;
+    background: var(--ink);
+    vertical-align: text-bottom;
+}
+
+.parsing-result {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* whether the reader got a value, in words */
+.parsing-status {
+    padding: 0.5rem 1rem 0;
+    font-size: var(--step--1);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+}
+
+.parsing-parts {
+    display: grid;
+    margin: 0;
+    padding: 0.5rem 0 0;
+}
+
+.parsing-parts dt {
+    padding: 0.25rem 1rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+}
+
+.parsing-parts dd {
+    margin: 0;
+    padding: 0.125rem 1rem 0.5rem;
+    font-size: var(--step--1);
+    overflow-wrap: anywhere;
+}
+
+.parsing-parts dd .demo-code {
+    padding: 0;
+}
+
+@media (max-width: 47.999rem) {
+    .parsing-scrubber {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .parsing-scrubber > .demo-field-label {
+        grid-column: 1 / -1;
+    }
+
+    /*
+     * the slider has the first column here, so the ticks do too, with their
+     * labels in the count’s column
+     */
+    .parsing-strip-ticks {
+        grid-column: 1;
+    }
+
+    .parsing-strip-label {
+        grid-column: 2;
+    }
+}
