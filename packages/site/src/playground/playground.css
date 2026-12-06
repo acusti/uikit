@@ -34,6 +34,13 @@
 
 .playground-forked {
     grid-area: preview / preview / code / code;
+    min-width: 0;
+}
+
+/* while the live editor loads */
+.playground-loading {
+    margin: 0;
+    padding: var(--gutter);
 }
 
 .playground-code-cell {

@@ -38,6 +38,11 @@ type Props = {
      */
     onEditCode?: (code: string) => void;
     /**
+     * Called when the visitor points at or focuses “Edit code”, before they
+     * click it: an owner that loads the editor lazily can start here
+     */
+    onEditCodeIntent?: () => void;
+    /**
      * Called when the visitor resets the Playground, after its spec returns
      * to the start: an owner that forked it goes back to mode 'spec' here
      */
@@ -59,6 +64,7 @@ export default function Playground({
     forked,
     mode = 'spec',
     onEditCode,
+    onEditCodeIntent,
     onReset,
     spec: initialSpec,
 }: Props) {
@@ -129,6 +135,8 @@ export default function Playground({
                             className="playground-button"
                             disabled={isForked}
                             onClick={() => onEditCode(code)}
+                            onFocus={onEditCodeIntent}
+                            onPointerEnter={onEditCodeIntent}
                             type="button"
                         >
                             Edit code
