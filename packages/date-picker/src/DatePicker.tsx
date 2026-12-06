@@ -77,11 +77,10 @@ export default function DatePicker({
             }
         }
 
-        // clamp initial month to monthLimit bounds
-        const maxInitialMonth =
-            (monthLimitLast ?? Number.MAX_SAFE_INTEGER) + (isTwoUp ? -1 : 0);
+        // clamp initial month to monthLimit bounds (monthLimitLast is already
+        // the last month a two-up picker can start on)
         return Math.max(
-            Math.min(startMonth, maxInitialMonth),
+            Math.min(startMonth, monthLimitLast ?? Number.MAX_SAFE_INTEGER),
             monthLimitFirst ?? Number.MIN_SAFE_INTEGER,
         );
     });
