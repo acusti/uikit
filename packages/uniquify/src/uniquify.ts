@@ -86,6 +86,8 @@ const otherInstanceExists = ({
     const existingRegex = caseSensitive
         ? new RegExp(existingRegexString)
         : new RegExp(existingRegexString, 'i');
+    // normalized as propertyValueExists normalizes it, to find the same item
+    const comparableValue = caseSensitive ? value : value.toLowerCase();
 
     return items.some((item) => {
         if (item == null) return false;
@@ -100,10 +102,12 @@ const otherInstanceExists = ({
             return false;
         }
 
-        // Don't check exact match of existing value (looking for other counters)
-        if (itemPropertyValue.toLowerCase() === value) {
-            return false;
-        }
+        // Skip the value’s own item, matched as propertyValueExists matches it,
+        // so only other items count as siblings
+        const comparableItemValue = caseSensitive
+            ? itemPropertyValue
+            : itemPropertyValue.toLowerCase();
+        if (comparableItemValue === comparableValue) return false;
 
         return existingRegex.test(itemPropertyValue);
     });

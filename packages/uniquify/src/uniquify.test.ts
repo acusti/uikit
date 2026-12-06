@@ -190,6 +190,74 @@ describe('uniquify', () => {
             ).toBe('testing the limits 99 2');
         });
 
+        it('doesn’t count the value itself as a sibling, whatever its case', () => {
+            // with no sibling counter, the trailing number is content
+            expect(uniquify({ items: ['Section 42'], value: 'Section 42' })).toBe(
+                'Section 42 2',
+            );
+            expect(
+                uniquify({
+                    items: baseItemObjects.concat({ slug: 'But-This-One-Goes-To-11' }),
+                    propertyPath: ['slug'],
+                    separator: '-',
+                    value: 'But-This-One-Goes-To-11',
+                }),
+            ).toBe('But-This-One-Goes-To-11-2');
+            expect(
+                uniquify({
+                    caseSensitive: true,
+                    items: ['Section 42'],
+                    value: 'Section 42',
+                }),
+            ).toBe('Section 42 2');
+            // a value differing only in case is the same value unless caseSensitive
+            expect(uniquify({ items: ['section 42'], value: 'Section 42' })).toBe(
+                'Section 42 2',
+            );
+            // with a sibling counter, it is still a counter
+            expect(
+                uniquify({ items: ['Section 42', 'Section 2'], value: 'Section 42' }),
+            ).toBe('Section 43');
+            expect(
+                uniquify({
+                    caseSensitive: true,
+                    items: ['Section 42', 'Section 2'],
+                    value: 'Section 42',
+                }),
+            ).toBe('Section 43');
+            // an auto-numbered name whose lower siblings are gone keeps its number
+            expect(uniquify({ items: ['Frame 3'], value: 'Frame 3' })).toBe('Frame 3 2');
+            expect(uniquify({ items: ['Frame', 'Frame 3'], value: 'Frame 3' })).toBe(
+                'Frame 4',
+            );
+            // a sibling that differs only in case is one unless caseSensitive
+            expect(
+                uniquify({ items: ['Section 42', 'section 2'], value: 'Section 42' }),
+            ).toBe('Section 43');
+            expect(
+                uniquify({
+                    caseSensitive: true,
+                    items: ['Section 42', 'section 2'],
+                    value: 'Section 42',
+                }),
+            ).toBe('Section 42 2');
+            // with a suffix, a number right after it is still a counter
+            expect(
+                uniquify({
+                    items: ['Section', 'Section copy 2'],
+                    suffix: 'copy',
+                    value: 'Section copy 2',
+                }),
+            ).toBe('Section copy 3');
+            expect(
+                uniquify({
+                    items: ['Section copy 42'],
+                    suffix: 'copy',
+                    value: 'Section copy 42',
+                }),
+            ).toBe('Section copy 43');
+        });
+
         it('disregards 1 when determining if number at end of string is counter or content', () => {
             const slugBase = 'things-that-are-divisible-by';
 
