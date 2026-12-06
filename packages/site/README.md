@@ -53,6 +53,18 @@ bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify do
   Playground (`playground/kit-theme.css`). Most take their toggles from the
   Playground’s `PropsPanel` and the registry’s controls; the
   css-value-input scenario’s panel is its own row of CSSValueInputs.
+- **The build’s own numbers** come from `scripts/site-build.mjs`. The
+  client build writes `dist/client/site-stats.json` (public, at
+  `/site-stats.json`): each stripped sheet’s size and whether its text is
+  in the client’s JavaScript, the components and hooks the compiler
+  memoized in what ships, and the SVGs imported with `?react`. The server
+  build reads it as `virtual:site-stats` to prerender “How this site is
+  built” and the styling demo, and the client fetches it.
+  `virtual:svg-react-examples` holds the module vite-plugin-svg-react
+  generates for the svg-react demo. The compiler demo’s examples are the
+  files in `src/demos/compiler/examples/`, which `live/sources.ts` adds to
+  the build’s precompiled sources: to add one, add the file and its title
+  in `src/demos/compiler/examples.ts`, or its test fails.
 - **Styles** are `?sheet` imports rendered with `<Style>`: in the
   prerendered HTML, and kept out of the client JavaScript.
 - **Design tokens** are in `src/tokens.css`. `contrast.test.ts` checks each

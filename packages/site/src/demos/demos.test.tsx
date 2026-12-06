@@ -23,12 +23,21 @@ afterEach(() => {
 describe('demos', () => {
     it('belong to packages in the catalog, with unique ids', () => {
         for (const demo of demos) {
+            if (demo.packageName == null) continue;
             expect(
                 getPackage(demo.packageName.replace('@acusti/', '')),
                 demo.id,
             ).toBeDefined();
         }
         expect(new Set(demos.map((demo) => demo.id)).size).toBe(demos.length);
+    });
+
+    it('show each demo that belongs to no package as a group’s featured demo', () => {
+        const featured = groups.map((group) => group.featured);
+        for (const demo of demos) {
+            if (demo.packageName != null) continue;
+            expect(featured, demo.id).toContain(demo.id);
+        }
     });
 
     it('include every demo a group features', () => {
