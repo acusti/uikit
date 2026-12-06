@@ -37,7 +37,7 @@
         "@types/react": "^19.3",
         "@types/react-dom": "^19.3",
         "happy-dom": "^21.0.4",
-        "oxfmt": "^0.78.0",
+        "oxfmt": "^0.81.0",
         "typescript": "^7",
         "vite": "^8",
         "vitest": "^5"
