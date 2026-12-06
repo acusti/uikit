@@ -564,10 +564,9 @@ example JetBrains Mono, or the system monospace stack to save bytes.
   package appears in it exactly once, either in a group or in an explicit
   `unlisted` array (post, appsync-fetch, aws-signature-v4,
   use-is-out-of-bounds, use-bounding-client-rect), so a new package can’t
-  be left off by accident. The test skips every workspace marked `private`
-  (`uikit-site`, `uikit-stage`, and `uikit-docs` once W0 marks it), since
-  those are workspaces, not packages for users. Until then it also excludes
-  `uikit-docs` by name.
+  be left off by accident. The test skips every workspace marked `private`,
+  like the docs and this site, since those are workspaces, not packages for
+  users.
 - **Hosting**: the site at the root of uikit.acusti.ca; Storybook moves to
   `uikit.acusti.ca/storybook/` (both built in the one Netlify build, with
   the Storybook build output copied into the site’s `dist`). Package

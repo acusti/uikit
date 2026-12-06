@@ -15,9 +15,6 @@ import {
     unlisted,
 } from './catalog.js';
 
-// workspaces that aren’t packages for users
-const EXCLUDED = new Set(['@acusti/uikit-docs', '@acusti/uikit-site']);
-
 const packagesDirectory = join(import.meta.dirname, '../..');
 
 function getPublishedWorkspaceNames() {
@@ -31,8 +28,8 @@ function getPublishedWorkspaceNames() {
         } catch {
             return [];
         }
+        // private workspaces, like the docs and this site, aren’t packages for users
         if (manifest.name == null || manifest.private === true) return [];
-        if (EXCLUDED.has(manifest.name)) return [];
         return [manifest.name];
     });
 }
