@@ -4,6 +4,7 @@
 // names one for a group.
 import type { ComponentType } from 'react';
 
+import MatchmakingRanking from './data/MatchmakingRanking.js';
 import BreakThisJSON from './parsing/BreakThisJSON.js';
 import ParsingStream from './parsing/ParsingStream.js';
 
@@ -18,6 +19,11 @@ export type Demo = {
 export const demos: ReadonlyArray<Demo> = [
     { Component: ParsingStream, id: 'parsing-stream', packageName: '@acusti/parsing' },
     { Component: BreakThisJSON, id: 'parsing-break', packageName: '@acusti/parsing' },
+    {
+        Component: MatchmakingRanking,
+        id: 'matchmaking-ranking',
+        packageName: '@acusti/matchmaking',
+    },
 ];
 
 export function getDemo(id: string): Demo | undefined {
