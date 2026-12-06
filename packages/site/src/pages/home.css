@@ -194,6 +194,44 @@
     }
 }
 
+/* a demo for each group that features one, under an edge in its colour */
+.featured {
+    display: grid;
+    padding: var(--gutter);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    gap: var(--gutter);
+}
+
+.featured-title {
+    font-size: var(--step-3);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-display);
+    text-transform: lowercase;
+}
+
+.featured-demo {
+    border-top: var(--group-edge) solid var(--group);
+}
+
+.featured-shape {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    color: var(--group);
+}
+
+.featured-group {
+    display: flex;
+    align-items: center;
+    padding-block: 1rem;
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    gap: 0.75rem;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+}
+
 .home-footer {
     max-width: 60ch;
     padding: var(--gutter);
