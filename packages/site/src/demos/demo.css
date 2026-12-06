@@ -88,8 +88,9 @@
     line-height: 1.2;
 }
 
-.demo input:not([type="checkbox"], [type="range"]),
-.demo textarea {
+/* fields in a .kit-theme scenario are left to its own sheets */
+.demo input:not([type="checkbox"], [type="range"], .kit-theme *),
+.demo textarea:not(.kit-theme *) {
     width: 100%;
     min-width: 0;
     padding: 0.375rem 0.5rem;
@@ -102,12 +103,12 @@
     line-height: 1.35;
 }
 
-.demo textarea {
+.demo textarea:not(.kit-theme *) {
     font-family: var(--font-mono);
     font-size: var(--step--1);
 }
 
-.demo input[type="checkbox"] {
+.demo input[type="checkbox"]:not(.kit-theme *) {
     width: 1.125rem;
     height: 1.125rem;
     margin: 0;
