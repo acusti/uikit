@@ -258,6 +258,68 @@ describe('uniquify', () => {
         ).toBe(`about${separator}3`);
     });
 
+    it('treats the separator as plain text, whatever characters it has', () => {
+        for (const separator of [
+            '+',
+            '*',
+            '?',
+            '(',
+            ')',
+            '[',
+            '|',
+            '.',
+            '^',
+            '$',
+            '\\',
+            ' | ',
+        ]) {
+            expect(uniquify({ items: ['a'], separator, value: 'a' })).toBe(
+                `a${separator}2`,
+            );
+            expect(
+                uniquify({ items: ['a', `a${separator}2`], separator, value: 'a' }),
+            ).toBe(`a${separator}3`);
+            expect(
+                uniquify({
+                    items: ['a', `a${separator}2`],
+                    separator,
+                    value: `a${separator}2`,
+                }),
+            ).toBe(`a${separator}3`);
+            // a character the separator would match as a pattern isn’t a separator
+            expect(uniquify({ items: ['aX2'], separator, value: 'aX2' })).toBe(
+                `aX2${separator}2`,
+            );
+            // and with a suffix
+            expect(
+                uniquify({
+                    items: [`a${separator}copy`],
+                    separator,
+                    suffix: 'copy',
+                    value: 'a',
+                }),
+            ).toBe(`a${separator}copy${separator}2`);
+        }
+    });
+
+    it('inserts a suffix with $ in it or in the separator literally', () => {
+        expect(
+            uniquify({
+                items: ['a', 'a 2'],
+                suffix: '$&copy',
+                value: 'a 2',
+            }),
+        ).toBe('a $&copy 3');
+        expect(
+            uniquify({
+                items: ['a', 'a$$2'],
+                separator: '$$',
+                suffix: 'copy',
+                value: 'a$$2',
+            }),
+        ).toBe('a$$copy$$3');
+    });
+
     it('handles a custom property path along with an alternate property path', () => {
         const items = [
             {
