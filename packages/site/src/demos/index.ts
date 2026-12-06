@@ -11,6 +11,7 @@ import UniquifyTryIt from './data/UniquifyTryIt.js';
 import CSSValueInputScenario from './interface/CSSValueInputScenario.js';
 import DatePickerScenario from './interface/DatePickerScenario.js';
 import DropdownScenario, { DROPDOWN_SCENARIO_ID } from './interface/DropdownScenario.js';
+import InputTextScenario from './interface/InputTextScenario.js';
 import BreakThisJSON from './parsing/BreakThisJSON.js';
 import ParsingStream from './parsing/ParsingStream.js';
 
@@ -37,6 +38,11 @@ export const demos: ReadonlyArray<Demo> = [
         Component: CSSValueInputScenario,
         id: 'css-value-input-scenario',
         packageName: '@acusti/css-value-input',
+    },
+    {
+        Component: InputTextScenario,
+        id: 'input-text-scenario',
+        packageName: '@acusti/input-text',
     },
     { Component: ParsingStream, id: 'parsing-stream', packageName: '@acusti/parsing' },
     { Component: BreakThisJSON, id: 'parsing-break', packageName: '@acusti/parsing' },
