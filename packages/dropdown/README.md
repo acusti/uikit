@@ -95,7 +95,8 @@ import Dropdown, { Menubar } from '@acusti/dropdown';
 function AppMenu() {
     return (
         <Menubar>
-            <Dropdown label="File">
+            <Dropdown>
+                File
                 <ul>
                     <li data-ukt-item>New</li>
                     <li data-ukt-item>Open…</li>
@@ -107,7 +108,8 @@ function AppMenu() {
                     </Dropdown>
                 </ul>
             </Dropdown>
-            <Dropdown label="Edit">
+            <Dropdown>
+                Edit
                 <ul>
                     <li data-ukt-item>Undo</li>
                     <li data-ukt-item>Redo</li>
@@ -1375,11 +1377,25 @@ item. See the [Quick Start](#quick-start) for a complete example:
 import Dropdown, { Menubar } from '@acusti/dropdown';
 
 <Menubar>
-    <Dropdown label="File">…</Dropdown>
-    <Dropdown label="Edit">…</Dropdown>
-    <Dropdown label="View">…</Dropdown>
+    <Dropdown>
+        File
+        <ul>…</ul>
+    </Dropdown>
+    <Dropdown>
+        Edit
+        <ul>…</ul>
+    </Dropdown>
+    <Dropdown>
+        View
+        <ul>…</ul>
+    </Dropdown>
 </Menubar>;
 ```
+
+Write each member in the two-child form, with the title as the first child:
+it becomes the trigger’s content. Passing the title as `props.label`
+instead renders it as separate text beside an empty trigger, and a menubar
+hides the chevron that trigger would otherwise show.
 
 Menubar behaviors:
 
