@@ -1,0 +1,238 @@
+// A Playground: a live component instance, the props panel that edits it
+// and the code that renders it. Its source of truth is a NodeSpec, the same
+// serializable document the Stage is made of, so an instance can move
+// between the two; the code is generated from the spec, never parsed back.
+import { Style } from '@acusti/styling';
+import type { EventPayload, JsonValue, NodeSpec, PropValue } from '@acusti/uikit-stage';
+import { type ReactNode, useId, useState } from 'react';
+
+import { getValueError } from './controls.js';
+import { printModule } from './jsx.js';
+import playgroundSheet from './playground.css?sheet';
+import PropsPanel from './PropsPanel.js';
+import { bindCallbacks, getJSX, type RegistryEntry, sanitizeProps } from './registry.js';
+
+/**
+ * 'spec': the props panel edits the instance and the code follows it.
+ * 'forked': the visitor is editing the code (W4’s “Edit code”), so the
+ * panel is disabled and `forked` renders in place of the instance and code.
+ */
+export type PlaygroundMode = 'forked' | 'spec';
+
+/** a callback the instance called, with the payload an action would read */
+type CallbackEvent = { id: number; name: string; payload: EventPayload };
+
+/** how many callbacks the log keeps */
+const EVENT_LOG_LENGTH = 4;
+
+type Props = {
+    entry: RegistryEntry;
+    /** what renders while forked: the code editor and its output */
+    forked?: ReactNode;
+    mode?: PlaygroundMode;
+    /**
+     * Called with the generated code when the visitor asks to edit it; the
+     * “Edit code” button shows only when this is set
+     */
+    onEditCode?: (code: string) => void;
+    /**
+     * Called when the visitor resets the Playground, after its spec returns
+     * to the start: an owner that forked it goes back to mode 'spec' here
+     */
+    onReset?: () => void;
+    /** the spec to start from: the entry’s example if left out */
+    spec?: NodeSpec;
+};
+
+export function createExampleSpec(entry: RegistryEntry, id: string): NodeSpec {
+    return {
+        id,
+        props: { ...entry.example } as Record<string, PropValue>,
+        type: entry.type,
+    };
+}
+
+export default function Playground({
+    entry,
+    forked,
+    mode = 'spec',
+    onEditCode,
+    onReset,
+    spec: initialSpec,
+}: Props) {
+    const id = useId();
+    const [initial] = useState(() => initialSpec ?? createExampleSpec(entry, id));
+    const [spec, setSpec] = useState(initial);
+    // bumped when the panel changes a prop the component reads only on mount
+    const [revision, setRevision] = useState(0);
+    const [events, setEvents] = useState<ReadonlyArray<CallbackEvent>>([]);
+    const isForked = mode === 'forked';
+
+    const sanitized = sanitizeProps(entry, spec.props);
+    const code = printModule(getJSX(entry, sanitized), [entry.import]);
+
+    // a change that doesn’t fit its control (text over its length, say) is
+    // skipped, so the prop keeps its last valid value rather than reading as
+    // unset once sanitizeProps drops it
+    const updateProps = (changes: Readonly<Record<string, JsonValue | undefined>>) => {
+        const valid = Object.fromEntries(
+            Object.entries(changes).filter(([name, value]) => {
+                if (value === undefined) return true;
+                if (!Object.hasOwn(entry.controls, name)) return false;
+                return getValueError(entry.controls[name], value) == null;
+            }),
+        );
+        setSpec((current) => ({ ...current, props: applyProps(current.props, valid) }));
+    };
+
+    const callbacks = bindCallbacks(entry, (name, payload) => {
+        // newest first; a submit is often followed straight away by a close
+        setEvents((current) => [
+            { id: (current[0]?.id ?? 0) + 1, name, payload },
+            ...current.slice(0, EVENT_LOG_LENGTH - 1),
+        ]);
+        const changes = entry.callbacks[name].syncProps?.(payload);
+        if (changes != null) updateProps(changes);
+    });
+
+    const handleChange = (name: string, value: JsonValue | undefined) => {
+        updateProps({ [name]: value });
+        if (entry.controls[name].remount) setRevision((count) => count + 1);
+    };
+
+    const handleReset = () => {
+        setSpec(initial);
+        setEvents([]);
+        setRevision((count) => count + 1);
+        onReset?.();
+    };
+
+    const titleId = `${id}-title`;
+    return (
+        <section aria-labelledby={titleId} className="playground" data-mode={mode}>
+            <Style sheet={playgroundSheet} />
+            <header className="playground-header">
+                <h3 className="playground-title" id={titleId}>
+                    {entry.type}
+                </h3>
+                <div className="playground-actions">
+                    {onEditCode == null ? null : (
+                        <button
+                            className="playground-button"
+                            disabled={isForked}
+                            onClick={() => onEditCode(code)}
+                            type="button"
+                        >
+                            Edit code
+                        </button>
+                    )}
+                    <button
+                        className="playground-button"
+                        onClick={handleReset}
+                        type="button"
+                    >
+                        Reset
+                    </button>
+                </div>
+            </header>
+            {isForked ? (
+                <div className="playground-forked">{forked}</div>
+            ) : (
+                <>
+                    <div
+                        aria-label={`${entry.type}, live`}
+                        className="playground-preview"
+                        role="group"
+                    >
+                        <div className="playground-instance" key={revision}>
+                            {entry.render(sanitized.values, callbacks)}
+                        </div>
+                    </div>
+                    <div className="playground-code-cell">
+                        <h4 className="playground-label" id={`${id}-code`}>
+                            Code
+                        </h4>
+                        <pre
+                            aria-labelledby={`${id}-code`}
+                            className="playground-code surface-ink"
+                            // focusable so a keyboard can scroll it
+                            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                            tabIndex={0}
+                        >
+                            <code>{code}</code>
+                        </pre>
+                    </div>
+                </>
+            )}
+            <div className="playground-panel">
+                <h4 className="playground-label">Props</h4>
+                <PropsPanel
+                    controls={entry.controls}
+                    disabled={isForked}
+                    onChange={handleChange}
+                    values={sanitized.values}
+                />
+                <EventLog entry={entry} events={events} />
+            </div>
+        </section>
+    );
+}
+
+function applyProps(
+    props: Readonly<Record<string, PropValue>>,
+    changes: Readonly<Record<string, JsonValue | undefined>>,
+) {
+    const next = { ...props };
+    for (const [name, value] of Object.entries(changes)) {
+        if (value === undefined) delete next[name];
+        else next[name] = value;
+    }
+    return next;
+}
+
+function EventLog({
+    entry,
+    events,
+}: {
+    entry: RegistryEntry;
+    events: ReadonlyArray<CallbackEvent>;
+}) {
+    return (
+        <div className="playground-events">
+            <h4 className="playground-label">Callbacks</h4>
+            <dl className="playground-callbacks">
+                {Object.entries(entry.callbacks).map(([name, declaration]) => (
+                    <div className="playground-callback" key={name}>
+                        <dt>
+                            <code>{name}</code>
+                        </dt>
+                        <dd>{declaration.description}</dd>
+                    </div>
+                ))}
+            </dl>
+            {events.length === 0 ? (
+                <p className="playground-event-hint">
+                    Use the component to see the JSON each callback hands an action.
+                </p>
+            ) : (
+                // a log, but not a live region: hovering a menu calls onActiveItem
+                // for every item it passes, too often to announce
+                <ol
+                    aria-label="Latest callbacks"
+                    aria-live="off"
+                    className="playground-event-log"
+                    role="log"
+                >
+                    {events.map((event) => (
+                        <li className="playground-event" key={event.id}>
+                            <code className="playground-event-name">{event.name}</code>
+                            <code className="playground-event-payload">
+                                {JSON.stringify(event.payload, null, 2)}
+                            </code>
+                        </li>
+                    ))}
+                </ol>
+            )}
+        </div>
+    );
+}

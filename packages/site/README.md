@@ -33,6 +33,18 @@ bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify do
   `dist/client/<path>/index.html` (and `404.html`). On the client, the
   Navigation API turns same-site link clicks into React transitions; a
   browser without it loads each prerendered page in full.
+- **Playgrounds** (`src/playground/`) render each Interface component on
+  its package page with a props panel and generated code. An instance is a
+  `NodeSpec` from `@acusti/uikit-stage`, so it can move to the Stage.
+  `entries.tsx` registers each component: its controls schema (the props a
+  visitor can change, each with a kind and, where it has them, a default
+  and limits), the callbacks that can carry actions and the JSON payload
+  each hands one. `sanitizeProps` drops every prop an entry doesn’t
+  declare, and any value that doesn’t fit its control, before a spec
+  renders. `validateProps` and `validateNode` list the same problems (plus
+  reserved names, unknown types and children) for the Stage’s share-link
+  loader to reject a spec with. The code view is printed by `jsx.ts` and
+  leaves out props equal to their defaults.
 - **Styles** are `?sheet` imports rendered with `<Style>`: in the
   prerendered HTML, and kept out of the client JavaScript.
 - **Design tokens** are in `src/tokens.css`. `contrast.test.ts` checks each

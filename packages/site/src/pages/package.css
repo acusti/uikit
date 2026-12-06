@@ -252,3 +252,8 @@
         grid-column: 1 / -1;
     }
 }
+
+/* the package’s Playgrounds, across the full grid under the section title */
+.package-playgrounds {
+    grid-column: 1 / -1;
+}

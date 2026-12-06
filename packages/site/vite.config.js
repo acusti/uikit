@@ -134,5 +134,7 @@ export default defineConfig({
     ],
     test: {
         name: '@acusti/uikit-site',
+        // the Popover API polyfill the other packages’ DOM tests use
+        setupFiles: [join(root, '../../vitest.setup.js')],
     },
 });
