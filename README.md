@@ -1,4 +1,7 @@
-![uikit wordmark](https://raw.githubusercontent.com/acusti/uikit/main/wordmark.svg)
+<picture>
+    <source media="(color-gamut: p3)" srcset="https://raw.githubusercontent.com/acusti/uikit/main/wordmark.svg#p3">
+    <img alt="uikit wordmark" src="https://raw.githubusercontent.com/acusti/uikit/main/wordmark.svg">
+</picture>
 
 # UIKit
 
