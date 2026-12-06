@@ -111,9 +111,11 @@ describe('@acusti/dropdown Menubar', () => {
                 </Menubar>,
             );
 
-            // props.label is the documented way to build a Menubar, and it
-            // puts a text div beside the trigger inside a presentational
-            // label — which the bar would otherwise own as a generic
+            // A labelled member isn’t the recommended form (the title goes
+            // in the trigger, as the two-child syntax does), but it’s
+            // supported: props.label puts a text div beside the trigger
+            // inside a presentational label — which the bar would otherwise
+            // own as a generic
             expectMenubarOwnsOnlyAllowedRoles();
             for (const labelText of Array.from(
                 document.querySelectorAll('.uktdropdown-label-text'),
