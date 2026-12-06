@@ -208,6 +208,15 @@
         "vitest": "^5",
       },
     },
+    "packages/stage": {
+      "name": "@acusti/uikit-stage",
+      "version": "0.0.0",
+      "devDependencies": {
+        "typescript": "^7",
+        "vite": "^8.0.0-0",
+        "vitest": "^5",
+      },
+    },
     "packages/styling": {
       "name": "@acusti/styling",
       "version": "3.0.0",
@@ -374,6 +383,8 @@
     "@acusti/textual": ["@acusti/textual@workspace:packages/textual"],
 
     "@acusti/uikit-docs": ["@acusti/uikit-docs@workspace:packages/docs"],
+
+    "@acusti/uikit-stage": ["@acusti/uikit-stage@workspace:packages/stage"],
 
     "@acusti/uniquify": ["@acusti/uniquify@workspace:packages/uniquify"],
 

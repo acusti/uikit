@@ -11,6 +11,7 @@
         { "path": "packages/matchmaking" },
         { "path": "packages/parsing" },
         { "path": "packages/post" },
+        { "path": "packages/stage" },
         { "path": "packages/styling" },
         { "path": "packages/textual" },
         { "path": "packages/uniquify" },
