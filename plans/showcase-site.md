@@ -420,7 +420,23 @@ Featured demos on the home page are marked ★.
   before/after examples compiled at build time.
 - **vite-plugin-svg-react**: an SVG imported with `?react`, its props
   (size, colour, `aria-label` with `role="img"`) driven from a props panel,
-  next to the component code the plugin generates.
+  next to the component code the plugin generates. After launch, W9 turns
+  it into an **SVG playground**:
+    - **Input**: example SVGs, a paste box and a file upload.
+    - **Three panes**: the original (rendered as an `<img>` from a blob
+      URL, so its scripts never run), the optimized SVG and the component
+      module, each with its byte size and the saving.
+    - **The component, live**: compiled and rendered through W4’s runtime,
+      with W3’s props panel and JSX view. A generated component takes the
+      same props whatever the SVG, so one controls schema covers it.
+    - **The same pipeline as the build**: the plugin’s own `optimize.ts`
+      and `generate.ts`, bundled for the browser unchanged (see
+      “Decisions”), with OXVG from `@oxvg/wasm`. A spike produced output
+      byte-identical to the plugin on `@oxvg/napi`. OXVG starts in about
+      110 ms and optimizes a small SVG in about 13 ms.
+    - **Cost**: 22 KB of JS plus a 1.26 MB (brotli) `.wasm`, in its own
+      chunk, loaded in a worker only when the demo opens. W8’s performance
+      budget counts it separately from the page.
 - **styling**: a component’s `?sheet` source, read-only, next to what the
   prerendered page holds (the `<style>` in the HTML) and the proof that the
   JS bundle has none of it. Edits go through `RuntimeStyle`: fetch the
@@ -594,6 +610,7 @@ dependencies; everything else can run in parallel.
 | W6  | Demos, Interface              | W3                                | Scenarios from the catalogue                                                                                                                                                                                        |
 | W7  | Demos, Data + Toolchain       | W3 (W4 for the live compiler tab) | Parsing stream demo, matchmaking, uniquify/textual/css-values widgets, compiler before/after examples, svg-react and styling demos, “How this site is built” section                                                |
 | W8  | Polish and launch             | W3, W4, W6, W7                    | Accessibility audit, contrast check, reduced motion, OG images, Storybook redirects, performance budget                                                                                                             |
+| W9  | SVG playground                | W3, W4                            | svg-react’s demo extended to pasted and uploaded SVGs: original, optimized and component panes; the plugin’s source bundled for the browser with OXVG on WASM; a napi/WASM parity test                              |
 
 **First wave**: W0, W1, W2 and S1 have no dependencies and can start at
 once.
@@ -622,4 +639,16 @@ once.
    and W8. W5 (Stage UI) follows. This costs little extra work because the
    Playground already stores instances as the Stage’s `NodeSpec`s and the
    Stage core is built: launch leaves out the `/stage` route and the “Put
-   on stage” buttons, and W5 adds them.
+   on stage” buttons, and W5 adds them. W9 (the SVG playground) also comes
+   after launch; W7’s smaller svg-react demo covers the package until then.
+6. **Published packages don’t change to serve a demo.** A change to a
+   package has to stand on its own: as clean and easy to follow as the code
+   it replaces, or useful beyond the site. Otherwise the site adapts the
+   unchanged source at build time. W9 does this. The site’s Vite config
+   aliases `node:path`, `node:crypto` and `@oxvg/napi` in the plugin’s
+   source to small browser modules. The `@oxvg/napi` stand-in loads
+   `@oxvg/wasm` and translates its config, because the two bindings spell
+   jobs differently (`extend('Default')` vs `'default'`, a tagged vs a
+   plain `prefixIds.prefix`, and more; reported upstream). A site test runs
+   the plugin’s fixtures through both bindings and requires identical
+   output, so an OXVG upgrade that moves either one fails there.
