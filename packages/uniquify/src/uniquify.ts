@@ -62,8 +62,9 @@ const propertyValueExists = ({
 // A trailing number is recognized as a counter only from 2 to 99, both in the
 // value passed in and in the items checked for its siblings; with
 // identify1AsCounter, the value passed in also counts 1 (and its siblings
-// aren’t checked). A longer number is content. The counters uniquify appends
-// have no such limit.
+// aren’t checked). A longer number is content, except right after the
+// suffix, where up to 15 digits are a counter (see suffixCounterRegexString).
+// The counters uniquify appends have no such limit.
 const counterRegexString = '(?:[1-9][0-9]|[2-9])';
 const counterFromOneRegexString = '(?:[1-9][0-9]|[1-9])';
 
@@ -149,10 +150,16 @@ const uniquify = ({
     let suffixRegexString = '';
     let suffixRegex = null;
     if (suffix) {
-        const optionalValueIdxRegexString = `(?:${valueIdxRegexString.slice(0, -1)})?$`;
+        // a number right after the suffix is in the shape uniquify returns, so
+        // it’s a counter past 99 too, captured to count on from. Up to 15
+        // digits, so it stays a safe integer as it counts up; a longer one is
+        // content.
+        const suffixCounterRegexString = identify1AsCounter
+            ? '[1-9][0-9]{0,14}'
+            : '[2-9]|[1-9][0-9]{1,14}';
         suffixRegexString = `${separatorRegexString}${escapeRegExp(
             suffix,
-        )}${optionalValueIdxRegexString}`;
+        )}(?:${separatorRegexString}(${suffixCounterRegexString}))?$`;
         suffixRegex = caseSensitive
             ? new RegExp(suffixRegexString)
             : new RegExp(suffixRegexString, 'i');
@@ -192,7 +199,19 @@ const uniquify = ({
             value,
         })
     ) {
-        if (valueIdx === 1) {
+        if (valueIdx === 1 && suffixRegex) {
+            // with a suffix, the value ends in it by now, with or without a
+            // counter after it, which is a counter even with no siblings
+            const suffixCounter = suffixRegex.exec(value)?.[1];
+            if (suffixCounter) {
+                valueIdx = parseInt(suffixCounter, 10);
+                counterStem = value.slice(0, -(separator.length + suffixCounter.length));
+            } else {
+                // not value.replace(valueIdxRegex), which would strip a
+                // suffix that looks like a counter
+                counterStem = value;
+            }
+        } else if (valueIdx === 1) {
             const existingValueMatch = value.match(valueIdxRegex);
             if (existingValueMatch) {
                 const existingValueIdx = parseInt(
@@ -200,9 +219,7 @@ const uniquify = ({
                     10,
                 );
 
-                // a number right after the suffix is in the shape uniquify
-                // returns, so it’s a counter even with no siblings
-                if (identify1AsCounter || suffixRegex?.test(value)) {
+                if (identify1AsCounter) {
                     valueIdx = existingValueIdx;
                 } else {
                     // Try to determine if existing value is content or counter by
