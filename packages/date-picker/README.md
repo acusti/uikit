@@ -210,7 +210,7 @@ const monthAbbr = getMonthAbbreviationFromMonth(monthNumber); // "Jan"
 
 ### Booking System Date Range
 
-**[🎮 Live Demo](https://uikit.acusti.ca/?path=/story/uikit-controls-datepicker-datepicker--booking-system-date-range)**
+**[🎮 Live Demo](https://uikit.acusti.ca/storybook/?path=/story/uikit-controls-datepicker-datepicker--booking-system-date-range)**
 
 ```tsx
 import { DatePicker } from '@acusti/date-picker';
@@ -310,7 +310,7 @@ function BookingDatePicker() {
 
 ### Event Scheduler
 
-**[🎮 Live Demo](https://uikit.acusti.ca/?path=/story/uikit-controls-datepicker-datepicker--event-scheduler)**
+**[🎮 Live Demo](https://uikit.acusti.ca/storybook/?path=/story/uikit-controls-datepicker-datepicker--event-scheduler)**
 
 ```tsx
 import { DatePicker } from '@acusti/date-picker';
@@ -473,7 +473,7 @@ function ReportFilter() {
 
 ### Birthday Picker with Year Limits
 
-**[🎮 Live Demo](https://uikit.acusti.ca/?path=/story/uikit-controls-datepicker-datepicker--birthday-picker)**
+**[🎮 Live Demo](https://uikit.acusti.ca/storybook/?path=/story/uikit-controls-datepicker-datepicker--birthday-picker)**
 
 ```tsx
 import { DatePicker, getMonthFromDate } from '@acusti/date-picker';
@@ -569,7 +569,7 @@ function BirthdayPicker() {
 
 ### Multi-Month Navigation
 
-**[🎮 Live Demo](https://uikit.acusti.ca/?path=/story/uikit-controls-datepicker-datepicker--flexible-date-picker)**
+**[🎮 Live Demo](https://uikit.acusti.ca/storybook/?path=/story/uikit-controls-datepicker-datepicker--flexible-date-picker)**
 
 ```tsx
 import { DatePicker, getMonthFromDate } from '@acusti/date-picker';
@@ -756,6 +756,6 @@ dates.
 ## Demo
 
 See the
-[Storybook documentation and examples](https://uikit.acusti.ca/?path=/docs/uikit-controls-datepicker-datepicker--docs)
+[Storybook documentation and examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-datepicker-datepicker--docs)
 for interactive demonstrations of all date picker features and
 configurations.

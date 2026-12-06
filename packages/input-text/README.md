@@ -1095,6 +1095,6 @@ The InputText component includes comprehensive accessibility features:
 ## Demo
 
 See the
-[Storybook documentation and examples](https://uikit.acusti.ca/?path=/docs/uikit-controls-inputtext--docs)
+[Storybook documentation and examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-inputtext--docs)
 for interactive demonstrations of all InputText features and
 configurations.
