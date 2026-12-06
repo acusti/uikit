@@ -219,6 +219,74 @@ describe('uniquify', () => {
         });
     });
 
+    describe('counting past 99', () => {
+        // the stem, then the stem with each counter from first (default 2) to last
+        const numbered = (stem: string, last: number, separator = ' ', first = 2) => [
+            stem,
+            ...Array.from(
+                { length: last - first + 1 },
+                (_, index) => `${stem}${separator}${index + first}`,
+            ),
+        ];
+
+        it('keeps counting with three or more digits', () => {
+            expect(uniquify({ items: numbered('Dropdown', 99), value: 'Dropdown' })).toBe(
+                'Dropdown 100',
+            );
+            expect(
+                uniquify({ items: numbered('Dropdown', 100), value: 'Dropdown' }),
+            ).toBe('Dropdown 101');
+            expect(
+                uniquify({ items: numbered('Dropdown', 1000), value: 'Dropdown' }),
+            ).toBe('Dropdown 1001');
+        });
+
+        it('keeps counting from an existing counter', () => {
+            expect(
+                uniquify({ items: numbered('Dropdown', 100), value: 'Dropdown 98' }),
+            ).toBe('Dropdown 101');
+        });
+
+        it('keeps counting after a number it takes as content', () => {
+            expect(
+                uniquify({
+                    items: numbered('goes-to-11', 100, '-'),
+                    separator: '-',
+                    value: 'goes-to-11',
+                }),
+            ).toBe('goes-to-11-101');
+        });
+
+        // a counter it returned is content when passed back in, so this flips
+        // if that heuristic ever changes
+        it('takes a counter past 99 in the value passed in as content', () => {
+            expect(
+                uniquify({ items: numbered('Dropdown', 150), value: 'Dropdown 150' }),
+            ).toBe('Dropdown 150 2');
+        });
+
+        it('keeps counting with a custom separator, a suffix or counters from 1', () => {
+            expect(
+                uniquify({
+                    items: numbered('slug', 120, '-'),
+                    separator: '-',
+                    value: 'slug',
+                }),
+            ).toBe('slug-121');
+            expect(
+                uniquify({ items: numbered('a copy', 100), suffix: 'copy', value: 'a' }),
+            ).toBe('a copy 101');
+            expect(
+                uniquify({
+                    identify1AsCounter: true,
+                    items: numbered('about', 100, '-', 1).slice(1),
+                    separator: '-',
+                    value: 'about-1',
+                }),
+            ).toBe('about-101');
+        });
+    });
+
     it('handles a custom separator string of any length', () => {
         expect(
             uniquify({
