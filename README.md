@@ -9,10 +9,12 @@
 [![Top language](https://img.shields.io/github/languages/top/acusti/uikit?style=for-the-badge)](https://github.com/acusti/uikit/search?l=typescript)
 [![Commits per month](https://img.shields.io/github/commit-activity/m/acusti/uikit?style=for-the-badge)](https://github.com/acusti/uikit/pulse)
 
-_UI toolkit monorepo developed for [Outlyne][], where its packages run in
-production: React components and hooks, utilities for parsing and matching
-text (including a forgiving JSON parser for LLM output), Vite plugins, and
-more_
+_UI toolkit monorepo containing React components and hooks, utilities for
+parsing and matching text (including a forgiving JSON parser for LLM
+output), Vite plugins, and more. Developed for [Outlyne][], where every
+package not in maintenance mode runs in production._
+
+[outlyne]: https://outlyne.com
 
 ## Packages
 
@@ -219,4 +221,3 @@ watch mode. Changes to the source files (e.g.
 run `bun run build` to ensure it’s picked up.
 
 [changesets]: https://github.com/changesets/changesets
-[outlyne]: https://outlyne.com
