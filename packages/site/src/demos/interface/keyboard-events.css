@@ -1,0 +1,213 @@
+/*
+ * useKeyboardEvents’s scenario: the page, with the panel and the modal laid
+ * over it, each ruled in ink with a hard ink offset to show what is on top.
+ * Under them, the key log and the hook calls.
+ */
+.keys-scenario-stage {
+    position: relative;
+    display: grid;
+    min-height: 34rem;
+    padding: var(--gutter);
+    align-content: start;
+    gap: 1rem;
+}
+
+.keys-scenario-stage:focus-visible {
+    outline-offset: calc(-2 * var(--rule));
+}
+
+/* listening: a solid ink ring inside the stage’s edge, set off by a paper gap */
+.keys-scenario-stage.is-armed {
+    box-shadow:
+        inset 0 0 0 var(--rule) var(--paper),
+        inset 0 0 0 calc(2 * var(--rule)) var(--ink);
+}
+
+.keys-scenario-status {
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+}
+
+.keys-scenario-layer {
+    display: grid;
+    padding: 1rem;
+    border: var(--rule) solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    align-content: start;
+    gap: 0.75rem;
+}
+
+.keys-scenario-layer.is-page {
+    width: min(100%, 26rem);
+    min-height: 26rem;
+}
+
+.keys-scenario-layer.is-panel {
+    position: absolute;
+    top: 5rem;
+    right: var(--gutter);
+    width: min(16rem, 48%);
+    box-shadow: 0.5rem 0.5rem 0 var(--ink);
+}
+
+.keys-scenario-layer.is-modal {
+    position: absolute;
+    bottom: var(--gutter);
+    left: 50%;
+    width: min(20rem, 80%);
+    border-width: var(--rule-heavy);
+    box-shadow: 0.75rem 0.75rem 0 var(--ink);
+    translate: -50% 0;
+}
+
+/* the layer that handled the last key: a heavy ink outline, and it says so */
+.keys-scenario-layer.is-last-handler {
+    outline: var(--rule-heavy) solid var(--ink);
+    outline-offset: var(--rule-heavy);
+}
+
+.keys-scenario-layer-header {
+    display: grid;
+    gap: 0.125rem;
+}
+
+.keys-scenario-layer-name {
+    margin: 0;
+    font-size: var(--step-1);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-heading);
+}
+
+.keys-scenario-layer-meta {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+}
+
+.keys-scenario-layer-flag {
+    font-family: var(--font-sans);
+    font-weight: var(--weight-bold);
+}
+
+.keys-scenario-layer-uses {
+    font-size: var(--step--1);
+    line-height: 1.35;
+}
+
+.keys-scenario-rows {
+    display: grid;
+    border-top: var(--rule-thin) solid var(--ink);
+}
+
+.keys-scenario-row {
+    padding: 0.375rem 0.625rem;
+    border-bottom: var(--rule-thin) solid var(--ink);
+    font-size: var(--step--1);
+}
+
+/* the current row: a magenta fill with an ink rule along its edge */
+.keys-scenario-row[aria-current="true"] {
+    background: var(--magenta);
+    color: var(--ink);
+    box-shadow: inset 0.25rem 0 0 var(--ink);
+    font-weight: var(--weight-medium);
+}
+
+.keys-scenario-saved {
+    font-size: var(--step--1);
+}
+
+.keys-scenario-label {
+    display: grid;
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    gap: 0.375rem;
+}
+
+.keys-scenario-field {
+    width: 100%;
+    padding: 0.375rem 0.5rem;
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--step--1);
+    font-weight: var(--weight-regular);
+}
+
+.keys-scenario-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.keys-scenario-log-cell {
+    border-top: var(--rule-heavy) solid var(--ink);
+}
+
+.keys-scenario-log {
+    display: grid;
+    padding: 0.625rem 1rem 0.75rem;
+    gap: 0.625rem;
+}
+
+/* empty, it stays in the accessibility tree without leaving a band */
+.keys-scenario-log:empty {
+    padding: 0;
+}
+
+.keys-scenario-entry {
+    display: grid;
+    font-size: var(--step--1);
+    gap: 0.25rem 1rem;
+    grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr);
+    line-height: 1.35;
+}
+
+/* the newest entry is marked with an ink rule, not only by its place */
+.keys-scenario-entry:first-child {
+    padding-left: 0.625rem;
+    border-left: var(--rule-heavy) solid var(--ink);
+}
+
+.keys-scenario-outcomes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1rem;
+}
+
+.keys-scenario-outcome.is-handled,
+.keys-scenario-outcome.is-stopped {
+    font-weight: var(--weight-bold);
+}
+
+/* on a narrow screen, the layers stack, each further in than the last */
+@media (max-width: 47.999rem) {
+    /* room under the page’s buttons for the panel laid over its edge */
+    .keys-scenario-layer.is-page {
+        width: auto;
+        min-height: 0;
+        padding-bottom: 3rem;
+    }
+
+    .keys-scenario-layer.is-panel,
+    .keys-scenario-layer.is-modal {
+        position: static;
+        width: auto;
+        translate: none;
+    }
+
+    .keys-scenario-layer.is-panel {
+        margin: -2rem 0.75rem 0 1.5rem;
+    }
+
+    .keys-scenario-layer.is-modal {
+        margin: -2rem 0.75rem 0.75rem 3rem;
+    }
+
+    .keys-scenario-entry {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
