@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // Checks every pairing of text colour and ground the site’s CSS declares in
-// one rule against WCAG AA, and that the three process colours are only ever
-// fills: never text, and never a ground for text.
+// one rule against WCAG AA, and that the three process colours are never
+// text: a fill of one (a current or selected state) carries only ink, which
+// clears 4.5:1 on each.
 
 const sourceDirectory = import.meta.dirname;
 
@@ -64,13 +65,25 @@ function resolve(value: string | undefined) {
     return name == null ? undefined : palette.get(name);
 }
 
+// every value --group takes, set by a [data-colour] rule
+const groupColours = rules.flatMap((rule) => {
+    const group = rule.declarations.get('--group');
+    return group == null ? [] : [group];
+});
+
 const pairs = rules.flatMap((rule) => {
     const foreground = rule.declarations.get('color');
     // either property sets the ground
     const background =
         rule.declarations.get('background') ?? rule.declarations.get('background-color');
     if (foreground == null || background == null) return [];
-    return [{ background, foreground, selector: rule.selector }];
+    // a ground of the group’s colour is checked against each group colour
+    const grounds = background === 'var(--group)' ? groupColours : [background];
+    return grounds.map((ground) => ({
+        background: ground,
+        foreground,
+        selector: rule.selector,
+    }));
 });
 
 describe('colour contrast', () => {
@@ -101,19 +114,34 @@ describe('colour contrast', () => {
         },
     );
 
-    it('uses the process colours as fills only: no text in them, none behind text', () => {
+    it('never sets text in a process colour', () => {
         const colours = /var\(--(?:cyan|group|magenta|yellow)\)/;
         // a shape is an SVG filled with currentColor, not text
         const shape = /(?:^|[\s.-])(?:shape|hero-(?:circle|square|triangle))/;
         const coloured = rules.filter((rule) =>
-            ['background', 'background-color', 'color'].some((property) =>
-                colours.test(rule.declarations.get(property) ?? ''),
-            ),
+            colours.test(rule.declarations.get('color') ?? ''),
         );
         expect(coloured.length).toBeGreaterThan(0);
         expect(
             coloured
                 .filter((rule) => !shape.test(rule.selector))
+                .map((rule) => `${rule.file}: ${rule.selector}`),
+        ).toEqual([]);
+    });
+
+    it('puts only ink on a process colour fill', () => {
+        // a selected or current state may fill with a process colour, with ink
+        // on it; the pairs above check that ink against each fill
+        const colours = /var\(--(?:cyan|group|magenta|yellow)\)/;
+        const filled = rules.filter((rule) =>
+            ['background', 'background-color'].some((property) =>
+                colours.test(rule.declarations.get(property) ?? ''),
+            ),
+        );
+        expect(filled.length).toBeGreaterThan(0);
+        expect(
+            filled
+                .filter((rule) => rule.declarations.get('color') !== 'var(--ink)')
                 .map((rule) => `${rule.file}: ${rule.selector}`),
         ).toEqual([]);
     });

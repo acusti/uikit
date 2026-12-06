@@ -184,9 +184,10 @@ svg {
 }
 
 /*
- * Every pairing of text and ground the site uses: ink on paper, and paper
- * on ink. The three colours are fills only, never text or a ground for it.
- * contrast.test.ts checks each rule that sets a colour and a ground.
+ * Every pairing of text and ground the site uses: ink on paper, paper on
+ * ink, and ink on a process-colour fill (a current or selected state). The
+ * three colours are never text. contrast.test.ts checks each rule that sets
+ * a colour and a ground.
  */
 .surface-paper {
     background: var(--paper);
