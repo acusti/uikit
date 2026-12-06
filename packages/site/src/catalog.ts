@@ -57,6 +57,7 @@ export const groups: ReadonlyArray<Group> = [
     },
     {
         colour: 'cyan',
+        featured: 'site-build',
         id: 'toolchain',
         name: 'Toolchain',
         role: 'How the app is built, styled and shipped',

@@ -16,6 +16,7 @@ import InputTextScenario from './interface/InputTextScenario.js';
 import KeyboardEventsScenario from './interface/KeyboardEventsScenario.js';
 import BreakThisJSON from './parsing/BreakThisJSON.js';
 import ParsingStream from './parsing/ParsingStream.js';
+import SiteBuild, { SITE_BUILD_ID } from './toolchain/SiteBuild.js';
 import StylingDemo from './toolchain/StylingDemo.js';
 import SvgReactDemo from './toolchain/SvgReactDemo.js';
 
@@ -23,8 +24,8 @@ export type Demo = {
     Component: ComponentType;
     /** what catalog.ts names to feature it */
     id: string;
-    /** the package whose page shows it */
-    packageName: string;
+    /** the package whose page shows it, if any: a featured demo may need none */
+    packageName?: string;
 };
 
 export const demos: ReadonlyArray<Demo> = [
@@ -78,6 +79,8 @@ export const demos: ReadonlyArray<Demo> = [
         packageName: '@acusti/vite-plugin-svg-react',
     },
     { Component: StylingDemo, id: 'styling-sheet', packageName: '@acusti/styling' },
+    // the Toolchain at work on this site, featured on the home page
+    { Component: SiteBuild, id: SITE_BUILD_ID },
 ];
 
 export function getDemo(id: string): Demo | undefined {

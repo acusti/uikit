@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as stats from './stats.js';
 import type { SiteStats } from './stats.js';
+import { SITE_BUILD_ID } from './SiteBuild.js';
 import StylingDemo from './StylingDemo.js';
 
 const STATS: SiteStats = {
@@ -44,6 +45,12 @@ describe('the styling demo', () => {
         );
         expect(text).toContain('url: "/assets/sheet-demo-abc.css"');
         expect(text).toContain('the sheet’s text isn’t in it');
+    });
+
+    it('links to how this site is built by the id that demo carries', () => {
+        render(<StylingDemo />);
+        const link = screen.getByRole('link', { name: 'how this site is built' });
+        expect(link.getAttribute('href')).toBe(`/#${SITE_BUILD_ID}`);
     });
 
     it('renders each edit through RuntimeStyle, scoped to that edit alone', async () => {

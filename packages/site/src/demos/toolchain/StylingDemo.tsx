@@ -7,6 +7,7 @@ import { RuntimeStyle, Style, type StyleSheet } from '@acusti/styling';
 import { Suspense, use, useDeferredValue, useId, useState } from 'react';
 
 import DemoFrame from '../DemoFrame.js';
+import { SITE_BUILD_ID } from './SiteBuild.js';
 import sheetDemo from './sheet-demo.css?sheet';
 import { type SiteStats, useSiteStats } from './stats.js';
 import toolchainSheet from './toolchain.css?sheet';
@@ -29,7 +30,7 @@ export default function StylingDemo() {
             </Suspense>
             <p className="demo-link">
                 The same, for every sheet on the site, is in{' '}
-                <a href="/#featured-toolchain">how this site is built</a>.
+                <a href={`/#${SITE_BUILD_ID}`}>how this site is built</a>.
             </p>
         </DemoFrame>
     );
