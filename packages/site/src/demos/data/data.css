@@ -1,0 +1,79 @@
+/* the Data packages’ demos */
+.data-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    border-bottom: var(--rule) solid var(--ink);
+}
+
+.data-controls > .demo-field {
+    flex: 1 1 16rem;
+}
+
+.data-ranking {
+    padding: 0.25rem 0;
+    font-size: var(--step--1);
+}
+
+.data-ranked {
+    display: grid;
+    align-items: baseline;
+    padding: 0.3125rem 1rem;
+    border-left: var(--rule-heavy) solid transparent;
+    gap: 0.75rem;
+    grid-template-columns: 2ch minmax(0, 1fr) 7ch 8ch;
+}
+
+.data-ranked + .data-ranked {
+    border-top: var(--rule-thin) solid var(--ink);
+}
+
+/*
+ * the best match: the group’s yellow, with an ink rule at its edge and the
+ * word “best”, so the state doesn’t rest on the fill
+ */
+.data-ranked[data-best] {
+    border-left-color: var(--ink);
+    background: var(--yellow);
+    color: var(--ink);
+}
+
+/* a mismatch: struck through, and named in words beside it */
+.data-ranked[data-mismatch] .data-item {
+    text-decoration: line-through;
+    text-decoration-thickness: var(--rule-thin);
+}
+
+.data-rank,
+.data-score {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.data-item {
+    font-size: var(--step-0);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+}
+
+.data-note {
+    font-size: 0.75rem;
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+}
+
+@media (max-width: 47.999rem) {
+    .data-ranked {
+        grid-template-columns: 2ch minmax(0, 1fr) 7ch;
+    }
+
+    .data-note {
+        grid-column: 2 / -1;
+    }
+
+    .data-note:empty {
+        display: none;
+    }
+}
