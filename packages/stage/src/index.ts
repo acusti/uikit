@@ -19,4 +19,6 @@ export {
     SERIALIZATION_VERSION,
 } from './serialize.js';
 export type { DeserializeResult } from './serialize.js';
+export { createStage } from './stage.js';
+export type { Stage, StageOptions } from './stage.js';
 export type * from './types.js';
