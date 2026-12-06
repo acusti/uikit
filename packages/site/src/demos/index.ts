@@ -4,6 +4,7 @@
 // featured on the home page where catalog.ts names one for a group.
 import type { ComponentType } from 'react';
 
+import CompilerExamples from './compiler/CompilerExamples.js';
 import CSSValuesTryIt from './data/CSSValuesTryIt.js';
 import MatchmakingRanking from './data/MatchmakingRanking.js';
 import TextualTryIt from './data/TextualTryIt.js';
@@ -63,6 +64,11 @@ export const demos: ReadonlyArray<Demo> = [
         Component: CSSValuesTryIt,
         id: 'css-values-try-it',
         packageName: '@acusti/css-values',
+    },
+    {
+        Component: CompilerExamples,
+        id: 'compiler-examples',
+        packageName: '@acusti/vite-plugin-react-compiler',
     },
 ];
 

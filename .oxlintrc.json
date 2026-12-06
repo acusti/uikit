@@ -123,6 +123,12 @@
             "rules": {
                 "typescript/strict-boolean-expressions": "off"
             }
+        },
+        {
+            "files": ["packages/site/src/demos/compiler/examples/4-render-count.tsx"],
+            "rules": {
+                "react/refs": "off"
+            }
         }
     ],
     "settings": {
