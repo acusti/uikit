@@ -50,11 +50,13 @@ type Payload = {
     items: Array<string> | Array<object>; // for Array<object>, pass propertyPath also
     value: string;
     // Options:
-    caseSensitive?: boolean;
+    caseSensitive?: boolean; // defaults to false
+    forceSuffix?: boolean; // append suffix even if value is free; defaults to false
+    identify1AsCounter?: boolean; // a trailing 1–99 is always a counter: “about-1” → “about-2”
     propertyPath?: Array<string>; // the path of the property to compare
+    propertyPathAlternate?: Array<string>; // a second path, for items without the first
     separator?: string; // defaults to ' '
-    suffix?: string; // add a suffix to the value (prepended with separator)
-    isSuffixOptional?: boolean;
+    suffix?: string; // appended (after separator) to a value that is taken
 };
 ```
 
@@ -121,15 +123,33 @@ console.log(
         value: 'Ticket Receipt 2',
     }),
 );
-//=> 'Ticket Receipt 2 copy'
+//=> 'Ticket Receipt 2' (it isn’t taken)
 console.log(
     uniquify({
+        forceSuffix: true, // <= changed
         items: files,
         propertyPath: ['file', 'name'],
-        isSuffixOptional: true, // <= changed
         suffix: 'copy',
         value: 'Ticket Receipt 2',
     }),
 );
-//=> 'Ticket Receipt 2'
+//=> 'Ticket Receipt 2 copy'
+
+files = [...files, { file: { name: 'Ticket Receipt copy' } }];
+
+console.log(
+    uniquify({
+        items: files,
+        propertyPath: ['file', 'name'],
+        suffix: 'copy',
+        value: 'Ticket Receipt',
+    }),
+);
+//=> 'Ticket Receipt copy 2'
 ```
+
+A value that already ends in the suffix, with or without a counter after
+it, doesn’t get it again: with “Ticket Receipt copy” taken, “Ticket Receipt
+copy” gives “Ticket Receipt copy 2”. A taken value that ends in a number
+gets the suffix after the number: with “Ticket Receipt 2” taken, it gives
+“Ticket Receipt 2 copy”.

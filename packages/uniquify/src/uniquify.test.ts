@@ -342,7 +342,11 @@ describe('uniquify', () => {
                 }),
             ).toBe('slug-121');
             expect(
-                uniquify({ items: numbered('a copy', 100), suffix: 'copy', value: 'a' }),
+                uniquify({
+                    items: ['a', ...numbered('a copy', 100)],
+                    suffix: 'copy',
+                    value: 'a',
+                }),
             ).toBe('a copy 101');
             expect(
                 uniquify({
@@ -429,7 +433,7 @@ describe('uniquify', () => {
             // and with a suffix
             expect(
                 uniquify({
-                    items: [`a${separator}copy`],
+                    items: ['a', `a${separator}copy`],
                     separator,
                     suffix: 'copy',
                     value: 'a',
@@ -438,22 +442,22 @@ describe('uniquify', () => {
         }
     });
 
-    it('inserts a suffix with $ in it or in the separator literally', () => {
+    it('appends a suffix with $ in it or in the separator literally', () => {
         expect(
             uniquify({
-                items: ['a', 'a 2'],
+                items: ['a', 'a $&copy'],
                 suffix: '$&copy',
-                value: 'a 2',
+                value: 'a',
             }),
-        ).toBe('a $&copy 3');
+        ).toBe('a $&copy 2');
         expect(
             uniquify({
-                items: ['a', 'a$$2'],
+                items: ['a$$2', 'a$$2$$copy'],
                 separator: '$$',
                 suffix: 'copy',
                 value: 'a$$2',
             }),
-        ).toBe('a$$copy$$3');
+        ).toBe('a$$2$$copy$$2');
     });
 
     it('handles a custom property path along with an alternate property path', () => {
@@ -519,11 +523,37 @@ describe('uniquify', () => {
 
         expect(
             uniquify({
-                items: ['marmot copy'],
+                items: ['marmot', 'marmot copy'],
                 suffix: 'copy',
                 value: 'marmot',
             }),
         ).toBe('marmot copy 2');
+
+        // a number at the end of the value is kept, with the suffix after it
+        expect(
+            uniquify({
+                items: ['Ticket Receipt 2'],
+                suffix: 'copy',
+                value: 'Ticket Receipt 2',
+            }),
+        ).toBe('Ticket Receipt 2 copy');
+        expect(
+            uniquify({
+                items: ['Ticket Receipt', 'Ticket Receipt 2', 'Ticket Receipt 2 copy'],
+                suffix: 'copy',
+                value: 'Ticket Receipt 2',
+            }),
+        ).toBe('Ticket Receipt 2 copy 2');
+        // with identify1AsCounter too
+        expect(
+            uniquify({
+                identify1AsCounter: true,
+                items: ['about', 'about-1'],
+                separator: '-',
+                suffix: 'copy',
+                value: 'about-1',
+            }),
+        ).toBe('about-1-copy');
 
         // Defaults to being case insensitive
         expect(
@@ -553,30 +583,53 @@ describe('uniquify', () => {
         ).toBe('copy me copy');
     });
 
-    it('when isSuffixOptional is true, only adds the suffix if needed', () => {
+    it('returns a free value as is, unless forceSuffix is true', () => {
         expect(
             uniquify({
-                isSuffixOptional: true,
                 items: baseItemObjects,
                 propertyPath: ['slug'],
                 suffix: 'copy',
                 value: 'contact',
             }),
         ).toBe('contact');
+        expect(
+            uniquify({
+                items: ['Ticket Receipt'],
+                suffix: 'copy',
+                value: 'Ticket Receipt 2',
+            }),
+        ).toBe('Ticket Receipt 2');
 
         expect(
             uniquify({
-                isSuffixOptional: false,
+                forceSuffix: true,
                 items: baseItemObjects,
                 propertyPath: ['slug'],
                 suffix: 'copy',
                 value: 'contact',
             }),
         ).toBe('contact copy');
+        expect(
+            uniquify({
+                forceSuffix: true,
+                items: [],
+                suffix: 'copy',
+                value: 'Ticket Receipt 2',
+            }),
+        ).toBe('Ticket Receipt 2 copy');
+        // a value that already ends in the suffix isn’t given it twice
+        expect(
+            uniquify({
+                forceSuffix: true,
+                items: [],
+                suffix: 'copy',
+                value: 'contact copy',
+            }),
+        ).toBe('contact copy');
 
         expect(
             uniquify({
-                isSuffixOptional: true,
+                forceSuffix: false,
                 items: baseItemObjects,
                 propertyPath: ['slug'],
                 suffix: 'copy',
