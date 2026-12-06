@@ -1,5 +1,14 @@
 export { applyOp, findNode, getLabel, StageError } from './document.js';
 export type { FoundNode } from './document.js';
+export {
+    append,
+    createState,
+    DEFAULT_COALESCE_WINDOW,
+    redo,
+    seek,
+    undo,
+} from './history.js';
+export type { AppendOptions } from './history.js';
 export { defaultGenerateId, isActionSpec, resolveAction, resolveOp } from './resolve.js';
 export type { ResolveOptions } from './resolve.js';
 export type * from './types.js';
