@@ -10,6 +10,8 @@ import {
     getUsedBy,
     type Package,
 } from '../catalog.js';
+import { getEntriesForPackage } from '../playground/entries.js';
+import Playground from '../playground/Playground.js';
 import { getPackagePath, getStorybookDocsPath } from '../router.js';
 import Shape from '../shapes/Shape.js';
 import packageSheet from './package.css?sheet';
@@ -25,6 +27,7 @@ export default function PackagePage({ item }: Props) {
     const siblings = getPackagesInGroup(item.group).filter((other) => other !== item);
     const repositoryURL = `https://github.com/acusti/uikit/tree/main/packages/${item.slug}#readme`;
     const npmURL = `https://www.npmjs.com/package/${item.name}`;
+    const entries = getEntriesForPackage(item.name);
 
     return (
         <>
@@ -71,21 +74,31 @@ export default function PackagePage({ item }: Props) {
                 <h2 className="package-section-title" id="demos-title">
                     Demos
                 </h2>
-                <p className="package-demos-note">
-                    Scenarios you can change, then read the code for, arrive with the
-                    Playground.{' '}
-                    {item.storybook == null ? (
-                        <>
-                            Until then, <a href={repositoryURL}>its README</a> covers what
-                            it does.
-                        </>
-                    ) : (
-                        <>
-                            Until then, {item.slug}’s stories are in{' '}
-                            <a href={getStorybookDocsPath(item.storybook)}>Storybook</a>.
-                        </>
-                    )}
-                </p>
+                {entries.length > 0 ? (
+                    <div className="package-playgrounds">
+                        {entries.map((entry) => (
+                            <Playground entry={entry} key={entry.type} />
+                        ))}
+                    </div>
+                ) : (
+                    <p className="package-demos-note">
+                        Demos you can change, then read the code for, are on their way.{' '}
+                        {item.storybook == null ? (
+                            <>
+                                Until then, <a href={repositoryURL}>its README</a> covers
+                                what it does.
+                            </>
+                        ) : (
+                            <>
+                                Until then, {item.slug}’s stories are in{' '}
+                                <a href={getStorybookDocsPath(item.storybook)}>
+                                    Storybook
+                                </a>
+                                .
+                            </>
+                        )}
+                    </p>
+                )}
             </section>
             <section aria-labelledby="works-with-title" className="package-works-with">
                 <h2 className="package-section-title" id="works-with-title">
