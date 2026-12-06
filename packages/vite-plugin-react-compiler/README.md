@@ -16,7 +16,7 @@ production.
 [vite]: https://vite.dev
 [react compiler]: https://react.dev/learn/react-compiler
 [oxc-transform-react]: https://www.npmjs.com/package/oxc-transform-react
-[outlyne]: https://outlyne.io
+[outlyne]: https://outlyne.com
 
 ## Why this exists
 
