@@ -1,9 +1,9 @@
 /*
  * Highlighted code: the tok-* classes @lezer/highlight’s classHighlighter
- * gives each token, as in the live editor. Code always sits on ink, where
- * all three process colours pass WCAG AA as text (cyan 8.9:1, magenta
- * 5.0:1, yellow 14.5:1), so this is the one place they set text:
- * contrast.test.ts checks each rule here against ink.
+ * gives each token, in the live editor and in code shown as spans. Code
+ * always sits on ink, where all three process colours pass WCAG AA as text
+ * (cyan 8.9:1, magenta 5.0:1, yellow 14.5:1), so this is the one place they
+ * set text: contrast.test.ts checks each rule here against ink.
  */
 .code-highlight .tok-keyword,
 .code-highlight .tok-bool,

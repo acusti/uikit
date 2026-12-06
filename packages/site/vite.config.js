@@ -5,7 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import styleSheets from '@acusti/styling/vite';
 import reactCompiler from '@acusti/vite-plugin-react-compiler';
 import svgReact from '@acusti/vite-plugin-svg-react';
-import { defineConfig } from 'vite';
+import { transform } from 'oxc-transform-react';
+import { defineConfig, runnerImport } from 'vite';
 
 import { assertInstallMatchesLockfile } from '../../scripts/assert-install-matches-lockfile.mjs';
 import { compilerOptions } from '../../vite.config.base.js';
@@ -21,6 +22,7 @@ const clientDirectory = join(root, 'dist/client');
 const serverDirectory = join(root, 'dist/server');
 const CLIENT_ENTRY = 'src/entry-client.tsx';
 const WORKSPACE_DEPENDENCIES = 'virtual:workspace-dependencies';
+const COMPILED_SOURCES = 'virtual:compiled-sources';
 
 // Exports the dependency names of every workspace package by name (its
 // `dependencies`, and its required `peerDependencies`), so the catalog can
@@ -98,6 +100,76 @@ async function prerenderRoutes() {
     await rm(serverDirectory, { force: true, recursive: true });
 }
 
+// What the Compiled tab compiles with, and the build too: the options this
+// config passes the plugin, plus its diagnostics, so the tab can say why a
+// component was skipped (the code is byte-identical either way)
+const compilerTransformOptions = {
+    jsx: 'preserve',
+    reactCompiler: { ...compilerOptions, reportDiagnostics: true },
+};
+
+// Exports what the plugin emits for each source the site ships
+// (src/live/sources.ts), with its diagnostics and highlighted, keyed by
+// source text: a page can show compiled code without the compiler, and the
+// Compiled tab needs the WASM worker only for code the visitor changed. It
+// uses the native build of the bindings the worker runs as WASM, whose
+// output is byte-identical.
+function compiledSources() {
+    const resolvedId = `\0${COMPILED_SOURCES}`;
+    // shared by the client and SSR builds, so each source compiles once, and
+    // dropped when a file it was made from changes (in dev)
+    let compiling;
+    let dependencies = new Set();
+
+    async function compileSources() {
+        // imported here, not by this config, so a run that never builds
+        // this module doesn’t need the registry’s packages built; a runner
+        // of its own, since these import TSX and the kit’s dist
+        const [sources, highlighter] = await Promise.all([
+            runnerImport('/src/live/sources.ts', { configFile: false, root }),
+            runnerImport('/src/live/highlight.ts', { configFile: false, root }),
+        ]);
+        const { getShippedSources } = sources.module;
+        const { highlight } = highlighter.module;
+        const compiled = {};
+        for (const source of getShippedSources()) {
+            const { code, errors, fatal } = await transform(
+                'Example.tsx',
+                source,
+                compilerTransformOptions,
+            );
+            compiled[source] = {
+                code,
+                errors,
+                fatal,
+                highlighted: fatal ? [] : highlight(code),
+            };
+        }
+        return {
+            code: `export default ${JSON.stringify(compiled)};`,
+            dependencies: new Set([...sources.dependencies, ...highlighter.dependencies]),
+        };
+    }
+
+    return {
+        async load(id) {
+            if (id !== resolvedId) return null;
+            compiling ??= compileSources();
+            const result = await compiling;
+            dependencies = result.dependencies;
+            for (const file of dependencies) this.addWatchFile(file);
+            return result.code;
+        },
+        name: 'uikit-site:compiled-sources',
+        resolveId(source) {
+            return source === COMPILED_SOURCES ? resolvedId : null;
+        },
+        watchChange(id) {
+            if (dependencies.has(id)) compiling = undefined;
+        },
+    };
+}
+
 export default defineConfig({
     builder: {
         async buildApp(builder) {
@@ -121,9 +193,13 @@ export default defineConfig({
             },
         },
     },
-    // the year of the build, for demos that name a date to come: the
-    // prerendered page and the client bundle are built together, so they agree
-    define: { __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()) },
+    define: {
+        // the year of the build, for demos that name a date to come: the
+        // prerendered page and the client bundle are built together, so
+        // they agree
+        __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
+        __COMPILER_TRANSFORM_OPTIONS__: JSON.stringify(compilerTransformOptions),
+    },
     oxc: { jsx: { runtime: 'automatic' } },
     plugins: [
         // the workspace packages arrive already compiled, from their dist
@@ -134,7 +210,9 @@ export default defineConfig({
         svgReact(),
         styleSheets({ stripClientCSS: true }),
         workspaceDependencies(),
+        compiledSources(),
     ],
+    worker: { format: 'es' },
     test: {
         name: '@acusti/uikit-site',
         // the Popover API polyfill the other packages’ DOM tests use

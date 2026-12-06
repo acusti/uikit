@@ -21,7 +21,12 @@ import {
     getValueError,
     isDefaultValue,
 } from './controls.js';
-import type { JSXElement, JSXPropValue, ModuleImport } from './jsx.js';
+import {
+    type JSXElement,
+    type JSXPropValue,
+    type ModuleImport,
+    printModule,
+} from './jsx.js';
 
 export type CallbackDeclaration = {
     /** when the component calls it, for the props panel and the Stage */
@@ -261,6 +266,11 @@ export function getCodeProps(
         props.push([name, action as JsonValue]);
     }
     return props.toSorted(([first], [second]) => (first < second ? -1 : 1));
+}
+
+/** the module the code view shows for a spec’s props, and “Edit code” forks */
+export function getCode(entry: RegistryEntry, sanitized: SanitizedProps) {
+    return printModule(getJSX(entry, sanitized), [entry.import]);
 }
 
 /** the JSX the code view prints for a spec’s props */

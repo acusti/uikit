@@ -30,6 +30,8 @@
         "@codemirror/state": "^6.7.6",
         "@codemirror/view": "^6.44.2",
         "@lezer/highlight": "^1.2.5",
+        "@lezer/javascript": "^1.5.7",
+        "@oxc-transform-react/binding-wasm32-wasip1": "0.158.0",
         "react": "^19.3",
         "react-dom": "^19.3",
         "sucrase": "^3.35.1"
@@ -44,6 +46,7 @@
         "@types/react": "^19.3",
         "@types/react-dom": "^19.3",
         "happy-dom": "^21.0.4",
+        "oxc-transform-react": "0.158.0",
         "oxfmt": "^0.78.0",
         "typescript": "^7",
         "vite": "^8",

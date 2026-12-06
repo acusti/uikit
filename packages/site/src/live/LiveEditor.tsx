@@ -1,9 +1,11 @@
-// What a forked Playground shows: the visitor’s code and what it renders.
-// Loaded on the first “Edit code”, so CodeMirror and sucrase stay off every page’s critical path.
+// What a forked Playground shows: the visitor’s code, what it renders, and
+// (in its own tab) what React Compiler makes of it. Loaded on the first
+// “Edit code”, so CodeMirror and sucrase stay off every page’s critical path.
 import { Style } from '@acusti/styling';
 import {
     Component,
     type ComponentType,
+    type KeyboardEvent,
     type ReactNode,
     useEffect,
     useId,
@@ -13,6 +15,8 @@ import {
 } from 'react';
 
 import CodeEditor from './CodeEditor.js';
+import CompiledPanel from './CompiledPanel.js';
+import { prefetchCompiler } from './compiler.js';
 import {
     evaluate,
     type Evaluation,
@@ -41,6 +45,12 @@ type Props = {
 };
 
 type Run = { evaluation: Evaluation; id: number; source: string };
+
+type Tab = 'code' | 'compiled';
+const TABS: ReadonlyArray<{ id: Tab; label: string }> = [
+    { id: 'code', label: 'Code' },
+    { id: 'compiled', label: 'Compiled' },
+];
 
 class Boundary extends Component<BoundaryProps, { hasError: boolean }> {
     override state = { hasError: false };
@@ -84,12 +94,15 @@ export default function LiveEditor({ initialCode, title }: Props) {
     // the runs on screen: the current one, and the good one shown in its place
     const shownRunIdsRef = useRef<ReadonlyArray<number>>([run.id]);
     const nextRunIdRef = useRef(run.id + 1);
+    const [tab, setTab] = useState<Tab>('code');
     const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
     // the source of the latest run, so an edit undone before the timer fires
     // doesn’t run the same code again
     const sourceRef = useRef(initialCode);
+    const tabRefs = useRef(new Map<Tab, HTMLButtonElement>());
 
     useEffect(() => () => clearTimeout(timerRef.current), []);
+    useEffect(prefetchCompiler, []);
     const good = goodRuns.at(-1);
     // in the commit itself: an event or timer can fire between a commit and
     // its passive effects, and must find the runs that are now on screen
@@ -134,6 +147,20 @@ export default function LiveEditor({ initialCode, title }: Props) {
             const evaluation = evaluate(source, getModuleName(editorName, runId));
             setRun({ evaluation, id: runId, source });
         }, DEBOUNCE_MS);
+    };
+
+    const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        const index = TABS.findIndex((item) => item.id === tab);
+        let next: number | undefined;
+        if (event.key === 'ArrowRight') next = (index + 1) % TABS.length;
+        else if (event.key === 'ArrowLeft')
+            next = (index - 1 + TABS.length) % TABS.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = TABS.length - 1;
+        if (next == null) return;
+        event.preventDefault();
+        setTab(TABS[next].id);
+        tabRefs.current.get(TABS[next].id)?.focus();
     };
 
     const { evaluation } = run;
@@ -241,12 +268,46 @@ export default function LiveEditor({ initialCode, title }: Props) {
                 )}
             </div>
             <div className="live-tabs">
-                <h4 className="live-heading">Code</h4>
-                <p className="live-hint" id={hintId}>
-                    Esc then Tab leaves the editor
-                </p>
+                {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- the tabs inside take focus */}
+                <div
+                    aria-label={`${title} code`}
+                    className="live-tablist"
+                    onKeyDown={handleTabKeyDown}
+                    role="tablist"
+                >
+                    {TABS.map((item) => (
+                        <button
+                            aria-controls={`${id}-${item.id}-panel`}
+                            aria-selected={tab === item.id}
+                            className="live-tab"
+                            id={`${id}-${item.id}-tab`}
+                            key={item.id}
+                            onClick={() => setTab(item.id)}
+                            ref={(element) => {
+                                if (element == null) tabRefs.current.delete(item.id);
+                                else tabRefs.current.set(item.id, element);
+                            }}
+                            role="tab"
+                            tabIndex={tab === item.id ? 0 : -1}
+                            type="button"
+                        >
+                            {item.label}
+                        </button>
+                    ))}
+                </div>
+                {tab === 'code' ? (
+                    <p className="live-hint" id={hintId}>
+                        Esc then Tab leaves the editor
+                    </p>
+                ) : null}
             </div>
-            <div className="live-panel">
+            <div
+                aria-labelledby={`${id}-code-tab`}
+                className="live-panel"
+                hidden={tab !== 'code'}
+                id={`${id}-code-panel`}
+                role="tabpanel"
+            >
                 <CodeEditor
                     aria-describedby={`${errorId} ${hintId}`}
                     aria-label={`${title} code`}
@@ -254,6 +315,18 @@ export default function LiveEditor({ initialCode, title }: Props) {
                     onChange={handleChange}
                     value={initialCode}
                 />
+            </div>
+            <div
+                aria-labelledby={`${id}-compiled-tab`}
+                className="live-panel"
+                hidden={tab !== 'compiled'}
+                id={`${id}-compiled-panel`}
+                role="tabpanel"
+            >
+                {/* mounted only while open: it loads the compiler on demand */}
+                {tab === 'compiled' ? (
+                    <CompiledPanel source={run.source} title={title} />
+                ) : null}
             </div>
         </div>
     );

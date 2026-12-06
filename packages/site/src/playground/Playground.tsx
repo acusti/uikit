@@ -8,11 +8,10 @@ import { type ReactNode, useId, useState } from 'react';
 
 import { getValueError } from './controls.js';
 import frameSheet from './frame.css?sheet';
-import { printModule } from './jsx.js';
 import kitThemeSheet from './kit-theme.css?sheet';
 import playgroundSheet from './playground.css?sheet';
 import PropsPanel from './PropsPanel.js';
-import { bindCallbacks, getJSX, type RegistryEntry, sanitizeProps } from './registry.js';
+import { bindCallbacks, getCode, type RegistryEntry, sanitizeProps } from './registry.js';
 
 /**
  * 'spec': the props panel edits the instance and the code follows it.
@@ -77,7 +76,7 @@ export default function Playground({
     const isForked = mode === 'forked';
 
     const sanitized = sanitizeProps(entry, spec.props);
-    const code = printModule(getJSX(entry, sanitized), [entry.import]);
+    const code = getCode(entry, sanitized);
 
     // a change that doesn’t fit its control (text over its length, say) is
     // skipped, so the prop keeps its last valid value rather than reading as
