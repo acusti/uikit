@@ -1,0 +1,39 @@
+{
+    "name": "@acusti/uikit-site",
+    "version": "0.0.0",
+    "private": true,
+    "description": "uikit.acusti.ca: the showcase site for the uikit packages, prerendered with React 19 and built with the kit’s own Vite plugins",
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "dev": "node scripts/dev.mjs",
+        "preview": "node scripts/preview.mjs",
+        "test": "vitest",
+        "tsc": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@acusti/css-value-input": "workspace:^",
+        "@acusti/css-values": "workspace:^",
+        "@acusti/date-picker": "workspace:^",
+        "@acusti/dropdown": "workspace:^",
+        "@acusti/input-text": "workspace:^",
+        "@acusti/matchmaking": "workspace:^",
+        "@acusti/parsing": "workspace:^",
+        "@acusti/styling": "workspace:^",
+        "@acusti/textual": "workspace:^",
+        "@acusti/uniquify": "workspace:^",
+        "@acusti/use-keyboard-events": "workspace:^",
+        "react": "^19.3",
+        "react-dom": "^19.3"
+    },
+    "devDependencies": {
+        "@acusti/vite-plugin-react-compiler": "workspace:^",
+        "@acusti/vite-plugin-svg-react": "workspace:^",
+        "@types/node": "^26.1.0",
+        "@types/react": "^19.3",
+        "@types/react-dom": "^19.3",
+        "typescript": "^7",
+        "vite": "^8",
+        "vitest": "^5"
+    }
+}

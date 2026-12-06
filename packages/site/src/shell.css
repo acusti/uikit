@@ -1,0 +1,244 @@
+/* the page shell: the fixed rail of shapes, and the main column beside it */
+
+.skip-link {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    left: 0;
+    padding: 0.75rem 1rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: var(--weight-medium);
+    transform: translateY(-110%);
+}
+
+.skip-link:focus-visible {
+    transform: none;
+}
+
+.main {
+    min-height: 100vh;
+    margin-left: var(--rail-width);
+}
+
+.main:focus {
+    outline: none;
+}
+
+.rail {
+    position: fixed;
+    z-index: 10;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    width: var(--rail-width);
+    flex-direction: column;
+    border-right: var(--rule-heavy) solid var(--ink);
+    background: var(--paper);
+    /* on a short viewport, the rail scrolls rather than hiding its links */
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.rail-home {
+    display: flex;
+    height: var(--rail-width);
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 0.75rem;
+    background: var(--ink);
+    color: var(--paper);
+    text-decoration: none;
+}
+
+/* the wordmark with a white “ui” on black */
+.rail-home .wordmark {
+    width: 72%;
+    height: auto;
+}
+
+.rail-groups {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.rail-groups > li {
+    display: flex;
+    flex: 1 0 auto;
+    border-bottom: var(--rule) solid var(--ink);
+}
+
+.rail-link {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 0 0.875rem;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.rail-link:focus-visible {
+    outline-offset: calc(-2 * var(--rule));
+}
+
+.rail-shape {
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    color: var(--group);
+}
+
+.rail-label {
+    font-size: 0.75rem;
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    line-height: 1;
+    text-transform: uppercase;
+    transform: rotate(180deg);
+    writing-mode: vertical-rl;
+}
+
+/* a group shows an edge in its own colour: on hover, on focus and while current */
+.rail-groups .rail-link:hover,
+.rail-groups .rail-link:focus-visible,
+.rail-groups .rail-link[aria-current] {
+    box-shadow: inset var(--group-edge) 0 0 var(--group);
+}
+
+.rail-stage {
+    flex: none;
+    padding-block: 1rem;
+}
+
+.rail-stage .rail-label {
+    transform: none;
+    writing-mode: horizontal-tb;
+}
+
+.rail-stage:hover,
+.rail-stage:focus-visible,
+.rail-stage[aria-current] {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.rail-stage-glyph {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.rail-stage-glyph .shape {
+    width: 1rem;
+    height: 1rem;
+}
+
+.rail-stage-glyph .shape-square {
+    color: var(--magenta);
+}
+
+.rail-stage-glyph .shape-circle {
+    color: var(--cyan);
+}
+
+.rail-stage-glyph .shape-triangle {
+    color: var(--yellow);
+}
+
+/* mechanical motion only: a shape turns a quarter in two hard steps, not an ease */
+@media (prefers-reduced-motion: no-preference) {
+    .rail-shape {
+        transition: transform 180ms steps(2, jump-end);
+    }
+
+    /* every group’s shape turns: the square and circle land looking the same */
+    .rail-link:hover .rail-shape,
+    .rail-link:focus-visible .rail-shape {
+        transform: rotate(90deg);
+    }
+}
+
+/* on narrow screens, the rail runs along the top */
+@media (max-width: 47.999rem) {
+    :root {
+        --rail-width: 0px;
+    }
+
+    .main {
+        min-height: auto;
+    }
+
+    .rail {
+        position: sticky;
+        right: 0;
+        bottom: auto;
+        width: auto;
+        height: auto;
+        flex-direction: row;
+        border-right: none;
+        border-bottom: var(--rule) solid var(--ink);
+    }
+
+    .rail-home {
+        width: 3.75rem;
+        height: auto;
+        align-items: center;
+        padding: 0;
+    }
+
+    .rail-groups {
+        flex-direction: row;
+    }
+
+    .rail-groups > li {
+        border-right: var(--rule-thin) solid var(--ink);
+        border-bottom: none;
+    }
+
+    /*
+     * the page’s own full-width edge marks the current group here, so a cell
+     * edge would only double it (focus still shows the outline)
+     */
+    .rail-groups .rail-link:hover,
+    .rail-groups .rail-link:focus-visible,
+    .rail-groups .rail-link[aria-current] {
+        box-shadow: none;
+    }
+
+    .rail-link {
+        gap: 0.375rem;
+        padding: 0.5rem 0 0.4375rem;
+    }
+
+    .rail-shape {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+
+    .rail-label {
+        font-size: 0.625rem;
+        letter-spacing: 0.04em;
+        transform: none;
+        writing-mode: horizontal-tb;
+    }
+
+    .rail-stage {
+        width: 3.75rem;
+        padding-block: 0.5rem 0.4375rem;
+    }
+
+    .rail-stage-glyph .shape {
+        width: 0.5rem;
+        height: 0.5rem;
+    }
+
+    .rail-stage-glyph {
+        height: 1.5rem;
+        align-items: center;
+        gap: 0.125rem;
+    }
+}

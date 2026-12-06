@@ -1,0 +1,212 @@
+/*
+ * Design tokens and base styles. The typeface is named only in the
+ * @font-face blocks below (one per style) and in --font-sans, so it can be
+ * swapped for another (e.g. a licensed Futura) here alone, along with its
+ * one metric, --font-sans-bold-advance. Use only its standard weights
+ * (400, 500, 700).
+ */
+@font-face {
+    font-display: swap;
+    font-family: "Jost";
+    font-style: normal;
+    font-weight: 100 900;
+    src: url("./fonts/jost-latin-wght-normal.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+        U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+        U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-display: swap;
+    font-family: "Jost";
+    font-style: italic;
+    font-weight: 100 900;
+    src: url("./fonts/jost-latin-wght-italic.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+        U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+        U+FEFF, U+FFFD;
+}
+
+/* code: named only here and in --font-mono */
+@font-face {
+    font-display: swap;
+    font-family: "JetBrains Mono";
+    font-style: normal;
+    font-weight: 400;
+    src: url("./fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+        U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+        U+FEFF, U+FFFD;
+}
+
+:root {
+    /*
+     * colour: CMYK with black. White ground, black type and rules, and the
+     * three process colours as fills only: none is legible as text on white.
+     */
+    --ink: #141414;
+    --paper: #ffffff;
+    --magenta: #ec008c;
+    --yellow: #ffe600;
+    --cyan: #35c3ed;
+
+    /* type */
+    --font-sans: "Jost", system-ui, sans-serif;
+    /*
+     * the typeface’s average advance per character, in em, set bold with
+     * the package titles’ tracking: it sizes a name to fit its width, so it
+     * changes with the face
+     */
+    --font-sans-bold-advance: 0.47;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-bold: 700;
+    --step--1: 0.875rem;
+    --step-0: 1.125rem;
+    --step-1: 1.5rem;
+    --step-2: clamp(1.75rem, 3vw, 2.25rem);
+    --step-3: clamp(2.5rem, 6vw, 4rem);
+    --step-4: clamp(3.5rem, 10vw, 7.5rem);
+    --step-5: clamp(5.5rem, 22vw, 17rem);
+    --leading-display: 0.82;
+    --leading-heading: 1.05;
+    --leading-body: 1.45;
+    --tracking-display: -0.045em;
+    --tracking-caps: 0.12em;
+
+    /* grid and rules */
+    --columns: 12;
+    --gutter: clamp(1rem, 3vw, 2.5rem);
+    --rule-thin: 1px;
+    --rule: 2px;
+    --rule-heavy: 3px;
+    /* a heavy bar, used sparingly as an accent against the light rules */
+    --rule-accent: 2.75rem;
+    /* a group’s colour along the top of what belongs to it */
+    --group-edge: 10px;
+    --rail-width: 7rem;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--step-0);
+    font-weight: var(--weight-regular);
+    line-height: var(--leading-body);
+    font-kerning: normal;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+    margin: 0;
+}
+
+ul,
+ol {
+    padding: 0;
+    list-style: none;
+}
+
+a {
+    color: inherit;
+    text-decoration-thickness: var(--rule-thin);
+    text-underline-offset: 0.18em;
+}
+
+a:hover {
+    text-decoration-thickness: var(--rule);
+}
+
+:focus-visible {
+    outline: var(--rule) solid currentColor;
+    outline-offset: var(--rule);
+}
+
+code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+}
+
+svg {
+    display: block;
+}
+
+/* the outline of a shape, for a package in maintenance mode */
+.shape-outlined * {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 10px;
+    vector-effect: non-scaling-stroke;
+}
+
+/*
+ * a black keyline around a shape shown without its group’s name beside it:
+ * cyan and yellow alone are too faint on white to read as a shape
+ */
+.shape-keyline {
+    overflow: visible;
+}
+
+.shape-keyline * {
+    stroke: var(--ink);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/*
+ * Every pairing of text and ground the site uses: ink on paper, and paper
+ * on ink. The three colours are fills only, never text or a ground for it.
+ * contrast.test.ts checks each rule that sets a colour and a ground.
+ */
+.surface-paper {
+    background: var(--paper);
+    color: var(--ink);
+}
+
+.surface-ink {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+/* a group’s colour, for its shapes and edges */
+[data-colour="magenta"] {
+    --group: var(--magenta);
+}
+
+[data-colour="cyan"] {
+    --group: var(--cyan);
+}
+
+[data-colour="yellow"] {
+    --group: var(--yellow);
+}

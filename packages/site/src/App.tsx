@@ -1,0 +1,75 @@
+import { Style } from '@acusti/styling';
+import { preload, preloadModule } from 'react-dom';
+
+import fontURL from './fonts/jost-latin-wght-normal.woff2?url';
+import Home from './pages/Home.js';
+import NotFound from './pages/NotFound.js';
+import PackagePage from './pages/PackagePage.js';
+import Stage from './pages/Stage.js';
+import Rail from './Rail.js';
+import { MAIN_ID, matchRoute, type Route, useRoutedPathname } from './router.js';
+import shellSheet from './shell.css?sheet';
+import tokensSheet from './tokens.css?sheet';
+
+type Props = {
+    pathname: string;
+    /** module URLs to preload, from the server render */
+    preloads?: ReadonlyArray<string>;
+};
+
+const SITE_NAME = 'uikit';
+
+export default function App({ pathname: initialPathname, preloads = [] }: Props) {
+    const pathname = useRoutedPathname(initialPathname);
+    const route = matchRoute(pathname);
+
+    preload(fontURL, { as: 'font', crossOrigin: 'anonymous', type: 'font/woff2' });
+    for (const href of preloads) preloadModule(href);
+
+    return (
+        <html lang="en">
+            <head>
+                <meta charSet="utf-8" />
+                <meta content="width=device-width, initial-scale=1" name="viewport" />
+                <meta content="#141414" name="theme-color" />
+                <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
+                <title>{getTitle(route)}</title>
+                <meta content={getDescription(route)} name="description" />
+            </head>
+            <body>
+                <Style precedence="low" sheet={tokensSheet} />
+                <Style precedence="low" sheet={shellSheet} />
+                <a className="skip-link" href={`#${MAIN_ID}`}>
+                    Skip to content
+                </a>
+                <Rail route={route} />
+                <main className="main" id={MAIN_ID} tabIndex={-1}>
+                    {route.kind === 'home' ? <Home /> : null}
+                    {route.kind === 'package' ? (
+                        <PackagePage item={route.package} key={route.package.slug} />
+                    ) : null}
+                    {route.kind === 'stage' ? <Stage /> : null}
+                    {route.kind === 'not-found' ? <NotFound /> : null}
+                </main>
+            </body>
+        </html>
+    );
+}
+
+function getDescription(route: Route) {
+    if (route.kind === 'package') return route.package.pitch;
+    return 'Small, separately published packages for building React apps: components, hooks, data utilities and Vite plugins.';
+}
+
+function getTitle(route: Route) {
+    switch (route.kind) {
+        case 'home':
+            return `${SITE_NAME}: React components, hooks and build tools`;
+        case 'not-found':
+            return `Not found · ${SITE_NAME}`;
+        case 'package':
+            return `${route.package.name} · ${SITE_NAME}`;
+        case 'stage':
+            return `Stage · ${SITE_NAME}`;
+    }
+}

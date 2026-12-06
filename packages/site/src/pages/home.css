@@ -1,0 +1,262 @@
+/* hero: the wordmark on an asymmetric grid, beside a composition of the three shapes */
+.hero {
+    display: grid;
+    min-height: min(92vh, 60rem);
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-template-rows: 1fr auto;
+}
+
+.hero-title {
+    padding: var(--gutter) var(--gutter) 0;
+    align-self: end;
+    color: var(--ink);
+    grid-column: 1 / 9;
+    grid-row: 1;
+}
+
+/* the wordmark: “ui” in the text colour, “kit” in cyan */
+.hero-title .wordmark {
+    /* never wider than the title’s columns, so it can’t reach the shapes */
+    width: min(34rem, 70vw, 100%);
+    height: auto;
+}
+
+.hero-lede {
+    max-width: 34ch;
+    padding: 1.5rem var(--gutter) var(--gutter);
+    font-size: var(--step-1);
+    font-weight: var(--weight-medium);
+    grid-column: 1 / 9;
+    grid-row: 2;
+    line-height: 1.3;
+}
+
+/* the shapes, and beside them a ruled column for the rotated label */
+.hero-composition {
+    display: grid;
+    min-height: 24rem;
+    border-left: var(--rule-heavy) solid var(--ink);
+    grid-column: 9 / -1;
+    grid-row: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.hero-shapes {
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-shapes .shape {
+    position: absolute;
+}
+
+.hero-square {
+    top: 7%;
+    right: 14%;
+    width: 56%;
+    height: auto;
+    color: var(--magenta);
+}
+
+.hero-circle {
+    top: 44%;
+    left: -22%;
+    width: 74%;
+    height: auto;
+    color: var(--cyan);
+}
+
+.hero-triangle {
+    right: 4%;
+    bottom: 0;
+    width: 50%;
+    height: auto;
+    color: var(--yellow);
+}
+
+/* the accent rule: a heavy black bar across the composition */
+.hero-rule {
+    position: absolute;
+    background: var(--ink);
+    top: 37%;
+    left: 0;
+    width: 100%;
+    height: var(--rule-accent);
+}
+
+.hero-rotated {
+    padding: var(--gutter) 0.625rem;
+    border-left: var(--rule-heavy) solid var(--ink);
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    line-height: 1;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+}
+
+/* the three groups on paper, divided by heavy rules, each with an edge in its colour */
+.groups {
+    display: grid;
+    border-bottom: var(--rule-heavy) solid var(--ink);
+    background: var(--ink);
+    gap: var(--rule-heavy);
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+
+.group {
+    display: grid;
+    min-height: 26rem;
+    border-top: var(--group-edge) solid var(--group);
+    background: var(--paper);
+    color: var(--ink);
+    align-content: start;
+    padding: var(--gutter);
+    container-type: inline-size;
+    gap: 3rem;
+    grid-column: span 7;
+    scroll-margin-top: 5rem;
+}
+
+.group:nth-child(2) {
+    grid-column: span 5;
+}
+
+/* the last group spans the width, its header beside its packages */
+.group:nth-child(3) {
+    min-height: auto;
+    align-items: start;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.group-header {
+    display: grid;
+    align-items: end;
+    gap: 0.75rem 1.25rem;
+    grid-template-columns: auto 1fr;
+}
+
+.group-shape {
+    width: clamp(3.5rem, 7vw, 6rem);
+    height: auto;
+    color: var(--group);
+    grid-row: 1 / 3;
+}
+
+.group-name {
+    font-size: var(--step-3);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-display);
+    text-transform: lowercase;
+}
+
+.group-role {
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.group-package {
+    display: grid;
+    padding-block: 0.875rem;
+    border-top: var(--rule-thin) solid var(--ink);
+    gap: 0.25rem 1.5rem;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.group-package-link {
+    font-size: var(--step-1);
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+.group-package-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule-thin);
+}
+
+.group-package-pitch {
+    font-size: var(--step-0);
+    line-height: 1.4;
+}
+
+@container (max-width: 34rem) {
+    .group-package {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.home-footer {
+    max-width: 60ch;
+    padding: var(--gutter);
+}
+
+@media (max-width: 63.999rem) {
+    .group,
+    .group:nth-child(2),
+    .group:nth-child(3) {
+        grid-column: 1 / -1;
+    }
+
+    .group:nth-child(3) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 47.999rem) {
+    .hero {
+        min-height: auto;
+        grid-template-rows: auto auto auto;
+    }
+
+    .hero-title,
+    .hero-lede {
+        grid-column: 1 / -1;
+    }
+
+    .hero-composition {
+        min-height: auto;
+        border-top: var(--rule-heavy) solid var(--ink);
+        border-left: none;
+        grid-column: 1 / -1;
+        grid-row: 3;
+    }
+
+    /* on a phone, the shapes stand in a row of ruled cells, one each */
+    .hero-shapes {
+        display: grid;
+        overflow: visible;
+        background: var(--ink);
+        gap: var(--rule-heavy);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .hero-shapes .shape {
+        position: static;
+        width: 100%;
+        height: auto;
+        padding: 18%;
+        aspect-ratio: 1;
+        background: var(--paper);
+    }
+
+    .hero-shapes .hero-rule {
+        display: none;
+    }
+
+    .hero-rotated {
+        display: none;
+    }
+
+    .group {
+        min-height: auto;
+    }
+}
