@@ -1,5 +1,6 @@
 // A CodeMirror 6 editor for TSX. It’s styled entirely by the site’s CSS:
-// the highlighter only adds tok-* classes, styled in code.css.
+// the highlighter only adds tok-* classes (code.css), the same ones
+// highlight.ts gives code shown without an editor.
 import {
     defaultKeymap,
     history,

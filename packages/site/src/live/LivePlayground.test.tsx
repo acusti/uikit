@@ -5,7 +5,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { registry } from '../playground/entries.js';
 import { DEBOUNCE_MS } from './LiveEditor.js';
+import type { CompileResult } from './compiler.js';
 import LivePlayground from './LivePlayground.js';
+
+// the WASM compiler has its own test (compiler.test.ts); this one echoes the
+// source it was asked to compile
+const compile = vi.hoisted(() =>
+    vi.fn<(source: string) => Promise<CompileResult>>((source: string) =>
+        Promise.resolve({ code: `// compiled\n${source}`, errors: [], fatal: false }),
+    ),
+);
+vi.mock(import('./compiler.js'), () => ({
+    compile,
+    prefetchCompiler: () => undefined,
+}));
 
 afterEach(() => {
     cleanup();
@@ -72,6 +85,38 @@ describe('LivePlayground', () => {
             'disabled',
             false,
         );
+    });
+
+    it('marks the Code tab selected and switches to Compiled', async () => {
+        await fork();
+        const code = screen.getByRole('tab', { name: 'Code' });
+        const compiled = screen.getByRole('tab', { name: 'Compiled' });
+        expect(code.getAttribute('aria-selected')).toBe('true');
+        fireEvent.keyDown(code, { key: 'ArrowRight' });
+        expect(compiled.getAttribute('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(compiled);
+        const panel = screen.getByRole('tabpanel', { name: 'Compiled' });
+        expect(
+            await within(panel).findByText('React Compiler left this code as it was.'),
+        ).toBeDefined();
+        // the editor stays mounted, hidden, so it keeps its text and history
+        expect(
+            document.querySelector('[role="tabpanel"][hidden] .cm-editor'),
+        ).not.toBeNull();
+    });
+
+    it('compiles the code being edited in the Compiled tab', async () => {
+        await fork();
+        vi.useFakeTimers();
+        const source = 'export default function Example() {\n    return <p>Hi</p>;\n}\n';
+        await setCode(source);
+        await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+        vi.useRealTimers();
+        fireEvent.click(screen.getByRole('tab', { name: 'Compiled' }));
+        const panel = screen.getByRole('tabpanel', { name: 'Compiled' });
+        expect(await within(panel).findByText(/compiled/)).toBeDefined();
+        expect(compile).toHaveBeenLastCalledWith(source);
+        expect(panel.textContent).toContain('return <p>Hi</p>;');
     });
 
     it('runs the code once typing has paused for the whole delay', async () => {

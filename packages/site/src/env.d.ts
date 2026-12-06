@@ -21,3 +21,24 @@ declare module 'virtual:workspace-dependencies' {
     >;
     export default manifestsByName;
 }
+
+declare module 'virtual:compiled-sources' {
+    import type { OxcError } from '@oxc-transform-react/binding-wasm32-wasip1';
+
+    /**
+     * what the plugin emits for each source the site ships, keyed by source
+     * text: its code, diagnostics and the code as highlighted segments
+     */
+    const compiledSources: Readonly<
+        Record<
+            string,
+            {
+                readonly code: string;
+                readonly errors: Array<OxcError>;
+                readonly fatal: boolean;
+                readonly highlighted: ReadonlyArray<readonly [string, string]>;
+            }
+        >
+    >;
+    export default compiledSources;
+}
