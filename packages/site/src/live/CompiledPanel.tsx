@@ -7,13 +7,11 @@ import { useEffect, useState } from 'react';
 import { compile, type CompileResult } from './compiler.js';
 import { highlight } from './highlight.js';
 import Highlighted from './Highlighted.js';
+import { getPosition } from './position.js';
 
 type Props = { source: string; title: string };
 
 type State = { result: CompileResult; source: string } | null;
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 export default function CompiledPanel({ source, title }: Props) {
     const [state, setState] = useState<State>(null);
@@ -94,13 +92,6 @@ export default function CompiledPanel({ source, title }: Props) {
             )}
         </div>
     );
-}
-
-/** a UTF-8 byte offset in source, as the line and column an editor shows */
-export function getPosition(source: string, offset: number) {
-    const before = decoder.decode(encoder.encode(source).slice(0, offset));
-    const lines = before.split('\n');
-    return { column: lines.at(-1)!.length + 1, line: lines.length };
 }
 
 function Diagnostic({ error, source }: { error: OxcError; source: string }) {

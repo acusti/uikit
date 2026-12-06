@@ -65,6 +65,18 @@
     overflow-wrap: anywhere;
 }
 
+/* code a build emitted: paper on ink */
+.demo-code-ink {
+    background: var(--ink);
+    color: var(--paper);
+    white-space: pre;
+    overflow-wrap: normal;
+}
+
+.demo-code-ink:focus-visible {
+    outline-color: var(--paper);
+}
+
 /* scrollable, so focusable */
 .demo-code:focus-visible {
     outline-offset: calc(-2 * var(--rule));

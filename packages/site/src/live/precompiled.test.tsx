@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { registry } from '../playground/entries.js';
 import Playground from '../playground/Playground.js';
-import { getPosition } from './CompiledPanel.js';
+import { getPosition } from './position.js';
 import { getPrecompiled } from './precompiled.js';
 
 afterEach(cleanup);
