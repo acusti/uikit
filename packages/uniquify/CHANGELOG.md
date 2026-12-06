@@ -1,5 +1,29 @@
 # @acusti/uniquify
 
+## 0.9.0
+
+### Minor Changes
+
+- e475244: **Breaking:** `isSuffixOptional` is replaced by `forceSuffix`,
+  and by default the `suffix` is only added to a value that’s taken. With
+  `suffix: 'copy'`, a free “Chipmunk” gives “Chipmunk”; a taken one gives
+  “Chipmunk copy”, then “Chipmunk copy 2”. Pass `forceSuffix: true` to add
+  the suffix to a free value too. Where you pass `isSuffixOptional: true`,
+  remove it: that is now the default.
+
+    A value that ends in a number keeps it as part of the name, with the
+    suffix after it: with “Ticket Receipt 2” taken, it gives “Ticket
+    Receipt 2 copy”, whether or not “Ticket Receipt” is taken too, and with
+    `identify1AsCounter` as well.
+
+### Patch Changes
+
+- d727582: Fix copies numbered past 99 getting the suffix a second time.
+  With `suffix: 'copy'` and “Item copy 100” taken, “Item copy 100” now
+  gives “Item copy 101” rather than “Item copy 100 copy”. A number of up to
+  15 digits right after the suffix is always a counter, the one exception
+  to a trailing number of three or more digits being part of the name.
+
 ## 0.8.2
 
 ### Patch Changes
