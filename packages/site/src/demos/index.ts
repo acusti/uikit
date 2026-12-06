@@ -4,6 +4,8 @@
 // names one for a group.
 import type { ComponentType } from 'react';
 
+import ParsingStream from './parsing/ParsingStream.js';
+
 export type Demo = {
     Component: ComponentType;
     /** what catalog.ts names to feature it */
@@ -12,7 +14,9 @@ export type Demo = {
     packageName: string;
 };
 
-export const demos: ReadonlyArray<Demo> = [];
+export const demos: ReadonlyArray<Demo> = [
+    { Component: ParsingStream, id: 'parsing-stream', packageName: '@acusti/parsing' },
+];
 
 export function getDemo(id: string): Demo | undefined {
     return demos.find((demo) => demo.id === id);
