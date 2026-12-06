@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment happy-dom
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import DatePickerScenario from './DatePickerScenario.js';
 import { describePlacement } from './DropdownScenario.js';
 
 describe('describePlacement', () => {
@@ -32,5 +36,27 @@ describe('describePlacement', () => {
         expect(
             describePlacement({ bottom: 700, left: 20, right: 220, top: 10 }, trigger),
         ).toBe('Over the trigger, shifted to fit the window');
+    });
+});
+
+describe('DatePickerScenario', () => {
+    afterEach(cleanup);
+
+    it('clears a stay that the new season leaves out', async () => {
+        const user = userEvent.setup();
+        render(<DatePickerScenario />);
+        const year = __BUILD_YEAR__ + 1;
+        expect(screen.getByText(/: 7 nights\./)).toBeDefined();
+        // the stay is in June: a season that closes in May leaves it out
+        const trigger = screen.getByRole('button', { name: /Season closes/ });
+        await user.click(trigger);
+        const dropdown = trigger.closest<HTMLElement>('.uktdropdown')!;
+        await user.click(within(dropdown).getByText(`May ${year}`));
+        expect(
+            await screen.findByText(
+                /The stay was outside the new season, so it was cleared\./,
+            ),
+        ).toBeDefined();
+        expect(screen.getByText(/Pick a check-in day\./)).toBeDefined();
     });
 });
