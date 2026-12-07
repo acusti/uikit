@@ -26,8 +26,12 @@ bun run format:check
   lockfile. Bun 1.4.0–1.4.3 reads it, but drops the `libc` and
   `hasInstallScript` fields whenever it writes it, without a warning
 - `bun run build` builds workspaces in dependency order and excludes
-  `@acusti/uikit-docs`
-- `bun run buildall` includes the docs package
+  `@acusti/uikit-docs` and `@acusti/uikit-site`
+- `bun run buildall` includes both
+- CI doesn’t build the site; Netlify does, for deploy previews and
+  production. After changing `packages/site`, build it with
+  `bun run --filter '@acusti/uikit-site' build`, which needs the other
+  packages built first
 - `bun run dev` starts Storybook for `@acusti/uikit-docs`
 - For a single workspace, use `bun run --filter '@acusti/<pkg>' <script>`
 - `gh pr create`, `gh pr edit` and `gh pr comment` take `--attach` (gh

@@ -7,8 +7,12 @@ Keep repository context minimal.
 - Use Bun from the repository root
 - Use the Bun version `packageManager` pins
 - `bun run build` builds workspaces in dependency order and excludes
-  `@acusti/uikit-docs`
-- `bun run buildall` includes the docs package
+  `@acusti/uikit-docs` and `@acusti/uikit-site`
+- `bun run buildall` includes both
+- CI doesn’t build the site; Netlify does, for deploy previews and
+  production. After changing `packages/site`, build it with
+  `bun run --filter '@acusti/uikit-site' build`, which needs the other
+  packages built first
 - `bun run dev` starts Storybook for `@acusti/uikit-docs`
 - For one workspace, use `bun run --filter '@acusti/<pkg>' <script>`
 
