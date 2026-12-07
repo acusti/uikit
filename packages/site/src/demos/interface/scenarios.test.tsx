@@ -191,6 +191,17 @@ describe('InputTextScenario', () => {
         expect(document.activeElement).not.toBe(notes);
         expect((notes as HTMLTextAreaElement).value).toBe(text);
     });
+
+    it('keeps a heading’s change on Enter, with Double-click to edit off', async () => {
+        const user = userEvent.setup();
+        render(<InputTextScenario />);
+        await user.click(screen.getByRole('checkbox', { name: /Double-click to edit/ }));
+        const title = screen.getByRole('textbox', { name: 'Title' });
+        await user.click(title);
+        await user.keyboard('{Control>}a{/Control}Five inks{Enter}');
+        expect(document.activeElement).not.toBe(title);
+        expect(screen.getByText('Title: “Four inks” is now “Five inks”')).toBeDefined();
+    });
 });
 
 describe('KeyboardEventsScenario', () => {

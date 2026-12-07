@@ -105,6 +105,9 @@ export default function InputTextScenario() {
             }
         },
         selectTextOnFocus,
+        // Enter keeps the change with doubleClickToEdit off too: with no form
+        // to submit, it only blurs the heading, and its blur keeps the change
+        submitOnEnter: true,
     });
 
     const measureNotes = () =>
