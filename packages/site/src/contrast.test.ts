@@ -146,7 +146,13 @@ describe('colour contrast', () => {
         expect(pairs.length).toBeGreaterThanOrEqual(2);
     });
 
-    it.each(pairs)(
+    // contrast-color() is black or white, whichever contrasts more, and one
+    // of them always clears 4.5:1 (the larger of a colour’s contrasts with
+    // black and with white is at least √21), so it passes on its own ground
+    const isContrasted = ({ foreground }: { foreground: string }) =>
+        foreground.startsWith('contrast-color(');
+
+    it.each(pairs.filter((pair) => !isContrasted(pair)))(
         '$selector: $foreground on $background meets WCAG AA',
         ({ background, foreground }) => {
             const foregroundHex = resolve(foreground);
@@ -156,6 +162,13 @@ describe('colour contrast', () => {
             expect(getContrast(foregroundHex!, backgroundHex!)).toBeGreaterThanOrEqual(
                 4.5,
             );
+        },
+    );
+
+    it.each(pairs.filter(isContrasted))(
+        '$selector: $foreground is the contrast colour of its own ground',
+        ({ background, foreground }) => {
+            expect(foreground).toBe(`contrast-color(${background})`);
         },
     );
 
