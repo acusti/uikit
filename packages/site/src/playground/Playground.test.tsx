@@ -30,7 +30,7 @@ describe('Playground', () => {
 
     it('updates the code as the props panel changes', () => {
         render(<Playground entry={dropdown} />);
-        expect(getCode()).toContain('<Dropdown isSearchable label="Ink"');
+        expect(getCode()).toMatch(/<Dropdown\s+isSearchable\s+label="Ink"/);
         expect(getCode()).not.toContain('openOnHover');
         fireEvent.click(screen.getByRole('checkbox', { name: 'Open on hover' }));
         expect(getCode()).toContain('openOnHover');
@@ -132,7 +132,7 @@ describe('Playground', () => {
         expect(container.querySelector('#injected')).toBeNull();
         expect(container.querySelector('.injected')).toBeNull();
         expect(container.querySelector('.uktdropdown')!.getAttribute('style')).toBeNull();
-        expect(getCode()).not.toMatch(/dangerouslySetInnerHTML|className|style|onClick/);
+        expect(getCode()).not.toMatch(/dangerouslySetInnerHTML|className|beacon|onClick/);
         expect(getCode()).toContain('label="Ink"');
     });
 

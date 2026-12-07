@@ -23,7 +23,7 @@ import {
 } from './controls.js';
 import {
     type JSXElement,
-    type JSXPropValue,
+    type JSXModule,
     type ModuleImport,
     printModule,
 } from './jsx.js';
@@ -89,7 +89,9 @@ export type RegistryEntry = {
      * The JSX the code view prints, when it differs from the component with
      * its non-default props (e.g. items printed as children)
      */
-    toJSX?: (props: ReadonlyArray<readonly [string, JSXPropValue]>) => JSXElement;
+    toJSX?: (
+        props: ReadonlyArray<readonly [string, JsonValue]>,
+    ) => JSXElement | JSXModule;
     /** the key a NodeSpec’s `type` names */
     type: string;
 };
@@ -256,8 +258,8 @@ export function validateNode(registry: Registry, node: NodeSpec): Array<PropErro
 export function getCodeProps(
     entry: RegistryEntry,
     { actions, values }: SanitizedProps,
-): Array<readonly [string, JSXPropValue]> {
-    const props: Array<readonly [string, JSXPropValue]> = [];
+): Array<readonly [string, JsonValue]> {
+    const props: Array<readonly [string, JsonValue]> = [];
     for (const [name, value] of Object.entries(values)) {
         if (value === undefined || isDefaultValue(entry.controls[name], value)) continue;
         props.push([name, value]);
@@ -270,13 +272,19 @@ export function getCodeProps(
 
 /** the module the code view shows for a spec’s props, and “Edit code” forks */
 export function getCode(entry: RegistryEntry, sanitized: SanitizedProps) {
-    return printModule(getJSX(entry, sanitized), [entry.import]);
+    const { element, imports = [], statements } = getModule(entry, sanitized);
+    return printModule(element, [entry.import, ...imports], statements);
 }
 
 /** the JSX the code view prints for a spec’s props */
 export function getJSX(entry: RegistryEntry, sanitized: SanitizedProps): JSXElement {
+    return getModule(entry, sanitized).element;
+}
+
+function getModule(entry: RegistryEntry, sanitized: SanitizedProps): JSXModule {
     const props = getCodeProps(entry, sanitized);
-    return entry.toJSX?.(props) ?? { name: entry.import.localName, props };
+    const printed = entry.toJSX?.(props) ?? { name: entry.import.localName, props };
+    return 'element' in printed ? printed : { element: printed };
 }
 
 /** binds each declared callback to report its payload, by prop name */

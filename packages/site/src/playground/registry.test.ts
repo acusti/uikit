@@ -3,14 +3,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { format, type FormatConfig } from 'oxfmt';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getEntriesForPackage, getFillStyle, registry } from './entries.js';
-import { printModule } from './jsx.js';
 import {
     bindCallbacks,
     createRegistry,
+    getCode,
     getCodeProps,
     getJSX,
     type RegistryEntry,
@@ -207,7 +206,7 @@ describe('code', () => {
         ]);
     });
 
-    it('prints a dropdown’s items and trigger as its children', () => {
+    it('prints the Dropdown example as a working demo, its pick in state', () => {
         const sanitized = sanitizeProps(dropdown, {
             items: [
                 { label: 'Cyan', value: 'cyan' },
@@ -215,14 +214,20 @@ describe('code', () => {
             ],
             trigger: 'Pick an ink',
         });
-        expect(printModule(getJSX(dropdown, sanitized), [dropdown.import])).toBe(
+        expect(getCode(dropdown, sanitized)).toBe(
             [
                 `import Dropdown from '@acusti/dropdown';`,
+                `import { useState } from 'react';`,
                 '',
                 'export default function Example() {',
+                '    const [ink, setInk] = useState<{ label: string; value: string }>();',
                 '    return (',
-                '        <Dropdown>',
-                '            <button type="button">Pick an ink</button>',
+                '        <Dropdown',
+                '            onSubmitItem={({ label, value }) => setInk({ label, value })}',
+                "            style={{ '--uktdd-trigger-bg-color': ink?.value }}",
+                '            value={ink?.value}',
+                '        >',
+                "            {ink?.label ?? 'Pick an ink'}",
                 '            <ul>',
                 '                <li data-ukt-value="cyan">Cyan</li>',
                 '                <li data-ukt-value="Same">Same</li>',
@@ -245,13 +250,12 @@ describe('code', () => {
 
     it('prints a placeholder only for a searchable dropdown, which shows one', () => {
         const props = { label: 'Ink', placeholder: 'Search…' };
-        expect(getJSX(dropdown, sanitizeProps(dropdown, props)).props).toEqual([
-            ['label', 'Ink'],
-        ]);
-        expect(
-            getJSX(dropdown, sanitizeProps(dropdown, { ...props, isSearchable: true }))
-                .props,
-        ).toContainEqual(['placeholder', 'Search…']);
+        const names = (values: Record<string, unknown>) =>
+            getJSX(dropdown, sanitizeProps(dropdown, values as never)).props?.map(
+                ([name]) => name,
+            );
+        expect(names(props)).toEqual(['label', 'onSubmitItem', 'style', 'value']);
+        expect(names({ ...props, isSearchable: true })).toContain('placeholder');
     });
 
     it('sorts props by code unit, whatever the locale', () => {
@@ -262,6 +266,22 @@ describe('code', () => {
             'isRange',
             'isTwoUp',
         ]);
+    });
+
+    it('starts the demo’s state at the picked value, which fills the trigger', () => {
+        const code = getCode(
+            dropdown,
+            sanitizeProps(dropdown, {
+                ...dropdown.example,
+                isSearchable: false,
+                value: '#ff0090',
+            }),
+        );
+        expect(code).toContain(
+            "const [ink, setInk] = useState({ label: 'Magenta', value: '#ff0090' });",
+        );
+        expect(code).toContain("style={{ '--uktdd-trigger-bg-color': ink.value }}");
+        expect(code).toContain('            {ink.label}\n            <ul>');
     });
 
     it('leaves out data-ukt-value when every item’s value is its text', () => {
@@ -283,61 +303,50 @@ describe('code', () => {
     });
 
     it('fills the Dropdown example’s trigger with the picked or typed value', () => {
-        // an ink item’s value fills with its token, so P3 screens get the P3 ink
+        // as itself, so the printed code fills the same way anywhere: CSS
+        // decides whether it’s a colour
         expect(getFillStyle('#ffe600')).toEqual({
-            '--playground-trigger-fill': 'var(--yellow)',
+            '--uktdd-trigger-bg-color': '#ffe600',
         });
-        expect(getFillStyle('#FF0090')).toEqual({
-            '--playground-trigger-fill': 'var(--magenta)',
-        });
-        // any other value fills as itself: CSS decides whether it’s a colour
-        expect(getFillStyle('#2a6')).toEqual({ '--playground-trigger-fill': '#2a6' });
-        expect(getFillStyle(' red ')).toEqual({ '--playground-trigger-fill': 'red' });
+        expect(getFillStyle(' red ')).toEqual({ '--uktdd-trigger-bg-color': 'red' });
         expect(getFillStyle('oklch(70% 0.1 200)')).toEqual({
-            '--playground-trigger-fill': 'oklch(70% 0.1 200)',
+            '--uktdd-trigger-bg-color': 'oklch(70% 0.1 200)',
         });
         expect(getFillStyle(undefined)).toBeUndefined();
         expect(getFillStyle('  ')).toBeUndefined();
     });
 
-    it('shows the picked item on the trigger once there is one', () => {
-        const props = {
-            items: [{ label: 'Magenta', value: 'magenta' }],
-            trigger: 'Choose an ink',
-        };
-        const button = (values: Record<string, unknown>) =>
-            getJSX(dropdown, sanitizeProps(dropdown, values as never)).children?.[0];
-        expect(button(props)).toEqual({
-            children: ['Choose an ink'],
-            name: 'button',
-            props: [['type', 'button']],
-        });
-        expect(button({ ...props, value: 'magenta' })).toEqual({
-            children: ['Magenta'],
-            name: 'button',
-            props: [['type', 'button']],
-        });
-        // a value no item has leaves the trigger’s own text
-        expect(button({ ...props, value: 'other' })).toMatchObject({
-            children: ['Choose an ink'],
-        });
-        // and the live instance’s button says the same
-        const rendered = (values: Record<string, unknown>) =>
-            renderToStaticMarkup(
-                dropdown.render(sanitizeProps(dropdown, values as never).values, {}),
-            );
-        expect(rendered(props)).toContain('>Choose an ink</button>');
-        expect(rendered({ ...props, value: 'magenta' })).toContain('>Magenta</button>');
+    it('prints a spec whose submit runs an action with its values, not state', () => {
+        const code = getCode(
+            dropdown,
+            sanitizeProps(dropdown, {
+                items: [{ label: 'Magenta', value: '#ff0090' }],
+                onSubmitItem: ACTION,
+                trigger: 'Choose an ink',
+                value: '#ff0090',
+            } as never),
+        );
+        expect(code).not.toContain('useState');
+        expect(code).toContain('            Magenta\n            <ul>');
+        expect(code).toContain("style={{ '--uktdd-trigger-bg-color': '#ff0090' }}");
     });
 
-    it('leaves out the trigger of a searchable dropdown, which has an input instead', () => {
+    it('keeps only the value in state for a searchable dropdown, which has no button', () => {
         const sanitized = sanitizeProps(dropdown, {
             isSearchable: true,
             trigger: 'Open',
         });
         const element = getJSX(dropdown, sanitized);
-        expect(element.props).toEqual([['isSearchable', true]]);
+        expect(element.props?.map(([name]) => name)).toEqual([
+            'isSearchable',
+            'onSubmitItem',
+            'style',
+            'value',
+        ]);
         expect(element.children).toEqual([{ children: [], name: 'ul' }]);
+        expect(getCode(dropdown, sanitized)).toContain(
+            'const [ink, setInk] = useState<string>();',
+        );
     });
 
     it('prints an action as the object it is', () => {
@@ -372,13 +381,25 @@ describe('code and oxfmt', () => {
         [inputText, { initialValue: "R&D, “quoted” and 'single'" }],
         [dropdown, { items: [{ label: 'A & B', value: 'a&b' }], trigger: 'Pick {one}' }],
         [dropdown, { label: 'Ink', onSubmitItem: ACTION, openOnHover: true }],
+        // the demo with a pick, as a button trigger and as a search field
+        [dropdown, { ...dropdown.example, isSearchable: false, value: '#ff0090' }],
+        [dropdown, { ...dropdown.example, value: '#ffe600' }],
+        [
+            dropdown,
+            {
+                ...dropdown.example,
+                isSearchable: false,
+                items: [
+                    { label: 'A rather long ink name, to wrap the state', value: 'x' },
+                ],
+                value: 'x',
+            },
+        ],
         [datePicker, { isRange: false, isTwoUp: true }],
     ];
 
     it.each(variants)('prints %s the way oxfmt formats it', async (entry, props) => {
-        const code = printModule(getJSX(entry, sanitizeProps(entry, props as never)), [
-            entry.import,
-        ]);
+        const code = getCode(entry, sanitizeProps(entry, props as never));
         const result = await format('Example.tsx', code, options);
         expect(result.errors).toEqual([]);
         expect(code).toBe(result.code);
