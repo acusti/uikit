@@ -692,6 +692,15 @@ once.
 - Screenshots of visual work in PR descriptions (`gh pr create --attach`).
 - Read this brief first; propose changes to it in the PR rather than
   diverging silently.
+- Security has one boundary: opening someone else’s share link (see
+  “Sharing” under Live code editing). Anything the visitor types, pastes or
+  picks runs in their own page, and if they wreck it, that’s their call. So
+  controls and editors take what the visitor enters as is: no injection
+  guards, allowlists or sanitizing, and no tests for them. Checks on that
+  input are for UX, and good UX includes a page that doesn’t crash: a
+  half-typed or malformed value should leave the demo working, within
+  reason. The checks that run when a share link loads are the exception,
+  and keep their tests.
 
 ---
 
