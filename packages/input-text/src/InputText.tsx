@@ -217,9 +217,20 @@ export default function InputText({
         elementStyle.height = '';
 
         // The inline min-height and max-height (see inputStyle) clamp this
-        // height, in any unit, as they do the height that field-sizing computes
-        const height = inputRef.current.scrollHeight;
-        if (height) {
+        // height, in any unit, as they do the height that field-sizing
+        // computes. scrollHeight spans the padding box, so convert it to the
+        // box that height sets, according to box-sizing
+        const computedStyle = getComputedStyle(inputRef.current);
+        const scrollHeight = inputRef.current.scrollHeight;
+        const height =
+            computedStyle.boxSizing === 'border-box'
+                ? scrollHeight +
+                  (parseFloat(computedStyle.borderTopWidth) || 0) +
+                  (parseFloat(computedStyle.borderBottomWidth) || 0)
+                : scrollHeight -
+                  (parseFloat(computedStyle.paddingTop) || 0) -
+                  (parseFloat(computedStyle.paddingBottom) || 0);
+        if (scrollHeight && height > 0) {
             inputRef.current.style.height = `${height}px`;
         }
         fittedValueRef.current = inputRef.current.value;

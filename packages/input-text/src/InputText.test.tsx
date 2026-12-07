@@ -936,6 +936,20 @@ describe('InputText.tsx', () => {
         },
     );
 
+    it.each([
+        ['content-box', { boxSizing: 'content-box', padding: 10 }, 1000 - 20],
+        ['border-box', { border: '1px solid', boxSizing: 'border-box' }, 1000 + 2],
+        ['content-box with no padding', { boxSizing: 'content-box' }, 1000],
+    ] as const)(
+        'converts a multiLine input’s scrollHeight to its %s height',
+        (_name, style, expected) => {
+            stubTextareaScrollHeight().mockReturnValue(1000);
+            render(<InputText multiLine style={{ ...style }} />);
+            const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+            expect(textarea.style.height).toBe(`${expected}px`);
+        },
+    );
+
     it('fits a multiLine input to its scrollHeight and leaves the clamping to its inline min-height and max-height', () => {
         stubTextareaScrollHeight().mockReturnValue(1000);
         render(<InputText maxHeight="8rem" minHeight="2rem" multiLine />);
