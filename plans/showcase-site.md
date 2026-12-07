@@ -379,11 +379,12 @@ Featured demos on the home page are marked ★.
 
 **Interface**
 
-- ★ **dropdown**: a trigger you can drag anywhere, including into viewport
-  corners and inside a scrolling container. The panel reflows through
-  anchor positioning. Toggles for `isSearchable`, `allowCreate`,
-  `keepOpenOnSubmit`, `openOnHover`. Also the
-  dropdown-that-spawns-dropdowns Stage starter.
+- ★ **dropdown**: a trigger you can drag anywhere in the window, including
+  into its corners. The panel reflows through anchor positioning. Toggles
+  for `isSearchable`, `allowCreate`, `keepOpenOnSubmit`, `openOnHover`.
+  Also the dropdown-that-spawns-dropdowns Stage starter. (No scrolling
+  container: the panel is a top-layer popover placed against the window, so
+  a container’s bounds never shape it.)
 - **date-picker**: a booking range picker (`isRange`, `isTwoUp`, month
   limits), with the selected range shown as a geometric bar.
 - **css-value-input**: a property panel driving the hero composition. Show
