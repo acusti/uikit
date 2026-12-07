@@ -14,6 +14,11 @@ import siteBuild from './scripts/site-build.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
+// the modules only the code editors load: none may be one the entry imports,
+// or every page would load the editor’s chunk
+const CODE_EDITOR_MODULES =
+    /(?:^|[\\/:])(?:node_modules[\\/](?:@codemirror|@lezer|@marijn|@oxc-transform-react|crelt|style-mod|w3c-keyname)[\\/]|src[\\/]live[\\/](?:CodeEditor\.tsx|compiler\.ts|highlight\.ts|live\.css|useCompiled\.ts))/;
+
 // as vite.config.base.js does for every other package: a test run against an
 // install that lags bun.lock stops here
 if (process.env.VITEST) {
@@ -190,7 +195,20 @@ export default defineConfig({
             build: {
                 manifest: true,
                 outDir: 'dist/client',
-                rolldownOptions: { input: CLIENT_ENTRY },
+                rolldownOptions: {
+                    input: CLIENT_ENTRY,
+                    output: {
+                        // what the live Playground and the compiler demo’s
+                        // editor share (CodeMirror, Lezer and the code
+                        // editor, and the compiler’s client), in a chunk named for what it holds
+                        codeSplitting: {
+                            groups: [{ name: 'code-editor', test: CODE_EDITOR_MODULES }],
+                            // only those modules: React and the rest the
+                            // entry loads stay where they were
+                            includeDependenciesRecursively: false,
+                        },
+                    },
+                },
             },
         },
         ssr: {

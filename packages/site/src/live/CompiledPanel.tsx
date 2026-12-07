@@ -2,36 +2,16 @@
 // code being edited, and the compiler’s reasons for anything it skipped. It
 // follows the code (already debounced by the editor) while it’s open.
 import type { OxcError } from '@oxc-transform-react/binding-wasm32-wasip1';
-import { useEffect, useState } from 'react';
 
 import Highlighted from '../Highlighted.js';
-import { compile, type CompileResult } from './compiler.js';
 import { highlight } from './highlight.js';
 import { getPosition } from './position.js';
+import { useCompiled } from './useCompiled.js';
 
 type Props = { source: string; title: string };
 
-type State = { result: CompileResult; source: string } | null;
-
 export default function CompiledPanel({ source, title }: Props) {
-    const [state, setState] = useState<State>(null);
-
-    useEffect(() => {
-        let isCurrent = true;
-        compile(source).then(
-            (result) => {
-                if (isCurrent) setState({ result, source });
-            },
-            (error: unknown) => {
-                if (isCurrent) {
-                    setState({ result: { failedToStart: String(error) }, source });
-                }
-            },
-        );
-        return () => {
-            isCurrent = false;
-        };
-    }, [source]);
+    const { latest: state } = useCompiled(source);
 
     if (state == null) {
         return (

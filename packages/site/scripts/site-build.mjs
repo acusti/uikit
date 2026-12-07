@@ -164,6 +164,18 @@ export default function siteBuild({ root, svgReactOptions }) {
                 const chunks = Object.values(bundle).filter(
                     (file) => file.type === 'chunk',
                 );
+                // entryBytes counts the entry chunk as what every page loads,
+                // which holds while it imports no other chunk statically: a
+                // module the code-editor group takes (vite.config.js) and a
+                // page imports would make it, and every page would load the
+                // editor
+                for (const chunk of chunks) {
+                    if (chunk.isEntry && chunk.imports.length > 0) {
+                        this.error(
+                            `${chunk.fileName} imports ${chunk.imports.join(', ')} statically, so every page loads it: keep the code-editor group to modules only the editors import`,
+                        );
+                    }
+                }
                 // every JavaScript file the client can load: its chunks, and
                 // those emitted as assets, such as the compiler’s worker
                 const scripts = Object.values(bundle).flatMap((file) => {

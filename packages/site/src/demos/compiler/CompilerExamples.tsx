@@ -1,27 +1,58 @@
 // Before and after: a component or hook as written, beside the code
 // @acusti/vite-plugin-react-compiler emits for it and the compiler’s reasons
-// for anything it skipped, all compiled when the site was built.
+// for anything it skipped, all compiled when the site was built. “Edit code”
+// swaps in the live editor (ExampleEditor.tsx), which compiles each edit.
 import { Style } from '@acusti/styling';
-import { useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 
 import Highlighted from '../../Highlighted.js';
-import { getPosition } from '../../live/position.js';
 import { getPrecompiled } from '../../live/precompiled.js';
 import DemoFrame from '../DemoFrame.js';
 import toolchainSheet from '../toolchain/toolchain.css?sheet';
+import { CompilerNote } from './CompilerNote.js';
 import { compilerExamples } from './examples.js';
 
-type Diagnostic = NonNullable<ReturnType<typeof getPrecompiled>>['errors'][number];
+const loadExampleEditor = () => import('./ExampleEditor.js');
+// a chunk that fails to load (offline, or replaced by a deploy) renders a
+// note instead of throwing
+const ExampleEditor = lazy(() =>
+    loadExampleEditor().catch((error: unknown) => {
+        console.error(error);
+        return { default: EditorUnavailable };
+    }),
+);
 
 export default function CompilerExamples() {
     const id = useId();
     const [index, setIndex] = useState(0);
+    const [isEditing, setIsEditing] = useState(false);
     const example = compilerExamples[index];
     const compiled = getPrecompiled(example.source);
     return (
         <DemoFrame
-            lede="Each example as written, and as this site’s build compiled it: every value worth keeping goes in a cache, recomputed only when what it reads changes. When the compiler skips a component, it says why."
-            title="Compiled at build time"
+            actions={
+                isEditing ? (
+                    <button
+                        className="playground-button"
+                        onClick={() => setIsEditing(false)}
+                        type="button"
+                    >
+                        Reset
+                    </button>
+                ) : (
+                    <button
+                        className="playground-button"
+                        onClick={() => setIsEditing(true)}
+                        onFocus={prefetchExampleEditor}
+                        onPointerEnter={prefetchExampleEditor}
+                        type="button"
+                    >
+                        Edit code
+                    </button>
+                )
+            }
+            lede="Each example as written, and as this site’s build compiled it: every value worth keeping goes in a cache, recomputed only when what it reads changes. When the compiler skips a component, it says why. Edit one to see what the compiler makes of your change."
+            title={isEditing ? 'Compiled as you edit' : 'Compiled at build time'}
         >
             <Style sheet={toolchainSheet} />
             <div aria-label="Example" className="demo-options" role="group">
@@ -30,6 +61,8 @@ export default function CompilerExamples() {
                         aria-pressed={itemIndex === index}
                         className="demo-option"
                         key={item.id}
+                        // an editor open on another example starts over on this
+                        // one (keyed by it); the one already open keeps its edit
                         onClick={() => setIndex(itemIndex)}
                         type="button"
                     >
@@ -37,105 +70,77 @@ export default function CompilerExamples() {
                     </button>
                 ))}
             </div>
-            <div className="demo-cells toolchain-code-cells">
-                <div className="demo-cell">
-                    <h4 className="playground-label" id={`${id}-source`}>
-                        As written
-                    </h4>
-                    <Highlighted
-                        aria-labelledby={`${id}-source`}
-                        className="demo-code demo-code-ink toolchain-code"
-                        // the build highlighted each example it compiled
-                        segments={compiled?.sourceHighlighted ?? [[example.source, '']]}
-                    />
-                </div>
-                <div className="demo-cell">
-                    <h4 className="playground-label">As compiled</h4>
-                    {compiled == null ? (
-                        <p className="demo-body">
-                            The build didn’t compile this example: it’s missing from
-                            live/sources.ts.
+            {isEditing ? (
+                <Suspense
+                    fallback={
+                        <p className="demo-body" role="status">
+                            Loading the editor…
                         </p>
-                    ) : (
-                        <Highlighted
-                            aria-label={`${example.title}, compiled by React Compiler`}
-                            className="demo-code demo-code-ink toolchain-code"
-                            segments={compiled.highlighted}
+                    }
+                >
+                    <ExampleEditor
+                        initialResult={compiled}
+                        initialSource={example.source}
+                        key={example.id}
+                        title={example.title}
+                    />
+                </Suspense>
+            ) : (
+                <>
+                    <div className="demo-cells toolchain-code-cells">
+                        <div className="demo-cell">
+                            <h4 className="playground-label" id={`${id}-source`}>
+                                As written
+                            </h4>
+                            <Highlighted
+                                aria-labelledby={`${id}-source`}
+                                className="demo-code demo-code-ink toolchain-code"
+                                // the build highlighted each example it compiled
+                                segments={
+                                    compiled?.sourceHighlighted ?? [[example.source, '']]
+                                }
+                            />
+                        </div>
+                        <div className="demo-cell">
+                            <h4 className="playground-label">As compiled</h4>
+                            {compiled == null ? (
+                                <p className="demo-body">
+                                    The build didn’t compile this example: it’s missing
+                                    from live/sources.ts.
+                                </p>
+                            ) : (
+                                <Highlighted
+                                    aria-label={`${example.title}, compiled by React Compiler`}
+                                    className="demo-code demo-code-ink toolchain-code"
+                                    segments={compiled.highlighted}
+                                />
+                            )}
+                        </div>
+                    </div>
+                    {compiled == null ? null : (
+                        <CompilerNote
+                            code={compiled.code}
+                            errors={compiled.errors}
+                            fatal={compiled.fatal}
+                            source={example.source}
                         />
                     )}
-                </div>
-            </div>
-            {compiled == null ? null : (
-                <div className="toolchain-note">
-                    <p>{getSummary(compiled.code)}</p>
-                    {compiled.errors.length > 0 ? (
-                        <ul className="toolchain-diagnostics">
-                            {groupDiagnostics(example.source, compiled.errors).map(
-                                (group) => (
-                                    <li key={group.message}>
-                                        {group.positions.join('; ')}: {group.message}.
-                                        {group.help == null ? null : ` ${group.help}`}
-                                    </li>
-                                ),
-                            )}
-                        </ul>
-                    ) : null}
-                </div>
+                </>
             )}
         </DemoFrame>
     );
 }
 
-/** how many cache slots a compiled function asks for, from its first _c(n) */
-export function getCacheSize(compiled: string) {
-    const match = /\b_c\((\d+)\)/.exec(compiled);
-    return match == null ? 0 : Number(match[1]);
-}
-
-function getSummary(code: string) {
-    const slots = getCacheSize(code);
-    if (slots === 0) {
-        return 'The compiler left this one as it was, for the reasons below. It still works: it just re-renders as it always did.';
-    }
+function EditorUnavailable() {
     return (
-        <>
-            <code>_c({slots})</code> gives it a cache of {slots} slots: each{' '}
-            <code>if</code> compares what a value reads with what it read last render, and
-            reuses the value when nothing changed.
-        </>
+        <p className="demo-body" role="alert">
+            The code editor couldn’t load. Reload the page to try again.
+        </p>
     );
 }
 
-/**
- * the diagnostics by message, each with every place it applies, so the
- * compiler’s help for a repeated one shows once
- */
-function groupDiagnostics(source: string, errors: ReadonlyArray<Diagnostic>) {
-    const groups = new Map<
-        string,
-        { help?: string; message: string; positions: Array<string> }
-    >();
-    for (const error of errors) {
-        let group = groups.get(error.message);
-        if (group == null) {
-            const help = error.helpMessage?.trim();
-            group = {
-                help:
-                    help == null || help === ''
-                        ? undefined
-                        : help.replace(/[^.]$/, '$&.'),
-                message: error.message,
-                positions: [],
-            };
-            groups.set(error.message, group);
-        }
-        const label = error.labels[0];
-        if (label != null) {
-            const { column, line } = getPosition(source, label.start);
-            group.positions.push(
-                `${group.positions.length === 0 ? 'Line' : 'line'} ${line}, column ${column}`,
-            );
-        }
-    }
-    return [...groups.values()];
+// starts the editor’s download; the lazy component’s own import then finds
+// the module loading or loaded (a failure is reported by that import)
+function prefetchExampleEditor() {
+    void loadExampleEditor().catch(() => undefined);
 }
