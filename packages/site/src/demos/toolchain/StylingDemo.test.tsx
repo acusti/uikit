@@ -25,7 +25,7 @@ const STATS: SiteStats = {
                 '[data-sheet-demo] .card { color: red; }',
         },
     },
-    javaScript: { bytes: 400_000, entryBytes: 300_000 },
+    javaScript: { bytes: 400_000, entryBytes: 300_000, files: [] },
     svg: [],
 };
 

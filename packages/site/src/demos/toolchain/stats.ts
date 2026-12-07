@@ -41,10 +41,15 @@ export type SiteStats = {
         sources: Readonly<Record<string, string>>;
     };
     /**
-     * the client’s JavaScript: every chunk together, and the entry chunk
-     * every page loads (the rest loads on demand, such as the live editor)
+     * the client’s JavaScript: every file together, the entry chunk every
+     * page loads (the rest loads on demand, such as the live editor and the
+     * compiler’s worker), and each file
      */
-    javaScript: { bytes: number; entryBytes: number };
+    javaScript: {
+        bytes: number;
+        entryBytes: number;
+        files: ReadonlyArray<{ bytes: number; url: string }>;
+    };
     /** each SVG imported with ?react, by its path from the site root */
     svg: ReadonlyArray<string>;
 };
