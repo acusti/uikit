@@ -4,17 +4,32 @@
 // RuntimeStyle, whose text does ship in JavaScript.
 import InputText from '@acusti/input-text';
 import { RuntimeStyle, Style, type StyleSheet } from '@acusti/styling';
-import { Suspense, use, useDeferredValue, useId, useState } from 'react';
+import {
+    Suspense,
+    type SubmitEvent,
+    use,
+    useDeferredValue,
+    useId,
+    useRef,
+    useState,
+} from 'react';
 
 import Highlighted, { type Segment } from '../../Highlighted.js';
 import DemoFrame from '../DemoFrame.js';
 import { getClientImport, getStyleTag, PRECEDENCE } from './sheetCode.js';
 import { SITE_BUILD_ID } from './SiteBuild.js';
 import sheetDemo from './sheet-demo.css?sheet';
-import { type SiteStats, useSiteStats } from './stats.js';
+import { formatKB, type SiteStats, useSiteStats } from './stats.js';
 import toolchainSheet from './toolchain.css?sheet';
 
 const SCOPE = '[data-sheet-demo]';
+
+type Search =
+    | { results: ReadonlyArray<SearchResult>; status: 'done' }
+    | { status: 'failed' }
+    | { status: 'searching' };
+
+type SearchResult = { bytes: number; found: boolean; url: string };
 
 export default function StylingDemo() {
     return (
@@ -65,7 +80,7 @@ function ClientCell({
             note={
                 sheetStats.inJavaScript
                     ? 'The build found this sheet’s text in the JavaScript.'
-                    : 'This object is all the JavaScript gets: the sheet’s text isn’t in it. Open this page directly and the CSS is already in its HTML; arrive from another page on the site, and the browser fetches it from that url.'
+                    : 'This object is all the JavaScript gets: the sheet’s text isn’t in it (search it below). Open this page directly and the CSS is already in its HTML; arrive from another page on the site, and the browser fetches it from that url.'
             }
             segments={stats.css.highlighted[sheetDemo.href]?.client}
         />
@@ -189,6 +204,9 @@ function SheetViews() {
                 />
                 <ClientCell id={`${id}-client`} sheetStats={sheetStats} stats={stats} />
             </div>
+            {stats == null ? null : (
+                <JavaScriptSearch files={stats.javaScript.files} initialQuery={css} />
+            )}
             <div className="demo-cells toolchain-code-cells">
                 {/* first, so that it stays near the field on a narrow screen */}
                 <div className="demo-cell">
@@ -244,6 +262,117 @@ function SheetViews() {
                 </div>
             </div>
         </>
+    );
+}
+
+/**
+ * Searches every JavaScript file the client can load for some text: the
+ * sheet’s, to start with. Each file it searched links to itself, so a
+ * visitor can open it and look.
+ */
+function JavaScriptSearch({
+    files,
+    initialQuery,
+}: {
+    files: SiteStats['javaScript']['files'];
+    initialQuery: string;
+}) {
+    const id = useId();
+    const [query, setQuery] = useState(initialQuery);
+    const [search, setSearch] = useState<null | Search>(null);
+    // the latest search: an edit to the field or another search supersedes
+    // one still fetching, whose result then answers nothing on screen
+    const searchIdRef = useRef(0);
+    const totalBytes = files.reduce((total, file) => total + file.bytes, 0);
+
+    const handleSearch = async (event: SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (query === '') return;
+        searchIdRef.current += 1;
+        const searchId = searchIdRef.current;
+        setSearch({ status: 'searching' });
+        try {
+            const results = await Promise.all(
+                files.map(async (file) => {
+                    const response = await fetch(file.url);
+                    if (!response.ok) throw new Error(`${response.status} ${file.url}`);
+                    const text = await response.text();
+                    return { ...file, found: text.includes(query) };
+                }),
+            );
+            if (searchId === searchIdRef.current) setSearch({ results, status: 'done' });
+        } catch {
+            if (searchId === searchIdRef.current) setSearch({ status: 'failed' });
+        }
+    };
+
+    const found = search?.status === 'done' ? search.results.filter((r) => r.found) : [];
+    return (
+        <div className="demo-cells">
+            <form className="demo-cell toolchain-search" onSubmit={handleSearch}>
+                <div className="demo-field">
+                    <label className="demo-field-label" htmlFor={`${id}-query`}>
+                        Search the client’s JavaScript for
+                    </label>
+                    <InputText
+                        id={`${id}-query`}
+                        initialValue={query}
+                        maxHeight="8rem"
+                        maxLength={4000}
+                        multiLine
+                        onChangeValue={(value) => {
+                            setQuery(value);
+                            // a result answers the text it searched for
+                            searchIdRef.current += 1;
+                            setSearch(null);
+                        }}
+                    />
+                </div>
+                <div className="toolchain-search-actions">
+                    <button
+                        className="playground-button"
+                        disabled={query === '' || search?.status === 'searching'}
+                        type="submit"
+                    >
+                        Search {files.length} files
+                    </button>
+                    <p className="toolchain-search-status" role="status">
+                        {search == null
+                            ? null
+                            : search.status === 'searching'
+                              ? 'Searching…'
+                              : search.status === 'failed'
+                                ? 'A file couldn’t be fetched. Check your connection and try again.'
+                                : found.length === 0
+                                  ? `Not in any of the ${files.length} files (${formatKB(totalBytes)}).`
+                                  : `Found in ${found.length} of the ${files.length} files.`}
+                    </p>
+                </div>
+                <ul className="toolchain-search-files">
+                    {files.map((file) => {
+                        const result =
+                            search?.status === 'done'
+                                ? search.results.find((r) => r.url === file.url)
+                                : undefined;
+                        return (
+                            <li key={file.url}>
+                                <a href={file.url}>{file.url.split('/').at(-1)}</a>
+                                <span className="toolchain-search-size">
+                                    {formatKB(file.bytes)}
+                                </span>
+                                <span className="toolchain-search-result">
+                                    {result == null
+                                        ? null
+                                        : result.found
+                                          ? 'found'
+                                          : 'not found'}
+                                </span>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </form>
+        </div>
     );
 }
 

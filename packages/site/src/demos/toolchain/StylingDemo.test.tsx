@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as stats from './stats.js';
@@ -39,6 +40,7 @@ let current: SiteStats = STATS;
 afterEach(() => {
     cleanup();
     current = STATS;
+    vi.unstubAllGlobals();
 });
 
 describe('the styling demo', () => {
@@ -77,6 +79,102 @@ describe('the styling demo', () => {
         expect([...highlighted].map((span) => span.textContent)).toEqual(['card']);
         // segments for other text than the cell shows are left out
         expect(document.querySelector('.tok-string')).toBeNull();
+    });
+
+    it('searches each JavaScript file for the sheet’s text, or any other', async () => {
+        current = {
+            ...STATS,
+            javaScript: {
+                ...STATS.javaScript,
+                files: [
+                    { bytes: 1000, url: '/assets/a.js' },
+                    { bytes: 2000, url: '/assets/b.js' },
+                ],
+            },
+        };
+        const texts: Record<string, string> = {
+            '/assets/a.js': 'const a = 1;',
+            '/assets/b.js': 'import { RuntimeStyle } from "x";',
+        };
+        const fetchFile = vi.fn<(url: string) => Promise<Response>>(
+            async (url) => new Response(texts[url]),
+        );
+        vi.stubGlobal('fetch', fetchFile);
+        const user = userEvent.setup();
+        render(<StylingDemo />);
+        const button = screen.getByRole('button', { name: 'Search 2 files' });
+        const field = screen.getByRole('textbox', {
+            name: 'Search the client’s JavaScript for',
+        });
+        await user.clear(field);
+        await user.type(field, '.card{{color:red}');
+        await user.click(button);
+        expect(
+            await screen.findByText('Not in any of the 2 files (3.0 KB).'),
+        ).toBeTruthy();
+        expect(fetchFile).toHaveBeenCalledWith('/assets/a.js');
+        expect(fetchFile).toHaveBeenCalledWith('/assets/b.js');
+
+        await user.clear(field);
+        await user.type(field, 'RuntimeStyle');
+        await user.click(button);
+        expect(await screen.findByText('Found in 1 of the 2 files.')).toBeTruthy();
+        const rows = screen.getAllByRole('listitem').map((row) => row.textContent);
+        expect(rows).toEqual(['a.js1.0 KBnot found', 'b.js2.0 KBfound']);
+    });
+
+    it('drops a search’s result once the field has changed since', async () => {
+        current = {
+            ...STATS,
+            javaScript: {
+                ...STATS.javaScript,
+                files: [{ bytes: 1000, url: '/assets/a.js' }],
+            },
+        };
+        let respond: (response: Response) => void = () => undefined;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn<() => Promise<Response>>(
+                () =>
+                    new Promise((resolve) => {
+                        respond = resolve;
+                    }),
+            ),
+        );
+        const user = userEvent.setup();
+        render(<StylingDemo />);
+        const field = screen.getByRole('textbox', {
+            name: 'Search the client’s JavaScript for',
+        });
+        await user.type(field, 'a');
+        await user.click(screen.getByRole('button', { name: 'Search 1 files' }));
+        expect(screen.getByRole('status').textContent).toBe('Searching…');
+        // the visitor edits the field while the file is still on its way
+        await user.type(field, 'b');
+        await act(async () => respond(new Response('a')));
+        expect(screen.getByRole('status').textContent).toBe('');
+    });
+
+    it('says when a file couldn’t be fetched', async () => {
+        current = {
+            ...STATS,
+            javaScript: {
+                ...STATS.javaScript,
+                files: [{ bytes: 1000, url: '/assets/a.js' }],
+            },
+        };
+        vi.stubGlobal(
+            'fetch',
+            vi.fn<() => Promise<Response>>(async () => new Response('', { status: 404 })),
+        );
+        const user = userEvent.setup();
+        render(<StylingDemo />);
+        await user.type(
+            screen.getByRole('textbox', { name: 'Search the client’s JavaScript for' }),
+            'a',
+        );
+        await user.click(screen.getByRole('button', { name: 'Search 1 files' }));
+        expect(await screen.findByText(/couldn’t be fetched/)).toBeTruthy();
     });
 
     it('links to how this site is built by the id that demo carries', () => {
