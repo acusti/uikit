@@ -9,8 +9,7 @@
  * here against ink.
  */
 .code-highlight .tok-keyword,
-.code-highlight .tok-bool,
-.code-highlight .tok-null {
+.code-highlight .tok-bool {
     color: var(--magenta);
 }
 
