@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toDegrees, toMilliseconds } from './CSSValueInputScenario.js';
 import DatePickerScenario from './DatePickerScenario.js';
 import DropdownScenario, { describePlacement } from './DropdownScenario.js';
+import InputTextScenario from './InputTextScenario.js';
 import KeyboardEventsScenario, {
     getOutcomes,
     printHooks,
@@ -172,6 +173,23 @@ describe('DatePickerScenario', () => {
             ),
         ).toBeDefined();
         expect(screen.getByText(/Pick a check-in day\./)).toBeDefined();
+    });
+});
+
+describe('InputTextScenario', () => {
+    afterEach(cleanup);
+
+    it('leaves the notes on Escape, keeping what was written', async () => {
+        const user = userEvent.setup();
+        render(<InputTextScenario />);
+        const notes = screen.getByRole('textbox', { name: 'Notes' });
+        await user.click(notes);
+        await user.keyboard('{Control>}{End}{/Control} More.');
+        const text = (notes as HTMLTextAreaElement).value;
+        expect(text).toMatch(/ More\.$/);
+        await user.keyboard('{Escape}');
+        expect(document.activeElement).not.toBe(notes);
+        expect((notes as HTMLTextAreaElement).value).toBe(text);
     });
 });
 
