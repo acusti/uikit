@@ -97,7 +97,9 @@ describe('MonthCalendar.tsx', () => {
             // prerendered on a server in UTC, then hydrated west of UTC, where
             // midnight UTC is the evening before
             vi.stubEnv('TZ', 'UTC');
-            const html = renderToString(<MonthCalendar month={month} onChange={noop} />);
+            const html = renderToString(
+                <MonthCalendar isRange month={month} onChange={noop} />,
+            );
             vi.stubEnv('TZ', 'America/Los_Angeles');
             const container = document.createElement('div');
             container.innerHTML = html;
