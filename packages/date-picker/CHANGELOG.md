@@ -1,5 +1,30 @@
 # @acusti/date-picker
 
+## 0.16.4
+
+### Patch Changes
+
+- a8df5b6: Fix picking a date in a server-rendered `DatePicker` west of
+  UTC. Clicking a day picked the day before when the calendar had been
+  rendered on a server in a different time zone, because the day’s
+  `data-date` held a time from the server’s time zone, which hydration
+  doesn’t update. `data-date` is now the day’s calendar date
+  (`YYYY-MM-DD`), the same on the server and in the browser. `onChange`
+  reports the ISO time of the clicked day’s local midnight, as it already
+  did for a calendar rendered in the browser.
+
+    If your own code or tests read a day button’s `data-date` (an internal
+    attribute the README doesn’t document), expect `2027-03-20` where it
+    used to find an ISO time such as `2027-03-20T07:00:00.000Z`.
+
+- 97a58c2: A two-up `DatePicker` with `monthLimitLast` now opens on its
+  last two months when the month it opens on falls in the last month or
+  later: the start date’s month, `initialMonth`, the end date’s month with
+  `showEndInitially`, or, with no date picked, today’s month (as in a
+  picker for past dates whose last month is the current one). It used to
+  open a month early, on the two months before the last, so that month
+  stayed hidden until you pressed Next.
+
 ## 0.16.3
 
 ### Patch Changes
