@@ -53,6 +53,49 @@ bun run format
 
 ## Tests
 
+- For bug fixes and behavior changes, default to red/green TDD. If a
+  failing test cannot be added first for whatever reason, call that out
+  explicitly.
+- A guard is only as good as the narrowest thing it checks. When a fix
+  validates, strips, or escapes, match its scope to the claim it protects —
+  every field the return type declares, every construct the caller can
+  receive — rather than the one the reproduction happened to use. Half a
+  guard is worse than none: it launders the input into a shape the rest of
+  the code then trusts.
+- The most valuable tests exercise the functionality from the perspective
+  of its real end user (the component a person interacts with, the public
+  function a caller invokes). Write tests at that altitude.
+- Avoid heavy module mocking. Do **not** `vi.mock` our own internal modules
+  to stand in for the code under test — that tests the mock, not the
+  behavior, and is brittle. Stub only true external boundaries, such as the
+  network (`fetch`), a WASM binary, or a lazily loaded chunk when the test
+  is about its loading, then let the real code run. This rule is about
+  behavior, not ownership — it applies to widely-imported third-party
+  modules too, not just our own.
+- A value a component passes straight to a prop or attribute (e.g.
+  `maxLength`, `popoverTargetAction="show"`) is the same: a test that
+  asserts it only restates the declaration. When making such a change,
+  prove it red then green in a throwaway test and say so in the PR. If the
+  code doesn’t make the value’s reason clear, say why in a comment beside
+  it.
+- A test whose only assertion is that some element exists in the DOM is
+  rarely worth writing, and often worse than nothing: it pins the shape of
+  the tree rather than any behavior, so it breaks on harmless refactors
+  while catching nothing a reader would miss. Assert on what a caller can
+  observe — what a function returns, what a callback received, what a
+  person can now accomplish in the component — not on the markup that got
+  them there.
+- Cover the inputs the code now **owns**, not only the input that prompted
+  the change. A fix arrives with a case in hand, and testing that case
+  proves the report is closed while saying nothing about everything else
+  newly routed through the same lines — so the next defect turns up in code
+  written an hour ago, whose suite reads as thorough. Before finishing, ask
+  what this function is now responsible for and enumerate it: for something
+  taking a URL, at least a query, a fragment, a relative path, a bare
+  origin, and something malformed; for something reading markup, at least
+  an unclosed tag, a quoted `>`, an entity, and an empty document. Write
+  the ones whose result could plausibly differ, and say in each why it is
+  there.
 - Don’t assert on the contents of CSS, SVG, or other static asset files,
   and don’t load CSS into the test DOM to check `getComputedStyle` values.
   Tests may assert on the classes a component renders (the component/CSS
