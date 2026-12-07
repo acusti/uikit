@@ -133,21 +133,25 @@
     > * {
         cursor: default;
     }
+}
 
-    > :first-child {
-        anchor-name: --uktdd-anchor;
-    }
+/* the body’s anchor: the first child, the trigger. :where() keeps these at
+   zero specificity, so a consumer’s own anchor-name rule wins (or, at zero
+   specificity too, wins if it comes later); between themselves, the later
+   rule wins */
+:where(.uktdropdown > :first-child) {
+    anchor-name: --uktdd-anchor;
+}
 
-    /* with a label, the trigger inside it is the anchor, so the body lines
-       up with the trigger rather than with the label’s text (except for a
-       labelled Menubar title: see .uktmenubar) */
-    > .uktdropdown-label:first-child {
-        anchor-name: none;
+/* with a label, the trigger inside it is the anchor, so the body lines up
+   with the trigger rather than with the label’s text (except for a
+   labelled Menubar title: see .uktmenubar) */
+:where(.uktdropdown > .uktdropdown-label:first-child) {
+    anchor-name: none;
+}
 
-        > :last-child {
-            anchor-name: --uktdd-anchor;
-        }
-    }
+:where(.uktdropdown > .uktdropdown-label:first-child > :last-child) {
+    anchor-name: --uktdd-anchor;
 }
 
 /* like a <select>: keeps the chevron on the label’s line */
@@ -496,11 +500,14 @@ div.uktdropdown-body {
        anchor and the menu opens under its title. Only a button: an input
        (a searchable member’s trigger) is void, so it matches :empty too,
        and it stays the anchor. */
-    .uktdropdown
-        > .uktdropdown-label:first-child:has(> button.uktdropdown-trigger:empty) {
+    :where(&)
+        :where(
+            .uktdropdown
+                > .uktdropdown-label:first-child:has(> button.uktdropdown-trigger:empty)
+        ) {
         anchor-name: --uktdd-anchor;
 
-        > :last-child {
+        > :where(:last-child) {
             anchor-name: none;
         }
     }
