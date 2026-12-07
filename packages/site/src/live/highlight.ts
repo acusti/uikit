@@ -10,7 +10,15 @@ import type { Segment } from '../Highlighted.js';
 
 const tsxParser = parser.configure({ dialect: 'jsx ts' });
 
+/** a Lezer parse tree, as every grammar’s parser returns it */
+type Tree = ReturnType<typeof parser.parse>;
+
 export function highlight(code: string): Array<Segment> {
+    return toSegments(code, tsxParser.parse(code));
+}
+
+/** a parse’s tok-* classes as segments; highlightMarkup.ts shares it */
+export function toSegments(code: string, tree: Tree): Array<Segment> {
     const segments: Array<Segment> = [];
     const push = (text: string, classes: string) => {
         const last = segments.at(-1);
@@ -21,8 +29,6 @@ export function highlight(code: string): Array<Segment> {
             segments.push([text, classes]);
         }
     };
-    highlightCode(code, tsxParser.parse(code), classHighlighter, push, () =>
-        push('\n', ''),
-    );
+    highlightCode(code, tree, classHighlighter, push, () => push('\n', ''));
     return segments;
 }

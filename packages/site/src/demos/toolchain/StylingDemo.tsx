@@ -6,14 +6,13 @@ import InputText from '@acusti/input-text';
 import { RuntimeStyle, Style, type StyleSheet } from '@acusti/styling';
 import { Suspense, use, useDeferredValue, useId, useState } from 'react';
 
+import Highlighted, { type Segment } from '../../Highlighted.js';
 import DemoFrame from '../DemoFrame.js';
+import { getClientImport, getStyleTag, PRECEDENCE } from './sheetCode.js';
 import { SITE_BUILD_ID } from './SiteBuild.js';
 import sheetDemo from './sheet-demo.css?sheet';
 import { type SiteStats, useSiteStats } from './stats.js';
 import toolchainSheet from './toolchain.css?sheet';
-
-/** the sheet’s own precedence, so the HTML gives it a <style> of its own */
-export const PRECEDENCE = 'sheet-demo';
 
 const SCOPE = '[data-sheet-demo]';
 
@@ -49,13 +48,17 @@ function ClientCell({
 }) {
     if (stats == null || sheetStats == null) {
         return (
-            <CodeCell id={id} isWrapped label="In the client’s JavaScript">
-                {`// a production build imports { href, url } here: run bun run build`}
-            </CodeCell>
+            <CodeCell
+                code="// a production build imports { href, url } here: run bun run build"
+                id={id}
+                isWrapped
+                label="In the client’s JavaScript"
+            />
         );
     }
     return (
         <CodeCell
+            code={getClientImport(sheetDemo.href, sheetStats.url)}
             id={id}
             isWrapped
             label="In the client’s JavaScript"
@@ -64,42 +67,40 @@ function ClientCell({
                     ? 'The build found this sheet’s text in the JavaScript.'
                     : 'This object is all the JavaScript gets: the sheet’s text isn’t in it. Open this page directly and the CSS is already in its HTML; arrive from another page on the site, and the browser fetches it from that url.'
             }
-        >
-            {`{ href: ${JSON.stringify(sheetDemo.href)}, url: ${JSON.stringify(sheetStats.url)} }`}
-        </CodeCell>
+            segments={stats.css.highlighted[sheetDemo.href]?.client}
+        />
     );
 }
 
 function CodeCell({
-    children,
+    code,
     id,
-    isInk = false,
     isWrapped = false,
     label,
     note,
+    segments,
 }: {
-    children: string;
+    code: string;
     id: string;
-    isInk?: boolean;
     /** wraps long lines, for the minified CSS and the one-line import */
     isWrapped?: boolean;
     label: string;
     note?: string;
+    /** the code as the build highlighted it, if the build saw this text */
+    segments?: ReadonlyArray<Segment>;
 }) {
+    // the build highlights the text it printed: anything else shows plain
+    const isCurrent = segments?.map(([text]) => text).join('') === code;
     return (
         <div className="demo-cell">
             <h4 className="playground-label" id={id}>
                 {label}
             </h4>
-            <pre
+            <Highlighted
                 aria-labelledby={id}
-                className={`demo-code toolchain-code${isInk ? ' demo-code-ink' : ''}${isWrapped ? ' toolchain-code-wrap' : ''}`}
-                // focusable so a keyboard can scroll it
-                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                tabIndex={0}
-            >
-                {children}
-            </pre>
+                className={`demo-code demo-code-ink toolchain-code${isWrapped ? ' toolchain-code-wrap' : ''}`}
+                segments={isCurrent ? segments! : [[code, '']]}
+            />
             {note == null ? null : <p className="toolchain-note">{note}</p>}
         </div>
     );
@@ -167,22 +168,25 @@ function SheetViews() {
     const css = useSheetText(sheetDemo);
     const sheetStats = stats?.css.sheets.find((sheet) => sheet.href === sheetDemo.href);
     const source = stats?.css.sources[sheetDemo.href] ?? css;
+    const highlighted = stats?.css.highlighted[sheetDemo.href];
     const [edited, setEdited] = useState<null | string>(null);
 
     return (
         <>
             <div className="demo-cells toolchain-code-cells">
-                <CodeCell id={`${id}-source`} label={`${sheetDemo.href}, as written`}>
-                    {source}
-                </CodeCell>
                 <CodeCell
+                    code={source}
+                    id={`${id}-source`}
+                    label={`${sheetDemo.href}, as written`}
+                    segments={highlighted?.source}
+                />
+                <CodeCell
+                    code={getStyleTag(sheetDemo.href, css)}
                     id={`${id}-html`}
-                    isInk
                     isWrapped
                     label="In the prerendered HTML"
-                >
-                    {`<style data-precedence="${PRECEDENCE}" data-href="${sheetDemo.href}">${css}</style>`}
-                </CodeCell>
+                    segments={highlighted?.html}
+                />
                 <ClientCell id={`${id}-client`} sheetStats={sheetStats} stats={stats} />
             </div>
             <div className="demo-cells toolchain-code-cells">
@@ -259,7 +263,9 @@ function useSheetText(sheet: StyleSheet) {
 function getInlinedText(href: string) {
     if (typeof document === 'undefined') return null;
     for (const style of document.querySelectorAll<HTMLStyleElement>('style[data-href]')) {
-        if (style.dataset.href === href) return style.textContent;
+        // the .css file <Style> inserts after a client-side navigation ends
+        // in a line break the prerendered <style> doesn’t have
+        if (style.dataset.href === href) return style.textContent.trimEnd();
     }
     return null;
 }

@@ -5,6 +5,8 @@
 import { use } from 'react';
 import serverStats from 'virtual:site-stats';
 
+import type { Segment } from '../../Highlighted.js';
+
 export type SheetStats = {
     bytes: number;
     gzipBytes: number;
@@ -19,6 +21,21 @@ export type SheetStats = {
 export type SiteStats = {
     compiler: { kit: MemoizedCounts; site: MemoizedCounts };
     css: {
+        /**
+         * the styling demo’s views of each of its sheets, highlighted: the
+         * sheet as written, the <style> the HTML holds and what the client
+         * imports (sheetCode.ts prints each), by href
+         */
+        highlighted: Readonly<
+            Record<
+                string,
+                {
+                    client: ReadonlyArray<Segment>;
+                    html: ReadonlyArray<Segment>;
+                    source: ReadonlyArray<Segment>;
+                }
+            >
+        >;
         sheets: ReadonlyArray<SheetStats>;
         /** the styling demo’s sheets as written, by href */
         sources: Readonly<Record<string, string>>;

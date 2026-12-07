@@ -13,7 +13,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 import svgReact from '@acusti/vite-plugin-svg-react';
-import { parseSync } from 'vite';
+import { parseSync, runnerImport } from 'vite';
 
 export const STATS_FILE = 'site-stats.json';
 
@@ -31,6 +31,21 @@ export const SOURCE_SHEETS = ['src/demos/toolchain/sheet-demo.css'];
 export const SVG_REACT_FILES = ['src/shapes/triangle.svg'];
 
 const toPosix = (path) => path.split(sep).join('/');
+
+/**
+ * The highlighters, and the styling demo’s printers, from the site’s source:
+ * imported through a runner of their own, since they’re TypeScript
+ * @param {string} root
+ */
+async function importHighlighters(root) {
+    const options = { configFile: false, root };
+    const [code, markup, sheetCode] = await Promise.all([
+        runnerImport('/src/live/highlight.ts', options),
+        runnerImport('/src/live/highlightMarkup.ts', options),
+        runnerImport('/src/demos/toolchain/sheetCode.ts', options),
+    ]);
+    return { ...code.module, ...markup.module, ...sheetCode.module };
+}
 
 /**
  * Every function the compiler memoized in a module: each one that calls
@@ -151,17 +166,21 @@ export default function siteBuild({ root, svgReactOptions }) {
                 );
                 const javaScript = chunks.map((chunk) => chunk.code).join('\n');
                 const sheets = [];
+                // each sheet’s text, as the prerendered HTML inlines it
+                const cssByHref = new Map();
                 for (const file of Object.values(bundle)) {
                     if (file.type !== 'asset' || !file.fileName.endsWith('.css'))
                         continue;
                     const css = String(file.source);
                     const original = file.originalFileNames[0];
+                    const href =
+                        original == null
+                            ? null
+                            : toPosix(relative(root, resolve(root, original)));
+                    if (href != null) cssByHref.set(href, css.trimEnd());
                     sheets.push({
                         // the path from the site root, as the sheet’s href has it
-                        href:
-                            original == null
-                                ? null
-                                : toPosix(relative(root, resolve(root, original))),
+                        href,
                         inJavaScript: javaScript.includes(getProbe(css)),
                         url: `/${file.fileName}`,
                         ...getSizes(css),
@@ -193,8 +212,32 @@ export default function siteBuild({ root, svgReactOptions }) {
                         (item) => item.source === source && item.kind === kind,
                     ).length;
                 const sources = {};
+                const highlighted = {};
+                const {
+                    getClientImport,
+                    getStyleTag,
+                    highlightCSS,
+                    highlightHTML,
+                    highlight,
+                } = await importHighlighters(root);
                 for (const path of SOURCE_SHEETS) {
-                    sources[path] = await readFile(join(root, path), 'utf8');
+                    const source = await readFile(join(root, path), 'utf8');
+                    sources[path] = source;
+                    const sheet = sheets.find((item) => item.href === path);
+                    // the styling demo’s three views of the sheet, as it prints them
+                    highlighted[path] = {
+                        client:
+                            sheet == null
+                                ? []
+                                : highlight(getClientImport(path, sheet.url)),
+                        html:
+                            sheet == null
+                                ? []
+                                : highlightHTML(
+                                      getStyleTag(path, cssByHref.get(path) ?? ''),
+                                  ),
+                        source: highlightCSS(source),
+                    };
                 }
                 const stats = {
                     compiler: {
@@ -207,7 +250,7 @@ export default function siteBuild({ root, svgReactOptions }) {
                             hooks: count('site', 'hook'),
                         },
                     },
-                    css: { sheets, sources },
+                    css: { highlighted, sheets, sources },
                     javaScript: {
                         bytes: Buffer.byteLength(javaScript),
                         // what every page loads: the entry chunk (the site has no other static chunk)
@@ -229,6 +272,7 @@ export default function siteBuild({ root, svgReactOptions }) {
         },
         async load(id) {
             if (id === svgReactExamplesId) {
+                const { highlight } = await importHighlighters(root);
                 const plugin = svgReact(svgReactOptions);
                 await plugin.configResolved({ command: 'build', root });
                 const examples = {};
@@ -239,7 +283,7 @@ export default function siteBuild({ root, svgReactOptions }) {
                         { addWatchFile: () => undefined },
                         `${SVG_REACT_PREFIX}${file}`,
                     );
-                    examples[path] = code;
+                    examples[path] = { highlighted: highlight(code) };
                 }
                 return `export default ${JSON.stringify(examples)};`;
             }
