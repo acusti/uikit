@@ -43,6 +43,19 @@
 }
 
 /*
+ * a trigger filled through Dropdown’s --uktdd-trigger-bg-color (an inline
+ * style on the dropdown), read here rather than through Dropdown’s own
+ * rule, which needs container style queries too: black or white text,
+ * whichever contrasts more. Without contrast-color(), paper and ink.
+ */
+@supports (color: contrast-color(white)) {
+    .kit-theme .uktdropdown-trigger {
+        background: var(--uktdd-trigger-bg-color, var(--paper));
+        color: contrast-color(var(--uktdd-trigger-bg-color, var(--paper)));
+    }
+}
+
+/*
  * The date picker, themed: room for its arrows in place of its wide default
  * padding, 40px days, and two months stacked when there isn’t room for them
  * side by side. Weekday names are ink (the default grey is too faint), today
