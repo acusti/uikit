@@ -107,6 +107,29 @@ bun run format
 
 ## Code conventions
 
+### JS and TS
+
+- Keep acronyms all-uppercase or all-lowercase, never mixed-case: `apiKey`,
+  `setAPIKey`, `parseHTML`, not `setApiKey` or `parseHtml`.
+- Do not use `import('...')` type annotations. This repo enforces
+  `typescript/consistent-type-imports`. Use regular type-only imports
+  instead, including `import type * as Foo from '...'` for patterns like
+  `importOriginal<typeof Foo>()` inside `vi.mock(...)`.
+- For if/else and ternaries, write the condition without a negation and
+  order the branches to match — `if (x == null) … else …` rather than
+  `if (x != null) … else …`. This is about the condition rather than about
+  which case is the happy path, so an early-return guard like
+  `if (plan == null) return null` already satisfies it.
+
+### React
+
+- Prefer ternaries over logical `&&` or `||` in JSX rendering.
+- Make props required by default; only mark them optional when there is a
+  real default or genuine optionality.
+
+Existing code doesn’t follow these consistently. Follow them in code you
+write, and don’t restyle code you aren’t otherwise touching.
+
 ### Comments
 
 - Comments carry what the code can’t say on its own and what a future
