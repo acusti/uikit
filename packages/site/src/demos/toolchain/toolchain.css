@@ -42,6 +42,69 @@
     overflow-wrap: normal;
 }
 
+/*
+ * the compiler demo’s editor: the panes stack until there’s room for both
+ * side by side, and then the compiled one fills its cell, as tall as the
+ * editor beside it, scrolling past that
+ */
+.toolchain-editor {
+    container-type: inline-size;
+}
+
+.toolchain-editor-cells {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.toolchain-editor-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: var(--rule) solid var(--ink);
+}
+
+/* the row draws the rule under both */
+.toolchain-editor-label .playground-label {
+    border-bottom: 0;
+}
+
+.toolchain-editor-label .live-hint {
+    padding-block: 0 0.5rem;
+    visibility: hidden;
+}
+
+/*
+ * shown while the editor has focus, when Tab indents: a keyboard visitor
+ * sees how to leave, and the editor’s aria-describedby reads it either way
+ */
+.demo-cell:focus-within .toolchain-editor-label .live-hint {
+    visibility: visible;
+}
+
+@container (min-width: 44rem) {
+    .toolchain-editor-cells {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .toolchain-code-fill {
+        flex: 1 1 0;
+        min-height: 0;
+        max-height: none;
+    }
+}
+
+/* the compiler demo’s editor: why the compiled pane isn’t the edit yet */
+.toolchain-compile-status {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    font-size: var(--step--1);
+    font-weight: var(--weight-bold);
+}
+
+.toolchain-compile-status:empty {
+    display: none;
+}
+
 .toolchain-diagnostics {
     display: grid;
     margin-top: 0.5rem;
