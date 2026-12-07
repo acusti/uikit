@@ -105,6 +105,62 @@ bun run format
   CSS itself, such as `packages/site/src/contrast.test.ts`, which holds
   every text color and background the site’s stylesheets pair to WCAG AA.
 
+## Code conventions
+
+### Comments
+
+- Comments carry what the code can’t say on its own and what a future
+  reader needs, e.g. a non-obvious constraint or gotcha behind a gnarly bit
+  of code, a useful reference, future TODOs, or — for a temporary
+  workaround or opt-in — the condition for its removal. Don’t include
+  change-history narration (“this used to be X”, “added because Y broke”)
+  that `git blame` and the linked PR already record: explain why the code
+  is shaped the way it is, not how it got there. That includes its
+  present-tense form, describing how the approach this replaced behaves.
+- Explain the code; don’t defend it. Comments that argue with an imagined
+  critic — justifying where a test lives, restating the bug a rule
+  prevents, pre-empting an objection nobody raised — read as thorough while
+  you write them and as noise to someone trying to reach the code. Naming
+  an alternative earns its place only when a maintainer would otherwise try
+  it and be bitten: “why not X” is for preventing a future mistake, not for
+  defending a past decision. Even then, say what this code provides that X
+  would lose, not how X behaves. The test is whether a sentence is about
+  something that exists: what the code has to live with (a platform, a
+  library, a caller, the data) is fair subject matter, and code that isn’t
+  there (the approach this replaced, an alternative nobody took) is not.
+  The rest belongs in the commit message and the PR, which is where a
+  reader who wants the reasoning will look.
+- Comprehensibility comes first and concision second. Concision is worth
+  real effort — long comment blocks pose a psychological barrier to human
+  readers even before they try to read through them — but never buy it at
+  the expense of being understood. When a point needs three more lines to
+  land, take them.
+- Write for a reader who is skimming, and who may be reading this while
+  holding something else in their head. Judge what’s on the page rather
+  than how it read while you wrote it: you had the whole context loaded, so
+  a block that buries its point still comes out feeling coherent. Two
+  checks that don’t depend on that feeling: (1) read the first sentence
+  alone — if it sets the point up instead of stating it, the point is
+  buried; (2) for anything past a few lines, start from one in the middle —
+  if it means nothing without the lines above it, there is only one way in.
+  Both are fixed with shape: break the comment into separate parts, number
+  them when it helps, and open each with a short label.
+- Sentence case and closing periods are for multi-sentence comments only. A
+  comment that is one sentence starts lowercase and ends without a period,
+  however long it runs and whichever punctuation it uses inside. Two or
+  more sentences get capitals and periods throughout, including the last
+  one. The same rule governs jsdoc blocks and trailing comments
+  (`critique: string; // the findings from /page-critique, verbatim`).
+- Identifiers and proper nouns keep their own case wherever they land,
+  including as the first word:
+  `// null props is what the renderer reads as pending`, but
+  `// CriticFindings drops anything unbulleted`.
+- Prose takes typographic quotes and apostrophes, from code comments to UI
+  copy.
+- Existing comments don’t follow this rule consistently (most predate it
+  being written down). Match the rule, not the neighbouring comment, and
+  don’t restyle comments you aren’t otherwise touching.
+
 ## Commits
 
 - One commit per logical change, limited to the files it touches — optimize
