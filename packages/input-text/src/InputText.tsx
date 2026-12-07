@@ -66,9 +66,17 @@ export type Props = AriaAttributes & {
     keepFocusOnSubmit?: boolean;
     list?: string;
     max?: number;
+    /**
+     * Maximum height of a multi-line input. A number (or a numeric string) is
+     * px; any other string is a CSS length (`8rem`, `50vh`, `calc()`, `%`) and
+     * an invalid one is ignored. A percentage resolves only against a parent
+     * with a definite height. `0`, `Infinity`, `''` and `null` mean no limit
+     * from this prop, so the `style` prop’s `maxHeight` applies instead.
+     */
     maxHeight?: null | number | string;
     maxLength?: number;
     min?: number;
+    /** Minimum height for multi-line inputs (same values as maxHeight) */
     minHeight?: null | number | string;
     minLength?: number;
     /**
