@@ -165,14 +165,23 @@ type Props = AriaAttributes & {
     /** Maximum numeric value (for number inputs) */
     max?: number;
 
-    /** Maximum height for multi-line inputs (px or CSS value) */
-    maxHeight?: number | string;
+    /**
+     * Maximum height for multi-line inputs: a number (or numeric string) is
+     * px, any other valid string is a CSS length (`8rem`, `50vh`, `calc()`,
+     * `%`). Invalid strings are ignored, and a percentage resolves only
+     * against a parent with a definite height, otherwise it imposes no limit.
+     * 0, Infinity, '' and null mean no limit from this prop.
+     */
+    maxHeight?: null | number | string;
 
     /** Maximum number of characters allowed */
     maxLength?: number;
 
     /** Minimum numeric value (for number inputs) */
     min?: number;
+
+    /** Minimum height for multi-line inputs (same values as maxHeight) */
+    minHeight?: null | number | string;
 
     /** Minimum number of characters required */
     minLength?: number;
