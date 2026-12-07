@@ -274,7 +274,11 @@ ships it. For each bump:
 - Treat PR review comments as an issue tracker: reply on each actionable
   comment's own thread, documenting how it was addressed — the change that
   was made (a commit reference is helpful), or the rationale if we're not
-  making one.
+  making one. A run of similar nits — a dozen comment rewordings, say — can
+  be answered once in a PR-level comment naming them.
+- Commit hashes referenced in these replies can drift after a rebase.
+  That’s fine — don’t spend time keeping past replies’ commit references in
+  sync.
 
 ## Known caveat
 
