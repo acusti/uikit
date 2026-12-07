@@ -121,33 +121,10 @@
     overflow-wrap: anywhere;
 }
 
-/* the example’s own trigger button, drawn as the generated one is */
-.playground-instance .uktdropdown button {
-    padding: 0.375rem 0.625rem;
-    border: var(--rule) solid var(--ink);
-    border-radius: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font: inherit;
-}
-
-/*
- * a fill the Dropdown example sets inline once a value is picked or typed
- * (a picked state, and the trigger’s text names it too). A value that isn’t
- * a colour is invalid at computed-value time, so the trigger is left
- * unfilled.
- */
-.playground-instance .uktdropdown :is(.uktdropdown-trigger, button) {
-    background-color: var(--playground-trigger-fill, var(--paper));
-}
-
-/* black or white text, whichever contrasts more with the fill */
-.playground-instance .uktdropdown :is(.uktdropdown-trigger, button) {
-    color: contrast-color(var(--playground-trigger-fill, var(--paper)));
-}
-
+/* a dropdown’s search field is drawn by kit-theme.css, and filled by its
+   --uktdd-trigger-bg-color, which a background here would outweigh */
 .playground-instance .uktinputtext,
-.playground-instance input,
+.playground-instance input:not(.uktdropdown-trigger),
 .playground-instance textarea {
     padding: 0.375rem 0.5rem;
     border: var(--rule) solid var(--ink);

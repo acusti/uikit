@@ -11,10 +11,17 @@ export type JSXElement = {
     props?: ReadonlyArray<readonly [string, JSXPropValue]>;
 };
 
-export type JSXNode = JSXElement | string;
+/**
+ * A component’s module beyond its JSX: more imports, and statements before
+ * its return (state, say) that the JSX’s expressions read
+ */
+export type JSXModule = {
+    element: JSXElement;
+    imports?: ReadonlyArray<ModuleImport>;
+    statements?: ReadonlyArray<string>;
+};
 
-/** a prop value: JSON, or `true` printed as a bare attribute */
-export type JSXPropValue = JsonValue;
+export type JSXNode = JSXElement | JSXExpression | string;
 
 export type ModuleImport = {
     /** the export to import, or 'default' */
@@ -23,6 +30,20 @@ export type ModuleImport = {
     localName: string;
     source: string;
 };
+
+/**
+ * a prop value: JSON, `true` printed as a bare attribute, or an expression
+ * printed as is
+ */
+export type JSXPropValue = JsonValue | JSXExpression;
+
+/** code printed as written, in braces: a handler, or a read of state */
+export class JSXExpression {
+    readonly code: string;
+    constructor(code: string) {
+        this.code = code;
+    }
+}
 
 export const INDENT = '    ';
 export const PRINT_WIDTH = 90;
@@ -94,6 +115,7 @@ export function printValue(value: JsonValue, indent = '', width = PRINT_WIDTH): 
 
 function printProp([name, value]: readonly [string, JSXPropValue], indent: string) {
     if (value === true) return name;
+    if (value instanceof JSXExpression) return `${name}={${value.code}}`;
     // a string prints as a JSX attribute string unless it needs an escape,
     // which an attribute string can’t hold, or has an & that JSX would read
     // as the start of an entity (&amp; would print as &)
@@ -111,6 +133,7 @@ function needsExpression(text: string) {
 }
 
 function printChild(child: JSXNode, indent: string): string {
+    if (child instanceof JSXExpression) return `${indent}{${child.code}}`;
     if (typeof child !== 'string') return printElement(child, indent);
     return `${indent}${needsExpression(child) ? `{${printString(child)}}` : child}`;
 }
@@ -132,9 +155,12 @@ export function printElement(element: JSXElement, indent = ''): string {
     }
     if (children.length === 0) return openingTag;
 
-    // a single short text child stays on the tag’s line
+    // a single short text or expression child stays on the tag’s line
     const [onlyChild] = children;
-    if (children.length === 1 && typeof onlyChild === 'string') {
+    if (
+        children.length === 1 &&
+        (typeof onlyChild === 'string' || onlyChild instanceof JSXExpression)
+    ) {
         const line = `${openingTag}${printChild(onlyChild, '')}</${element.name}>`;
         if (!line.includes('\n') && line.length <= PRINT_WIDTH) return line;
     }
@@ -146,7 +172,11 @@ export function printElement(element: JSXElement, indent = ''): string {
  * A module that renders the element from a component named Example: what
  * the code view shows, ready to paste into an app
  */
-export function printModule(element: JSXElement, imports: ReadonlyArray<ModuleImport>) {
+export function printModule(
+    element: JSXElement,
+    imports: ReadonlyArray<ModuleImport>,
+    statements: ReadonlyArray<string> = [],
+) {
     const importLines = imports.map(({ exportName, localName, source }) => {
         if (exportName === 'default') return `import ${localName} from '${source}';`;
         const specifier =
@@ -164,6 +194,10 @@ export function printModule(element: JSXElement, imports: ReadonlyArray<ModuleIm
         ...importLines,
         '',
         'export default function Example() {',
+        // each line of a statement, which may span several, indented once
+        ...statements.flatMap((statement) =>
+            statement.split('\n').map((line) => `${INDENT}${line}`),
+        ),
         body,
         '}',
         '',
