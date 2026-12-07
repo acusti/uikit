@@ -42,15 +42,12 @@ export default function CompilerExamples() {
                     <h4 className="playground-label" id={`${id}-source`}>
                         As written
                     </h4>
-                    <pre
+                    <Highlighted
                         aria-labelledby={`${id}-source`}
-                        className="demo-code toolchain-code"
-                        // focusable so a keyboard can scroll it
-                        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                        tabIndex={0}
-                    >
-                        {example.source}
-                    </pre>
+                        className="demo-code demo-code-ink toolchain-code"
+                        // the build highlighted each example it compiled
+                        segments={compiled?.sourceHighlighted ?? [[example.source, '']]}
+                    />
                 </div>
                 <div className="demo-cell">
                     <h4 className="playground-label">As compiled</h4>

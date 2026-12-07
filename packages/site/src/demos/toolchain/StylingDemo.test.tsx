@@ -10,6 +10,7 @@ import StylingDemo from './StylingDemo.js';
 const STATS: SiteStats = {
     compiler: { kit: { components: 0, hooks: 0 }, site: { components: 0, hooks: 0 } },
     css: {
+        highlighted: {},
         sheets: [
             {
                 bytes: 900,
@@ -30,10 +31,15 @@ const STATS: SiteStats = {
 
 vi.mock('./stats.js', async (importOriginal) => ({
     ...(await importOriginal<typeof stats>()),
-    useSiteStats: () => STATS,
+    useSiteStats: () => current,
 }));
 
-afterEach(cleanup);
+let current: SiteStats = STATS;
+
+afterEach(() => {
+    cleanup();
+    current = STATS;
+});
 
 describe('the styling demo', () => {
     it('shows the sheet as written, in the HTML and in the client’s JavaScript', () => {
@@ -45,6 +51,32 @@ describe('the styling demo', () => {
         );
         expect(text).toContain('url: "/assets/sheet-demo-abc.css"');
         expect(text).toContain('the sheet’s text isn’t in it');
+    });
+
+    it('shows the build’s highlighting only for the text it highlighted', () => {
+        const source = STATS.css.sources['src/demos/toolchain/sheet-demo.css'];
+        current = {
+            ...STATS,
+            css: {
+                ...STATS.css,
+                highlighted: {
+                    'src/demos/toolchain/sheet-demo.css': {
+                        client: [['{ stale }', 'tok-string']],
+                        html: [],
+                        source: [
+                            [source.slice(0, 19), ''],
+                            [source.slice(19, 23), 'tok-className'],
+                            [source.slice(23), ''],
+                        ],
+                    },
+                },
+            },
+        };
+        render(<StylingDemo />);
+        const highlighted = document.querySelectorAll('.code-highlight .tok-className');
+        expect([...highlighted].map((span) => span.textContent)).toEqual(['card']);
+        // segments for other text than the cell shows are left out
+        expect(document.querySelector('.tok-string')).toBeNull();
     });
 
     it('links to how this site is built by the id that demo carries', () => {

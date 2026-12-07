@@ -27,7 +27,8 @@ declare module 'virtual:compiled-sources' {
 
     /**
      * what the plugin emits for each source the site ships, keyed by source
-     * text: its code, diagnostics and the code as highlighted segments
+     * text: its code, diagnostics and the code as highlighted segments (and,
+     * for the compiler demo’s examples, the source too)
      */
     const compiledSources: Readonly<
         Record<
@@ -37,6 +38,8 @@ declare module 'virtual:compiled-sources' {
                 readonly errors: Array<OxcError>;
                 readonly fatal: boolean;
                 readonly highlighted: ReadonlyArray<readonly [string, string]>;
+                /** the source highlighted, for the compiler demo’s examples */
+                readonly sourceHighlighted?: ReadonlyArray<readonly [string, string]>;
             }
         >
     >;
@@ -44,8 +47,13 @@ declare module 'virtual:compiled-sources' {
 }
 
 declare module 'virtual:svg-react-examples' {
-    /** the module vite-plugin-svg-react generates for each SVG, by its path from the site root */
-    const examples: Readonly<Record<string, string>>;
+    /**
+     * the module vite-plugin-svg-react generates for each SVG, by its path
+     * from the site root, as highlighted segments
+     */
+    const examples: Readonly<
+        Record<string, { readonly highlighted: ReadonlyArray<readonly [string, string]> }>
+    >;
     export default examples;
 }
 

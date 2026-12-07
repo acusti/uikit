@@ -112,8 +112,9 @@ const compilerTransformOptions = {
 };
 
 // Exports what the plugin emits for each source the site ships
-// (src/live/sources.ts), with its diagnostics and highlighted, keyed by
-// source text: a page can show compiled code without the compiler, and the
+// (src/live/sources.ts), with its diagnostics and highlighted (and, for the
+// compiler demo’s examples, the source highlighted too), keyed by source
+// text: a page can show compiled code without the compiler, and the
 // Compiled tab needs the WASM worker only for code the visitor changed. It
 // uses the native build of the bindings the worker runs as WASM, whose
 // output is byte-identical.
@@ -132,8 +133,10 @@ function compiledSources() {
             runnerImport('/src/live/sources.ts', { configFile: false, root }),
             runnerImport('/src/live/highlight.ts', { configFile: false, root }),
         ]);
-        const { getShippedSources } = sources.module;
+        const { getExampleSources, getShippedSources } = sources.module;
         const { highlight } = highlighter.module;
+        // the compiler demo shows its examples as written too
+        const examples = new Set(getExampleSources());
         const compiled = {};
         for (const source of getShippedSources()) {
             const { code, errors, fatal } = await transform(
@@ -146,6 +149,7 @@ function compiledSources() {
                 errors,
                 fatal,
                 highlighted: fatal ? [] : highlight(code),
+                ...(examples.has(source) ? { sourceHighlighted: highlight(source) } : {}),
             };
         }
         return {

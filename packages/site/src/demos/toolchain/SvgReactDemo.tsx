@@ -7,6 +7,7 @@ import generated from 'virtual:svg-react-examples';
 import Playground from '../../playground/Playground.js';
 import { defineEntry } from '../../playground/registry.js';
 import Triangle from '../../shapes/triangle.svg?react';
+import Highlighted from '../../Highlighted.js';
 import DemoFrame from '../DemoFrame.js';
 import toolchainSheet from './toolchain.css?sheet';
 
@@ -77,15 +78,11 @@ export default function SvgReactDemo() {
                 <h4 className="playground-label" id={`${id}-code`}>
                     {SVG_FILE.replace(/^src\//, '')}?react
                 </h4>
-                <pre
+                <Highlighted
                     aria-labelledby={`${id}-code`}
                     className="demo-code demo-code-ink toolchain-code"
-                    // focusable so a keyboard can scroll it
-                    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                    tabIndex={0}
-                >
-                    {generated[SVG_FILE]}
-                </pre>
+                    segments={generated[SVG_FILE].highlighted}
+                />
             </DemoFrame>
         </>
     );
