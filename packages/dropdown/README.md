@@ -246,6 +246,16 @@ These are _newly available_ Baseline features: they work in up-to-date
 browser versions but not in ones predating that support, which the
 component requires.
 
+Safari places a body against a trigger that is `position: fixed` as if the
+page hadn’t scrolled
+([WebKit bug 295002](https://bugs.webkit.org/show_bug.cgi?id=295002)): once
+the page has scrolled, the body opens away from the trigger by the distance
+scrolled, and can land outside the window. A trigger in normal flow or
+absolutely positioned isn’t affected, so a trigger that floats over the
+page can be absolutely positioned and scroll with it instead. If a trigger
+has to stay put while the page scrolls under it, test it in Safari on a
+scrolled page.
+
 The [trigger chevron](#the-trigger-chevron) also uses `clip-path: shape()`
 ([Baseline 2026](https://developer.mozilla.org/en-US/docs/Web/CSS/basic-shape/shape))
 where it’s supported, for a stroke you can set, and falls back to an SVG
