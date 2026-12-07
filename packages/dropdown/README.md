@@ -229,6 +229,50 @@ Override any of the `--uktdd-body-bg-color*` / `--uktdd-body-color*` /
 instead, so it stays visible against a menubar trigger that the consumer
 has styled with its own background, independent of the page’s color scheme.
 
+`--uktdd-trigger-bg-color` fills the trigger the dropdown renders (the
+button, or the search field of a searchable dropdown), and
+`--uktdd-trigger-color` sets its text color. Set them on the dropdown,
+through `style`, or on an ancestor, so the fill can follow state:
+
+```tsx
+<Dropdown style={{ '--uktdd-trigger-bg-color': color }}>…</Dropdown>
+```
+
+Either works on its own: a fill without a text color, or a text color
+without a fill. With only the fill set, the text is black or white,
+whichever contrasts more with it, through `contrast-color()` where it’s
+supported; set `--uktdd-trigger-color` to choose the text color yourself:
+
+```tsx
+<Dropdown
+    style={{
+        '--uktdd-trigger-bg-color': color,
+        '--uktdd-trigger-color': textColor,
+    }}
+>
+    …
+</Dropdown>
+```
+
+While neither is set, the trigger keeps whatever background and text color
+the browser or your own styles give it. While one is set, it wins over
+element-level styles, resets such as Tailwind’s preflight, and layered
+rules, but your own unlayered rules for `.uktdropdown-trigger` win over it.
+The default text color follows `--uktdd-trigger-bg-color`, not a background
+your own styles set. It also ignores transparency: to show no fill, leave
+the property unset rather than setting `transparent`, and set the text
+color along with a translucent fill. While either is set, a search field’s
+placeholder takes a fainter version of the trigger’s text color, and a
+disabled trigger is dimmed.
+
+The properties inherit, so you can set them on the dropdown or any
+ancestor, but not on the trigger itself, since the queries that apply them
+ask the trigger’s parent. A dropdown nested in another’s body doesn’t
+inherit them from outside that body, from the outer dropdown or any
+ancestor: set them on the nested dropdown itself. A custom trigger gets the
+colors if it has the `uktdropdown-trigger` class, as with the
+[trigger chevron](#the-trigger-chevron).
+
 ## Browser Support
 
 `Dropdown` relies on two web-platform features, both now
@@ -254,6 +298,13 @@ mask at the default stroke where it isn’t. Turning it off with
 ([Baseline 2026](https://developer.mozilla.org/en-US/docs/Web/CSS/@container#container_style_queries));
 without them (Firefox before 151), the chevron is hidden but keeps its
 space.
+
+`--uktdd-trigger-bg-color` and `--uktdd-trigger-color` rely on container
+style queries too; without them, the trigger keeps its own colors. The
+default text color for a fill uses `contrast-color()`
+([Baseline 2026](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/contrast-color));
+without it, the trigger keeps its own text color, so set
+`--uktdd-trigger-color` along with the fill where that matters.
 
 ## API Reference
 
@@ -499,6 +550,8 @@ Colors (see [Color Scheme](#color-scheme)):
 | `--uktdd-body-border-color`               | `color-mix(in oklab, currentColor 15%, transparent)` |
 | `--uktdd-body-box-shadow`                 | `0 8px 18px rgba(0, 0, 0, 0.25)`                     |
 | `--uktdd-menubar-trigger-bg-color-active` | `color-mix(in oklab, currentColor 12%, transparent)` |
+| `--uktdd-trigger-bg-color`                | none (the trigger keeps its own background)          |
+| `--uktdd-trigger-color`                   | `contrast-color()` of the fill, where supported      |
 
 Typography, sizing, and spacing:
 
