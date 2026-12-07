@@ -47,6 +47,17 @@ bun run tsc
 bun run format
 ```
 
+## Tests
+
+- Don’t assert on the contents of CSS, SVG, or other static asset files,
+  and don’t load CSS into the test DOM to check `getComputedStyle` values.
+  Tests may assert on the classes a component renders (the component/CSS
+  contract), but the styles those classes resolve to belong to the
+  stylesheet. Restyling should not require edits to a `.ts`/`.tsx` file.
+- The exception is an accessibility check that can only be made against the
+  CSS itself, such as `packages/site/src/contrast.test.ts`, which holds
+  every text color and background the site’s stylesheets pair to WCAG AA.
+
 ## Commits
 
 - One commit per logical change, limited to the files it touches — optimize
