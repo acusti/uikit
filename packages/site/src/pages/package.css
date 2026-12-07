@@ -75,12 +75,28 @@
     margin-left: -0.05em;
     font-size: min(
         var(--step-4),
-        calc(100cqi * 0.95 / (var(--chars) * var(--font-sans-bold-advance)))
+        calc(100cqi * 0.88 / (var(--chars) * var(--font-sans-bold-advance)))
     );
     font-weight: var(--weight-bold);
     /* looser than other display type, so the hyphens in a name stay apart */
     letter-spacing: -0.025em;
     line-height: var(--leading-display);
+}
+
+/*
+ * The estimate above uses the face’s average advance, so it leaves room for
+ * a name of wide letters (matchmaking’s m’s), and names that already fit
+ * end up a little short of the column. Where the browser can fit text
+ * itself, the name starts at the full display size instead and shrinks to
+ * exactly the column’s width, on one line, so a hyphenated name shrinks
+ * rather than wrapping.
+ */
+@supports (text-fit: shrink) {
+    .package-title {
+        font-size: var(--step-4);
+        text-fit: shrink;
+        white-space: nowrap;
+    }
 }
 
 .package-status {
