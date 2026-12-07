@@ -102,7 +102,6 @@ export default function LiveEditor({ initialCode, title }: Props) {
     const tabRefs = useRef(new Map<Tab, HTMLButtonElement>());
 
     useEffect(() => () => clearTimeout(timerRef.current), []);
-    useEffect(prefetchCompiler, []);
     const good = goodRuns.at(-1);
     // in the commit itself: an event or timer can fire between a commit and
     // its passive effects, and must find the runs that are now on screen
@@ -148,6 +147,9 @@ export default function LiveEditor({ initialCode, title }: Props) {
             setRun({ evaluation, id: runId, source });
         }, DEBOUNCE_MS);
     };
+
+    // the visitor points at or focuses Compiled
+    const handleCompiledIntent = () => prefetchCompilerFor(run.source);
 
     const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         const index = TABS.findIndex((item) => item.id === tab);
@@ -283,6 +285,12 @@ export default function LiveEditor({ initialCode, title }: Props) {
                             id={`${id}-${item.id}-tab`}
                             key={item.id}
                             onClick={() => setTab(item.id)}
+                            onFocus={
+                                item.id === 'compiled' ? handleCompiledIntent : undefined
+                            }
+                            onPointerEnter={
+                                item.id === 'compiled' ? handleCompiledIntent : undefined
+                            }
                             ref={(element) => {
                                 if (element == null) tabRefs.current.delete(item.id);
                                 else tabRefs.current.set(item.id, element);
@@ -354,4 +362,16 @@ function OnCommit({ onCommit }: { onCommit: () => void }) {
         return () => clearTimeout(timer);
     }, []);
     return null;
+}
+
+// starts downloading the compiler unless the build compiled `source`, which
+// the Compiled tab then shows without one. The lookup loads as compile()
+// loads it, outside the component, where React Compiler can’t follow import(),
+// and a failure to load it is left for compile() to report once the tab opens.
+function prefetchCompilerFor(source: string) {
+    void import('./precompiled.js')
+        .then(({ getPrecompiled }) => {
+            if (getPrecompiled(source) == null) prefetchCompiler();
+        })
+        .catch(() => undefined);
 }

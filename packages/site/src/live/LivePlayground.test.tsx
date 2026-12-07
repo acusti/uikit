@@ -7,6 +7,9 @@ import { registry } from '../playground/entries.js';
 import { DEBOUNCE_MS } from './LiveEditor.js';
 import type { CompileResult } from './compiler.js';
 import LivePlayground from './LivePlayground.js';
+// loaded before any test fires an intent, so the Compiled tab’s lookup in it
+// settles within a macrotask whichever test runs first
+import './precompiled.js';
 
 // the WASM compiler has its own test (compiler.test.ts); this one echoes the
 // source it was asked to compile
@@ -15,10 +18,8 @@ const compile = vi.hoisted(() =>
         Promise.resolve({ code: `// compiled\n${source}`, errors: [], fatal: false }),
     ),
 );
-vi.mock(import('./compiler.js'), () => ({
-    compile,
-    prefetchCompiler: () => undefined,
-}));
+const prefetchCompiler = vi.hoisted(() => vi.fn<() => void>());
+vi.mock(import('./compiler.js'), () => ({ compile, prefetchCompiler }));
 
 afterEach(() => {
     cleanup();
@@ -103,6 +104,41 @@ describe('LivePlayground', () => {
         expect(
             document.querySelector('[role="tabpanel"][hidden] .cm-editor'),
         ).not.toBeNull();
+    });
+
+    // the compiler is about 1.5 MB gzipped: a visitor who edits but never
+    // opens Compiled, or opens it on code the build compiled, shouldn't
+    // download it
+    describe.each([
+        ['points at', fireEvent.pointerEnter],
+        ['focuses', fireEvent.focus],
+    ])('when the visitor %s a tab', (_intent, fire) => {
+        // the handler looks the source up in precompiled.js, imported above
+        const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+        it('prefetches no compiler for Code, or for Compiled on the forked example', async () => {
+            prefetchCompiler.mockClear();
+            await fork();
+            fire(screen.getByRole('tab', { name: 'Code' }));
+            fire(screen.getByRole('tab', { name: 'Compiled' }));
+            await settle();
+            expect(prefetchCompiler).not.toHaveBeenCalled();
+        });
+
+        it('prefetches the compiler for Compiled on edited code', async () => {
+            prefetchCompiler.mockClear();
+            await fork();
+            vi.useFakeTimers();
+            await setCode(
+                'export default function Example() {\n    return <p>Hi</p>;\n}\n',
+            );
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+            vi.useRealTimers();
+            // the edit is the editor’s source once its run is on screen
+            await screen.findByText('The code runs.');
+            fire(screen.getByRole('tab', { name: 'Compiled' }));
+            await vi.waitFor(() => expect(prefetchCompiler).toHaveBeenCalledOnce());
+        });
     });
 
     it('compiles the code being edited in the Compiled tab', async () => {
