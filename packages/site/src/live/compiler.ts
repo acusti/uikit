@@ -35,9 +35,10 @@ export const TRANSFORM_OPTIONS: TransformOptions = __COMPILER_TRANSFORM_OPTIONS_
 let isPrefetched = false;
 
 /**
- * Prefetches the compiler’s wasm at idle priority, for a visitor who might
- * open the Compiled tab on code the build didn’t compile: called on the first
- * “Edit code”, since that’s where such code can first appear
+ * Prefetches the compiler’s wasm at idle priority, for a visitor about to open
+ * the Compiled tab on code the build didn’t compile: called when they point at
+ * or focus that tab with such code in the editor, so one who never points at
+ * or focuses it, or does so only on the example as forked, never downloads it
  */
 export function prefetchCompiler() {
     if (isPrefetched || typeof document === 'undefined') return;
