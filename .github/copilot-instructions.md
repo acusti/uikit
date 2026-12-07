@@ -1,51 +1,12 @@
-# Copilot Instructions
+# GitHub Copilot Instructions
 
-Keep repository context minimal.
+The conventions for this repository live in [AGENTS.md](../AGENTS.md), and
+the architecture, setup and command reference live in
+[README.md](../README.md). Read AGENTS.md before writing or reviewing code
+here, and follow it over anything inferred from the surrounding code.
 
-## Repo-specific rules
-
-- Use Bun from the repository root
-- Use the Bun version `packageManager` pins
-- `bun run build` builds workspaces in dependency order and excludes
-  `@acusti/uikit-docs` and `@acusti/uikit-site`
-- `bun run buildall` includes both
-- CI doesn’t build the site; Netlify does, for deploy previews and
-  production. After changing `packages/site`, build it with
-  `bun run --filter '@acusti/uikit-site' build`, which needs the other
-  packages built first
-- `bun run dev` starts Storybook for `@acusti/uikit-docs`
-- For one workspace, use `bun run --filter '@acusti/<pkg>' <script>`
-
-## Common commands
-
-```bash
-bun install
-bun run build
-bun run buildall
-bun run dev
-bun run test
-bun run lint
-bun run tsc
-bun run format
-bun run format:check
-```
-
-## Validation
-
-- Prefer targeted validation while iterating
-- Before handing off broad or cross-package changes, run:
-
-```bash
-bun run build
-bun run test
-bun run lint
-bun run tsc
-bun run format
-```
-
-## Known caveat
-
-- In sandboxed or network-restricted environments,
-  `packages/post/src/index.test.ts` has 2 tests that may fail because they
-  depend on `countries.trevorblades.com`; treat those as expected external
-  failures unless the task is about that integration
+This file holds no rules of its own on purpose: Copilot code review and the
+coding agent read AGENTS.md directly, so a second copy of the rules here
+can only drift out of step with it. It stays behind as a pointer for the
+Copilot surfaces that don’t read AGENTS.md — GitHub.com Chat and VS Code
+code review.
