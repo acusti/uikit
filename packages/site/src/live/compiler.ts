@@ -9,7 +9,7 @@ import type {
 } from '@oxc-transform-react/binding-wasm32-wasip1';
 import wasmURL from '@oxc-transform-react/binding-wasm32-wasip1/wasm?url';
 
-import type { Segment } from './highlight.js';
+import type { Segment } from '../Highlighted.js';
 
 export type CompileRequest = { id: number; options: TransformOptions; source: string };
 export type CompileResponse = CompileResult & { id: number };

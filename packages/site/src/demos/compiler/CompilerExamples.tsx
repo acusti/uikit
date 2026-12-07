@@ -4,8 +4,8 @@
 import { Style } from '@acusti/styling';
 import { useId, useState } from 'react';
 
+import Highlighted from '../../Highlighted.js';
 import { getPosition } from '../../live/position.js';
-import Highlighted from '../../live/Highlighted.js';
 import { getPrecompiled } from '../../live/precompiled.js';
 import DemoFrame from '../DemoFrame.js';
 import toolchainSheet from '../toolchain/toolchain.css?sheet';

@@ -6,8 +6,7 @@
 import { classHighlighter, highlightCode } from '@lezer/highlight';
 import { parser } from '@lezer/javascript';
 
-/** a run of text and its classes (empty for plain text) */
-export type Segment = readonly [text: string, classes: string];
+import type { Segment } from '../Highlighted.js';
 
 const tsxParser = parser.configure({ dialect: 'jsx ts' });
 

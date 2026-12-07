@@ -1,9 +1,12 @@
 /*
  * Highlighted code: the tok-* classes @lezer/highlight’s classHighlighter
- * gives each token, in the live editor and in code shown as spans. Code
- * always sits on ink, where all three process colours pass WCAG AA as text
- * (cyan 8.9:1, magenta 5.0:1, yellow 14.5:1), so this is the one place they
- * set text: contrast.test.ts checks each rule here against ink.
+ * gives each token, in the live editor and in code shown as spans. The
+ * Playground’s static code view gets only the classes playground/tokenize.ts
+ * emits, so colouring another class here means teaching that lexer (and its
+ * test) the class too. Code always sits on ink, where all three process
+ * colours pass WCAG AA as text (cyan 8.9:1, magenta 5.0:1, yellow 14.5:1), so
+ * this is the one place they set text: contrast.test.ts checks each rule
+ * here against ink.
  */
 .code-highlight .tok-keyword,
 .code-highlight .tok-bool,
