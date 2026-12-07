@@ -140,81 +140,92 @@ export default function siteBuild({ root, svgReactOptions }) {
         environment.config.consumer === 'client' && environment.mode === 'build';
 
     return {
-        async generateBundle(_options, bundle) {
-            if (!isClientBuild(this.environment)) return;
-            const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
-            const javaScript = chunks.map((chunk) => chunk.code).join('\n');
-            const sheets = [];
-            for (const file of Object.values(bundle)) {
-                if (file.type !== 'asset' || !file.fileName.endsWith('.css')) continue;
-                const css = String(file.source);
-                const original = file.originalFileNames[0];
-                sheets.push({
-                    // the path from the site root, as the sheet’s href has it
-                    href:
-                        original == null
-                            ? null
-                            : toPosix(relative(root, resolve(root, original))),
-                    inJavaScript: javaScript.includes(getProbe(css)),
-                    url: `/${file.fileName}`,
-                    ...getSizes(css),
-                });
-            }
-            sheets.sort((first, second) => (first.url < second.url ? -1 : 1));
-            // what ships: the memoized functions whose declarations are still
-            // in a chunk’s rendered code (a bundler may suffix a name with $1),
-            // and the SVGs imported with ?react
-            const memoized = [];
-            const svgFiles = new Set();
-            for (const chunk of chunks) {
-                for (const [id, module] of Object.entries(chunk.modules)) {
-                    if (id.startsWith(SVG_REACT_PREFIX)) {
-                        svgFiles.add(
-                            toPosix(relative(root, id.slice(SVG_REACT_PREFIX.length))),
-                        );
-                    }
-                    for (const item of memoizedById.get(id) ?? []) {
-                        if (isDeclaredIn(module.code ?? '', item.name))
-                            memoized.push(item);
+        generateBundle: {
+            // after Vite’s own, which takes its hash-update marker out of
+            // each .css asset: this reads the sheets as they ship
+            order: 'post',
+            async handler(_options, bundle) {
+                if (!isClientBuild(this.environment)) return;
+                const chunks = Object.values(bundle).filter(
+                    (file) => file.type === 'chunk',
+                );
+                const javaScript = chunks.map((chunk) => chunk.code).join('\n');
+                const sheets = [];
+                for (const file of Object.values(bundle)) {
+                    if (file.type !== 'asset' || !file.fileName.endsWith('.css'))
+                        continue;
+                    const css = String(file.source);
+                    const original = file.originalFileNames[0];
+                    sheets.push({
+                        // the path from the site root, as the sheet’s href has it
+                        href:
+                            original == null
+                                ? null
+                                : toPosix(relative(root, resolve(root, original))),
+                        inJavaScript: javaScript.includes(getProbe(css)),
+                        url: `/${file.fileName}`,
+                        ...getSizes(css),
+                    });
+                }
+                sheets.sort((first, second) => (first.url < second.url ? -1 : 1));
+                // what ships: the memoized functions whose declarations are still
+                // in a chunk’s rendered code (a bundler may suffix a name with $1),
+                // and the SVGs imported with ?react
+                const memoized = [];
+                const svgFiles = new Set();
+                for (const chunk of chunks) {
+                    for (const [id, module] of Object.entries(chunk.modules)) {
+                        if (id.startsWith(SVG_REACT_PREFIX)) {
+                            svgFiles.add(
+                                toPosix(
+                                    relative(root, id.slice(SVG_REACT_PREFIX.length)),
+                                ),
+                            );
+                        }
+                        for (const item of memoizedById.get(id) ?? []) {
+                            if (isDeclaredIn(module.code ?? '', item.name))
+                                memoized.push(item);
+                        }
                     }
                 }
-            }
-            const count = (source, kind) =>
-                memoized.filter((item) => item.source === source && item.kind === kind)
-                    .length;
-            const sources = {};
-            for (const path of SOURCE_SHEETS) {
-                sources[path] = await readFile(join(root, path), 'utf8');
-            }
-            const stats = {
-                compiler: {
-                    kit: {
-                        components: count('kit', 'component'),
-                        hooks: count('kit', 'hook'),
+                const count = (source, kind) =>
+                    memoized.filter(
+                        (item) => item.source === source && item.kind === kind,
+                    ).length;
+                const sources = {};
+                for (const path of SOURCE_SHEETS) {
+                    sources[path] = await readFile(join(root, path), 'utf8');
+                }
+                const stats = {
+                    compiler: {
+                        kit: {
+                            components: count('kit', 'component'),
+                            hooks: count('kit', 'hook'),
+                        },
+                        site: {
+                            components: count('site', 'component'),
+                            hooks: count('site', 'hook'),
+                        },
                     },
-                    site: {
-                        components: count('site', 'component'),
-                        hooks: count('site', 'hook'),
+                    css: { sheets, sources },
+                    javaScript: {
+                        bytes: Buffer.byteLength(javaScript),
+                        // what every page loads: the entry chunk (the site has no other static chunk)
+                        entryBytes: chunks
+                            .filter((chunk) => chunk.isEntry)
+                            .reduce(
+                                (total, chunk) => total + Buffer.byteLength(chunk.code),
+                                0,
+                            ),
                     },
-                },
-                css: { sheets, sources },
-                javaScript: {
-                    bytes: Buffer.byteLength(javaScript),
-                    // what every page loads: the entry chunk (the site has no other static chunk)
-                    entryBytes: chunks
-                        .filter((chunk) => chunk.isEntry)
-                        .reduce(
-                            (total, chunk) => total + Buffer.byteLength(chunk.code),
-                            0,
-                        ),
-                },
-                svg: [...svgFiles].sort((first, second) => (first < second ? -1 : 1)),
-            };
-            this.emitFile({
-                fileName: STATS_FILE,
-                source: `${JSON.stringify(stats, null, 2)}\n`,
-                type: 'asset',
-            });
+                    svg: [...svgFiles].sort((first, second) => (first < second ? -1 : 1)),
+                };
+                this.emitFile({
+                    fileName: STATS_FILE,
+                    source: `${JSON.stringify(stats, null, 2)}\n`,
+                    type: 'asset',
+                });
+            },
         },
         async load(id) {
             if (id === svgReactExamplesId) {
