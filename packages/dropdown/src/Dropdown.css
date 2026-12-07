@@ -155,6 +155,56 @@
     white-space: nowrap;
 }
 
+/* --uktdd-trigger-bg-color fills the trigger and --uktdd-trigger-color sets
+   its text, each on its own. Each rule sits in a style query that asks the
+   trigger’s parent whether its property is set (it inherits from the
+   dropdown or an ancestor), so while it isn’t, the rule doesn’t exist and
+   the trigger keeps whatever the browser or a stylesheet gives it. While
+   set, class specificity beats element resets and layered styles, and a
+   consumer’s own unlayered rule for .uktdropdown-trigger still wins. */
+@container style(--uktdd-trigger-bg-color) {
+    .uktdropdown-trigger {
+        background-color: var(--uktdd-trigger-bg-color);
+    }
+}
+
+/* a fill’s default text: black or white, whichever contrasts more with it */
+@supports (color: contrast-color(white)) {
+    @container style(--uktdd-trigger-bg-color) {
+        .uktdropdown-trigger {
+            color: contrast-color(var(--uktdd-trigger-bg-color));
+        }
+    }
+}
+
+/* after the default, so a text color set wins over it */
+@container style(--uktdd-trigger-color) {
+    .uktdropdown-trigger {
+        color: var(--uktdd-trigger-color);
+    }
+}
+
+/* while either is set, a search field’s placeholder follows the trigger’s
+   text (the browser’s fixed grey can vanish on a fill), and a disabled
+   trigger is dimmed, since the colors set here replace the browser’s
+   disabled ones */
+@container style(--uktdd-trigger-bg-color) or style(--uktdd-trigger-color) {
+    .uktdropdown-trigger::placeholder {
+        color: color-mix(in srgb, currentColor 65%, transparent);
+    }
+
+    .uktdropdown-trigger:disabled {
+        opacity: 0.5;
+    }
+}
+
+/* a dropdown nested in another’s body doesn’t inherit its trigger colors:
+   they follow one dropdown’s state */
+:where(.uktdropdown-body) {
+    --uktdd-trigger-bg-color: initial;
+    --uktdd-trigger-color: initial;
+}
+
 /* the chevron: currentColor cut to shape by this mask, or by the shape()
    clip below where supported; :where() lets any consumer rule win */
 :where(.uktdropdown-trigger)::after {
