@@ -461,8 +461,8 @@ export default function InputText({
         ? {
               ...style,
               ...(SUPPORTS_FIELD_SIZING && { fieldSizing: 'content' as const }),
-              ...(!isHeightEmpty(maxHeight) && { maxHeight }),
-              ...(!isHeightEmpty(minHeight) && { minHeight }),
+              ...(!isHeightEmpty(maxHeight) && { maxHeight: toCSSHeight(maxHeight) }),
+              ...(!isHeightEmpty(minHeight) && { minHeight: toCSSHeight(minHeight) }),
           }
         : style;
 
@@ -526,6 +526,16 @@ function isHeightEmpty(
     value?: null | number | string,
 ): value is '' | null | typeof Infinity | undefined {
     return value == null || value === '' || value === 0 || value === Infinity;
+}
+
+const BARE_NUMBER_REGEXP = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
+
+// A number is px to React, but a bare numeric string like "90" isn’t a valid
+// CSS length, so treat it as px as well
+function toCSSHeight(value: number | string) {
+    if (typeof value !== 'string') return value;
+    const trimmedValue = value.trim();
+    return BARE_NUMBER_REGEXP.test(trimmedValue) ? `${trimmedValue}px` : value;
 }
 
 // Whether a key event is of a key that an IME is taking: Enter to commit a
