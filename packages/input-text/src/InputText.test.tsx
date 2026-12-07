@@ -914,42 +914,73 @@ describe('InputText.tsx', () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
-    it('respects minHeight prop for multiLine inputs', async () => {
-        const user = userEvent.setup();
-        render(<InputText initialValue="" minHeight={100} multiLine rows={1} />);
+    // NOTE happy-dom does no layout, so these tests check what the fallback
+    // hands to the browser to clamp, not the clamped height itself
+
+    it.each([
+        [100, '100px'],
+        ['100px', '100px'],
+        ['8rem', '8rem'],
+        ['10vh', '10vh'],
+        ['50%', '50%'],
+        ['calc(4rem + 8px)', 'calc(4rem + 8px)'],
+    ])(
+        'sets minHeight and maxHeight %j on a multiLine input as inline styles',
+        (height, expected) => {
+            render(<InputText maxHeight={height} minHeight={height} multiLine />);
+            const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+            expect(textarea.style.maxHeight).toBe(expected);
+            expect(textarea.style.minHeight).toBe(expected);
+        },
+    );
+
+    it('fits a multiLine input to its scrollHeight and leaves the clamping to its inline min-height and max-height', () => {
+        stubTextareaScrollHeight().mockReturnValue(1000);
+        render(<InputText maxHeight="8rem" minHeight="2rem" multiLine />);
         const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
-        // Focus the textarea to trigger height calculation
-        await user.click(textarea);
-        // Initial height should be at least minHeight
-        expect(parseFloat(textarea.style.height)).toBe(100);
-        // Type some text
-        await user.type(textarea, 'Line 1\nLine 2\nLine 3');
-        // Height should still be at least minHeight
-        expect(parseFloat(textarea.style.height)).toBe(100);
+        // the browser clamps this to 8rem, as it does for field-sizing
+        expect(textarea.style.height).toBe('1000px');
+        expect(textarea.style.maxHeight).toBe('8rem');
+        expect(textarea.style.minHeight).toBe('2rem');
     });
 
-    // NOTE cannot test maxHeight prop for multiLine inputs in happy-dom
-    // due to limitations in how it calculates layout and dimensions
+    it('fits a multiLine input to its scrollHeight when its minHeight and maxHeight are invalid strings', () => {
+        stubTextareaScrollHeight().mockReturnValue(300);
+        render(<InputText maxHeight="bogus" minHeight="bogus" multiLine />);
+        const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+        // the browser ignores an invalid inline min-height or max-height
+        expect(textarea.style.height).toBe('300px');
+    });
 
-    it('respects both minHeight and maxHeight props together', async () => {
-        const user = userEvent.setup();
+    it.each([null, undefined, ''])(
+        'leaves the min-height and max-height of a multiLine input alone for %j',
+        (height) => {
+            render(
+                <InputText
+                    maxHeight={height}
+                    minHeight={height}
+                    multiLine
+                    style={{ maxHeight: 300, minHeight: 40 }}
+                />,
+            );
+            const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+            expect(textarea.style.maxHeight).toBe('300px');
+            expect(textarea.style.minHeight).toBe('40px');
+        },
+    );
+
+    it('prefers the maxHeight and minHeight props to the style prop on a multiLine input', () => {
         render(
             <InputText
-                initialValue=""
-                maxHeight={100}
-                minHeight={50}
+                maxHeight="8rem"
+                minHeight="2rem"
                 multiLine
-                rows={1}
+                style={{ maxHeight: 300, minHeight: 40 }}
             />,
         );
         const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
-        // Focus the textarea to trigger height calculation
-        await user.click(textarea);
-        // Initial height should be between minHeight and maxHeight
-        const height = parseFloat(textarea.style.height);
-
-        expect(height).toBeGreaterThanOrEqual(50);
-        expect(height).toBeLessThanOrEqual(100);
+        expect(textarea.style.maxHeight).toBe('8rem');
+        expect(textarea.style.minHeight).toBe('2rem');
     });
 
     it('keeps the transition timings from the style prop when a multiLine input is fitted twice in one task', () => {

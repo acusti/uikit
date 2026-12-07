@@ -216,15 +216,9 @@ export default function InputText({
         }
         elementStyle.height = '';
 
-        const minHeightValue =
-            typeof minHeight === 'string' ? parseFloat(minHeight) : minHeight;
-        const maxHeightValue =
-            typeof maxHeight === 'string' ? parseFloat(maxHeight) : maxHeight;
-
-        const height = Math.max(
-            minHeightValue ?? 0,
-            Math.min(inputRef.current.scrollHeight, maxHeightValue ?? Infinity),
-        );
+        // The inline min-height and max-height (see inputStyle) clamp this
+        // height, in any unit, as they do the height that field-sizing computes
+        const height = inputRef.current.scrollHeight;
         if (height) {
             inputRef.current.style.height = `${height}px`;
         }
@@ -463,15 +457,14 @@ export default function InputText({
         event.currentTarget.blur();
     };
 
-    const inputStyle =
-        multiLine && SUPPORTS_FIELD_SIZING
-            ? {
-                  ...style,
-                  fieldSizing: 'content' as const,
-                  maxHeight: isHeightEmpty(maxHeight) ? undefined : maxHeight,
-                  minHeight: isHeightEmpty(minHeight) ? undefined : minHeight,
-              }
-            : style;
+    const inputStyle = multiLine
+        ? {
+              ...style,
+              ...(SUPPORTS_FIELD_SIZING && { fieldSizing: 'content' as const }),
+              ...(!isHeightEmpty(maxHeight) && { maxHeight }),
+              ...(!isHeightEmpty(minHeight) && { minHeight }),
+          }
+        : style;
 
     const Element = (multiLine ? 'textarea' : 'input') as unknown as 'input';
 
