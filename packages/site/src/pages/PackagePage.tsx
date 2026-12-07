@@ -121,8 +121,17 @@ export default function PackagePage({ item }: Props) {
                                             className="package-list-link"
                                             href={`https://www.npmjs.com/package/${name}`}
                                         >
-                                            <span className="package-list-spacer" />
+                                            <svg
+                                                aria-hidden
+                                                className="package-list-external"
+                                                viewBox="0 0 16 16"
+                                            >
+                                                <path d="M3 13 13 3M5 3h8v8" />
+                                            </svg>
                                             <span>{name}</span>
+                                            <span className="visually-hidden">
+                                                , on npm
+                                            </span>
                                         </a>
                                     </li>
                                 ))}
