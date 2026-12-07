@@ -21,7 +21,7 @@ const STATS: SiteStats = {
         ],
         sources: {},
     },
-    javaScript: { bytes: 403_800, entryBytes: 300_000 },
+    javaScript: { bytes: 403_800, entryBytes: 300_000, files: [] },
     svg: ['src/shapes/circle.svg', 'src/wordmark.svg'],
 };
 

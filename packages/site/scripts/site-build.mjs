@@ -164,7 +164,14 @@ export default function siteBuild({ root, svgReactOptions }) {
                 const chunks = Object.values(bundle).filter(
                     (file) => file.type === 'chunk',
                 );
-                const javaScript = chunks.map((chunk) => chunk.code).join('\n');
+                // every JavaScript file the client can load: its chunks, and
+                // those emitted as assets, such as the compiler’s worker
+                const scripts = Object.values(bundle).flatMap((file) => {
+                    if (file.type === 'chunk') return [{ file, text: file.code }];
+                    if (!file.fileName.endsWith('.js')) return [];
+                    return [{ file, text: Buffer.from(file.source).toString() }];
+                });
+                const javaScript = scripts.map(({ text }) => text).join('\n');
                 const sheets = [];
                 // each sheet’s text, as the prerendered HTML inlines it
                 const cssByHref = new Map();
@@ -252,7 +259,10 @@ export default function siteBuild({ root, svgReactOptions }) {
                     },
                     css: { highlighted, sheets, sources },
                     javaScript: {
-                        bytes: Buffer.byteLength(javaScript),
+                        bytes: scripts.reduce(
+                            (total, { text }) => total + Buffer.byteLength(text),
+                            0,
+                        ),
                         // what every page loads: the entry chunk (the site has no other static chunk)
                         entryBytes: chunks
                             .filter((chunk) => chunk.isEntry)
@@ -260,6 +270,12 @@ export default function siteBuild({ root, svgReactOptions }) {
                                 (total, chunk) => total + Buffer.byteLength(chunk.code),
                                 0,
                             ),
+                        files: scripts
+                            .map(({ file, text }) => ({
+                                bytes: Buffer.byteLength(text),
+                                url: `/${file.fileName}`,
+                            }))
+                            .sort((first, second) => (first.url < second.url ? -1 : 1)),
                     },
                     svg: [...svgFiles].sort((first, second) => (first < second ? -1 : 1)),
                 };
