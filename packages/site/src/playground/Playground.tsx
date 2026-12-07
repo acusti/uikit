@@ -6,12 +6,14 @@ import { Style } from '@acusti/styling';
 import type { EventPayload, JsonValue, NodeSpec, PropValue } from '@acusti/uikit-stage';
 import { type ReactNode, useId, useState } from 'react';
 
+import Highlighted from '../Highlighted.js';
 import { getValueError } from './controls.js';
 import frameSheet from './frame.css?sheet';
 import kitThemeSheet from './kit-theme.css?sheet';
 import playgroundSheet from './playground.css?sheet';
 import PropsPanel from './PropsPanel.js';
 import { bindCallbacks, getCode, type RegistryEntry, sanitizeProps } from './registry.js';
+import { tokenize } from './tokenize.js';
 
 /**
  * 'spec': the props panel edits the instance and the code follows it.
@@ -77,6 +79,7 @@ export default function Playground({
 
     const sanitized = sanitizeProps(entry, spec.props);
     const code = getCode(entry, sanitized);
+    const segments = tokenize(code);
 
     // a change that doesn’t fit its control (text over its length, say) is
     // skipped, so the prop keeps its last valid value rather than reading as
@@ -167,15 +170,11 @@ export default function Playground({
                         <h4 className="playground-label" id={`${id}-code`}>
                             Code
                         </h4>
-                        <pre
+                        <Highlighted
                             aria-labelledby={`${id}-code`}
-                            className="playground-code surface-ink"
-                            // focusable so a keyboard can scroll it
-                            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                            tabIndex={0}
-                        >
-                            <code>{code}</code>
-                        </pre>
+                            className="playground-code"
+                            segments={segments}
+                        />
                     </div>
                 </>
             )}

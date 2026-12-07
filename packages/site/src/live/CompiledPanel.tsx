@@ -4,9 +4,9 @@
 import type { OxcError } from '@oxc-transform-react/binding-wasm32-wasip1';
 import { useEffect, useState } from 'react';
 
+import Highlighted from '../Highlighted.js';
 import { compile, type CompileResult } from './compiler.js';
 import { highlight } from './highlight.js';
-import Highlighted from './Highlighted.js';
 import { getPosition } from './position.js';
 
 type Props = { source: string; title: string };

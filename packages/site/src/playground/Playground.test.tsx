@@ -22,9 +22,16 @@ describe('Playground', () => {
         for (const entry of registry.values()) {
             const html = renderToString(<Playground entry={entry} />);
             expect(html, entry.type).toContain('class="playground kit-theme"');
-            expect(html, entry.type).toContain(`from &#x27;${entry.packageName}&#x27;`);
-            expect(html, entry.type).toContain('export default function Example()');
-            expect(html, entry.type).toContain(`&lt;${entry.import.localName}`);
+            // highlighted in the HTML, so it’s coloured before any script runs
+            expect(html, entry.type).toContain(
+                `<span class="tok-keyword">from</span> <span class="tok-string">&#x27;${entry.packageName}&#x27;</span>`,
+            );
+            expect(html, entry.type).toContain(
+                '<span class="tok-keyword">export</span> <span class="tok-keyword">default</span> <span class="tok-keyword">function</span> Example()',
+            );
+            expect(html, entry.type).toContain(
+                `&lt;<span class="tok-typeName">${entry.import.localName}</span>`,
+            );
         }
     });
 
