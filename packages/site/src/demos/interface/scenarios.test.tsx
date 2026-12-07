@@ -1,11 +1,19 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { toDegrees, toMilliseconds } from './CSSValueInputScenario.js';
 import DatePickerScenario from './DatePickerScenario.js';
-import { describePlacement } from './DropdownScenario.js';
+import DropdownScenario, { describePlacement } from './DropdownScenario.js';
 import KeyboardEventsScenario, {
     getOutcomes,
     printHooks,
@@ -205,5 +213,142 @@ describe('KeyboardEventsScenario', () => {
             screen.getByRole('textbox', { name: 'Save as' }),
         );
         expect(screen.getByText('Listening: press keys.')).toBeDefined();
+    });
+});
+
+describe('DropdownScenario’s drag', () => {
+    // happy-dom lays nothing out: give the stage and the window a browser’s
+    // geometry, and the trigger its place in the stage or, floating, the
+    // place its translate from the stage’s top left puts it
+    const STAGE = { bottom: 600, left: 100, right: 600, top: 200 };
+    const WINDOW_SIZE = { height: 900, width: 1440 };
+    // where the docked trigger sits in the window, as the page’s scroll moves it
+    let DOCKED = { left: 300, top: 400 };
+
+    const getRect = (element: HTMLElement): Partial<DOMRect> => {
+        const { classList } = element;
+        if (classList.contains('dropdown-stage')) return STAGE;
+        if (classList.contains('dropdown-scenario-puck')) {
+            if (!classList.contains('is-floating')) return DOCKED;
+            const [x, y] = element.style.translate.split(' ').map(parseFloat);
+            return { left: STAGE.left + x, top: STAGE.top + y };
+        }
+        return {};
+    };
+
+    beforeEach(() => {
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+            function (this: HTMLElement) {
+                const rect = getRect(this);
+                const zero = {
+                    bottom: 0,
+                    height: 0,
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    width: 0,
+                };
+                return { ...zero, ...rect, toJSON: () => rect, x: 0, y: 0 } as DOMRect;
+            },
+        );
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(
+            function (this: HTMLElement) {
+                return this === document.documentElement ? WINDOW_SIZE.width : 0;
+            },
+        );
+        vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(
+            function (this: HTMLElement) {
+                return this === document.documentElement ? WINDOW_SIZE.height : 0;
+            },
+        );
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+        DOCKED = { left: 300, top: 400 };
+    });
+
+    const setup = () => {
+        render(<DropdownScenario />);
+        const grip = screen.getByRole('button', { name: 'Move the time zone dropdown' });
+        const puck = grip.closest<HTMLElement>('.dropdown-scenario-puck')!;
+        // the panel’s button offers to take it out only while it’s docked
+        const isFloating = () =>
+            screen.queryByRole('button', { name: 'Take it onto the page' }) == null;
+        const point = (x: number, y: number) => ({
+            clientX: x,
+            clientY: y,
+            pointerId: 1,
+        });
+        const press = (x: number, y: number) =>
+            fireEvent.pointerDown(grip, { button: 0, ...point(x, y) });
+        const move = (x: number, y: number) => fireEvent.pointerMove(grip, point(x, y));
+        const release = (x: number, y: number) => fireEvent.pointerUp(grip, point(x, y));
+        return { grip, isFloating, move, press, puck, release };
+    };
+
+    it('floats where it is as a drag starts, follows the pointer and stops at the window’s edges', () => {
+        const { isFloating, move, press, puck, release } = setup();
+        expect(isFloating()).toBe(false);
+        expect(puck.style.translate).toBe('');
+        press(310, 410);
+        expect(isFloating()).toBe(true);
+        expect(puck.style.translate).toBe('200px 200px');
+        move(330, 420);
+        expect(puck.style.translate).toBe('220px 210px');
+        // past the window’s corner: held at its limit, the window’s bottom
+        // left, from the stage’s top left
+        move(-500, 2000);
+        expect(puck.style.translate).toBe('-100px 700px');
+        // let go outside the stage: it stays on the page
+        release(-500, 2000);
+        expect(isFloating()).toBe(true);
+        expect(puck.style.translate).toBe('-100px 700px');
+    });
+
+    it('docks again when it is let go over the stage', () => {
+        const { isFloating, move, press, puck, release } = setup();
+        press(310, 410);
+        move(900, 800);
+        move(350, 300);
+        release(350, 300);
+        expect(isFloating()).toBe(false);
+        expect(puck.classList.contains('is-floating')).toBe(false);
+        expect(puck.style.translate).toBe('');
+    });
+
+    it('stays on the page when a drag that floated it is cancelled', () => {
+        const { grip, isFloating, move, press } = setup();
+        press(310, 410);
+        move(900, 800);
+        fireEvent.pointerCancel(grip, { clientX: 350, clientY: 300, pointerId: 1 });
+        expect(isFloating()).toBe(true);
+    });
+
+    it('slides it to a corner of the window', async () => {
+        const { puck } = setup();
+        fireEvent.click(screen.getByRole('button', { name: 'Top left' }));
+        // it floats where it is, then slides on the next frame
+        expect(puck.style.translate).toBe('200px 200px');
+        await waitFor(() => expect(puck.style.translate).toBe('-100px -200px'));
+    });
+
+    it('takes it onto the page and back from the panel’s button, where it is', () => {
+        const { isFloating, puck } = setup();
+        fireEvent.click(screen.getByRole('button', { name: 'Take it onto the page' }));
+        expect(isFloating()).toBe(true);
+        expect(puck.style.translate).toBe('200px 200px');
+        fireEvent.click(screen.getByRole('button', { name: 'Put it back' }));
+        expect(isFloating()).toBe(false);
+        expect(puck.style.translate).toBe('');
+    });
+
+    it('floats it into the window when the page has scrolled it out of sight', () => {
+        const { puck } = setup();
+        DOCKED = { left: 2000, top: 1500 };
+        fireEvent.click(screen.getByRole('button', { name: 'Take it onto the page' }));
+        // the window’s bottom right, from the stage’s top left
+        expect(puck.style.translate).toBe('1340px 700px');
     });
 });
