@@ -222,10 +222,19 @@
     color: var(--group);
 }
 
-/* a package from outside the kit has no shape: its name lines up with the rest */
-.package-list-spacer {
+/*
+ * a package from outside the kit links to npm, so it takes an arrow out of
+ * the site in ink, not a group's shape, and its name lines up with the rest
+ */
+.package-list-external {
     width: 1rem;
+    height: 1rem;
     flex: none;
+    fill: none;
+    stroke: var(--ink);
+    stroke-linecap: square;
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
 }
 
 .package-relation-note {
