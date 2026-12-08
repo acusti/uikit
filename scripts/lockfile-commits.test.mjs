@@ -37,10 +37,11 @@ const git = (root, ...args) =>
 
 // bun.lock in the layout the script reads: one line per package, a blank
 // line between entries, a trailing comma after the last member of every
-// object
+// object. A tuple given as a string is written verbatim.
 function lockfile(packages) {
     const entries = Object.entries(packages).map(
-        ([key, tuple]) => `    ${JSON.stringify(key)}: ${JSON.stringify(tuple)},`,
+        ([key, tuple]) =>
+            `    ${JSON.stringify(key)}: ${typeof tuple === 'string' ? tuple : JSON.stringify(tuple)},`,
     );
     return [
         '{',
@@ -64,16 +65,15 @@ function lockfile(packages) {
 }
 
 // A repo whose HEAD holds `before` as bun.lock, with `after` written over it
-// the way a regenerated lockfile is, and a copy of the script at the path it
-// runs from
+// the way a regenerated lockfile is, and a copy of the script and its import
+// at the paths they run from
 function createRepo({ after, before }) {
     const root = mkdtempSync(join(tmpdir(), 'lockfile-commits-'));
     roots.push(root);
     mkdirSync(join(root, 'scripts'));
-    copyFileSync(
-        new URL('./lockfile-commits.mjs', import.meta.url),
-        join(root, 'scripts/lockfile-commits.mjs'),
-    );
+    for (const file of ['bun-lock.mjs', 'lockfile-commits.mjs']) {
+        copyFileSync(new URL(`./${file}`, import.meta.url), join(root, 'scripts', file));
+    }
     git(root, 'init', '-q');
     git(root, 'config', 'core.hooksPath', '/dev/null');
     git(root, 'config', 'commit.gpgsign', 'false');
@@ -233,6 +233,52 @@ describe('lockfile-commits', () => {
         const plan = run(root);
         expect(plan).toContain('3 changed lockfile entries -> 2 commits');
         expect(plan).toContain('Bump transformer to 1.0.0');
+    });
+
+    // a string can hold what reads as a trailing comma outside one: an entry
+    // whose only other change is inside such a string is still a change
+    it('keeps a change inside a string out of the metadata commit', () => {
+        const root = createRepo({
+            after: {
+                ...recorded,
+                transformer: [
+                    'transformer@1.0.0',
+                    '',
+                    { bin: { t: 'bin/t ]' } },
+                    'sha512-c',
+                ],
+            },
+            before: {
+                ...stripped,
+                transformer: [
+                    'transformer@1.0.0',
+                    '',
+                    { bin: { t: 'bin/t, ]' } },
+                    'sha512-c',
+                ],
+            },
+        });
+
+        const plan = run(root);
+        expect(plan).toContain('3 changed lockfile entries -> 2 commits');
+        expect(plan).toContain('Bump transformer to 1.0.0');
+    });
+
+    // Bun writes a platform list on one line, with a trailing comma after its
+    // last item, as on a binary built for several platforms
+    it('reads an entry that lists several platforms', () => {
+        const binding =
+            '["@oxc/binding-linux-arm@0.127.0", "", { "os": [ "linux", "android", ], "cpu": "arm" }, "sha512-f"]';
+        const root = createRepo({
+            after: {
+                ...stripped,
+                '@oxc/binding-linux-arm': binding,
+                transformer: ['transformer@1.1.0', '', {}, 'sha512-d'],
+            },
+            before: { ...stripped, '@oxc/binding-linux-arm': binding },
+        });
+
+        expect(run(root)).toContain('Bump transformer to 1.1.0');
     });
 
     // AGENTS.md documents both flags for adjusting a plan, and either can put a

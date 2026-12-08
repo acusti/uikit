@@ -23,6 +23,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { parseBunLock } from './bun-lock.mjs';
+
 const LOCKFILE = 'bun.lock';
 const ENTRY_LINE = /^ {4}"((?:[^"\\]|\\.)+)": \[/;
 const EDGE_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'];
@@ -118,8 +120,7 @@ const parseLockfile = (text, label) => {
     return lockfile;
 };
 
-const parseWorkspaces = (text) =>
-    JSON.parse(text.replace(/,(\s*[}\]])/g, '$1')).workspaces ?? {};
+const parseWorkspaces = (text) => parseBunLock(text).workspaces ?? {};
 
 const directDependencyNames = (workspaces) => {
     const names = new Set();
@@ -165,7 +166,7 @@ const resolveDependency = (nodes, key, dependency) => {
 const nodeCache = new Map();
 const readTuple = (line) => {
     const match = ENTRY_LINE.exec(line);
-    return JSON.parse(line.slice(match[0].length - 1).replace(/,\s*$/, ''));
+    return parseBunLock(line.slice(match[0].length - 1).replace(/,\s*$/, ''));
 };
 const readNode = (line) => {
     let node = nodeCache.get(line);
