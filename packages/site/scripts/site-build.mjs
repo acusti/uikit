@@ -213,12 +213,14 @@ export default function siteBuild({ root, svgReactOptions }) {
     const svgReactExamplesId = `\0${SVG_REACT_EXAMPLES}`;
     const svgReactComponentId = `\0${SVG_REACT_COMPONENT}`;
     // the plugin set up for each variant, as vite.config.js sets it up with
-    // that variant’s options
+    // that variant’s options, and for the command running: it compiles to
+    // the dev JSX runtime under the dev server, as for a ?react import
     const variantPlugins = new Map();
-    const getVariantPlugin = (key) => {
-        if (!variantPlugins.has(key)) {
+    const getVariantPlugin = (key, command) => {
+        const cacheKey = `${command}:${key}`;
+        if (!variantPlugins.has(cacheKey)) {
             variantPlugins.set(
-                key,
+                cacheKey,
                 (async () => {
                     const { VARIANTS, getVariantKey } = (
                         await runnerImport('/src/svg/variants.ts', {
@@ -234,12 +236,12 @@ export default function siteBuild({ root, svgReactOptions }) {
                         optimize,
                         svg: { ...svgReactOptions.svg, dimensions, icon },
                     });
-                    await plugin.configResolved({ command: 'build', root });
+                    await plugin.configResolved({ command, root });
                     return plugin;
                 })(),
             );
         }
-        return variantPlugins.get(key);
+        return variantPlugins.get(cacheKey);
     };
     const clientDirectory = join(root, 'dist/client');
 
@@ -399,7 +401,10 @@ export default function siteBuild({ root, svgReactOptions }) {
                 const query = new URLSearchParams(id.slice(id.indexOf('?')));
                 const file = join(root, query.get('file'));
                 this.addWatchFile(file);
-                const plugin = await getVariantPlugin(query.get('variant'));
+                const plugin = await getVariantPlugin(
+                    query.get('variant'),
+                    this.environment.config.command,
+                );
                 const { code } = await plugin.load.handler.call(
                     { addWatchFile: () => undefined },
                     `${SVG_REACT_PREFIX}${file}`,
