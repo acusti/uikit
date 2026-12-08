@@ -620,7 +620,9 @@ const applyGroup = (entries, group) => {
     return next;
 };
 
-// Prefer an order in which no step introduces a new dependency mismatch.
+// Prefer an order in which no step introduces a new dependency mismatch. A
+// mismatch the regenerated lockfile already has doesn't count: no order avoids
+// it, and the closing note lists it.
 const steps = [];
 let current = oldLock.entries;
 let currentProblems = oldGraph.problems;
@@ -632,7 +634,7 @@ while (remaining.length > 0) {
         const entries = applyGroup(current, group);
         const { problems } = buildGraph(entries);
         const introduced = [...problems]
-            .filter(([id]) => !currentProblems.has(id))
+            .filter(([id]) => !currentProblems.has(id) && !newGraph.problems.has(id))
             .map(([, message]) => message);
         const candidate = { entries, group, introduced, problems };
         if (introduced.length === 0) {

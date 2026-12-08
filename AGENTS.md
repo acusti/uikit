@@ -230,6 +230,10 @@ bun run lockfile:commits --commit   # creates the commits
   (e.g. `ws`, `magic-string`) are listed under "Warnings" and go to the
   owner with the largest commit; move one with
   `--assign <key>=<dependency>`. Combine commits with `--merge <a>,<b>`.
+- A warning that a commit “leaves a new mismatch” names a package that
+  wants another changed one at a version only the other’s commit brings.
+  The usual case is two packages of one family that pin the same exact
+  version of a shared dependency; `--merge` the two to clear it.
 - A regeneration can lower a version as well as raise it (a release pulled
   from the registry, say). A commit of downgrades alone is titled
   “Downgrade”, and every entry that goes down, a transitive one inside a
