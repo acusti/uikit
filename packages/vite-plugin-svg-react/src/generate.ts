@@ -11,7 +11,7 @@ import { parseSVG, type XMLElement, type XMLText } from './parse.js';
 // Their semantics match what @svgr/core did for the same options; the module
 // wrapper (typed, default-export, props spread at the end) is fixed.
 export type ComponentOptions = {
-    /** Remove width/height from the root <svg> (default: keep them). */
+    /** Keep width/height on the root <svg> (default: true); false removes them and wins over `icon`. */
     dimensions?: boolean;
     /** Set width/height to 1em (true) or the given value (default: false). */
     icon?: boolean | number | string;
