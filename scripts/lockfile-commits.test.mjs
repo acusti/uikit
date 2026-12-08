@@ -86,11 +86,14 @@ function createRepo({ after, before }) {
     return root;
 }
 
+// stdio: 'pipe' keeps a refusal a test expects out of the run’s own output;
+// the thrown error still carries the captured stderr
 const run = (root, ...args) =>
     execFileSync('bun', ['scripts/lockfile-commits.mjs', ...args], {
         cwd: root,
         encoding: 'utf8',
         env: GIT_ENV,
+        stdio: 'pipe',
     });
 
 const commitTitles = (root) =>
