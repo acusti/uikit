@@ -504,6 +504,7 @@ const mergeGroups = (target, source) => {
 };
 for (const spec of options.merge ?? []) {
     const [first, ...rest] = spec.split(',').map((key) => key.trim());
+    if (rest.length === 0) fail(`--merge expects two or more keys, got "${spec}"`);
     for (const key of rest)
         mergeGroups(findGroup(first, '--merge'), findGroup(key, '--merge'));
 }

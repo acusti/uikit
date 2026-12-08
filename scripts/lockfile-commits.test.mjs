@@ -367,6 +367,24 @@ describe('lockfile-commits', () => {
         expect(run(root)).toContain('Bump transformer to 1.1.0');
     });
 
+    // --merge joins two or more changed entries, so a spec that names one key,
+    // or a key that isn’t a changed entry, is an error
+    it.each([
+        ['transformer', /expects two or more keys/],
+        ['nope', /expects two or more keys/],
+        ['nope,transformer', /"nope" is not a changed lockfile entry/],
+    ])('refuses --merge %s', (value, message) => {
+        const root = createRepo({
+            after: {
+                ...stripped,
+                transformer: ['transformer@1.1.0', '', {}, 'sha512-d'],
+            },
+            before: stripped,
+        });
+
+        expect(() => run(root, '--merge', value)).toThrow(message);
+    });
+
     // AGENTS.md documents both flags for adjusting a plan, and either can put a
     // bump in one commit with the metadata entries, which changed no version
     it.each([
