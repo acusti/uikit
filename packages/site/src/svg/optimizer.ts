@@ -35,11 +35,15 @@ const pending = new Map<number, (result: OptimizeResult) => void>();
 
 function getWorker() {
     if (worker != null) return worker;
-    worker = new Worker(new URL('optimizer.worker.ts', import.meta.url), {
+    const current = new Worker(new URL('optimizer.worker.ts', import.meta.url), {
         name: 'svg-optimizer',
         type: 'module',
     });
-    worker.addEventListener('message', ({ data }: MessageEvent<OptimizeResponse>) => {
+    worker = current;
+    current.addEventListener('message', ({ data }: MessageEvent<OptimizeResponse>) => {
+        // a worker already replaced can still have answers on their way,
+        // which mustn’t settle or replace its successor
+        if (current !== worker) return;
         const { id, ...result } = data;
         pending.get(id)?.(result);
         pending.delete(id);
@@ -48,13 +52,14 @@ function getWorker() {
         if ('failedToStart' in result) settleAll(result);
     });
     // a worker that fails to load at all never answers: settle everything
-    worker.addEventListener('error', (event) => {
+    current.addEventListener('error', (event) => {
         event.preventDefault();
+        if (current !== worker) return;
         settleAll({
             failedToStart: event.message || 'The optimizer’s worker didn’t load.',
         });
     });
-    return worker;
+    return current;
 }
 
 function settleAll(result: OptimizeResult) {
