@@ -4,43 +4,50 @@
 // the WASM spelling for `optimise` and `extend`, and back for what `extend`
 // returns, which the plugin spreads its own prefixIds into.
 //
-// The differences in OXVG 0.0.10, napi first:
-// - presets: 'None', 'Default', 'Safe' vs 'none', 'default', 'safe'
-// - convertColors.method: 'Lightning', 'CurrentColor' vs 'lightning',
-//   'currentColor'
-// - minifyStyles.usage: 'False', 'True', 'Force' vs false, true, 'force'
-// - prefixIds.prefix: { type: 'Default' }, { type: 'None' } and
-//   { type: 'Prefix', prefix } vs true, false and the prefix itself
-// - sortAttrs.xmlnsOrder: 'Alphabetical', 'Front' vs 'alphabetical', 'front'
-// - removeEditorsNSData.additionalNamespaces, as extend returns it: a Set
-//   vs an array (either binding takes either)
-// - errors: napi throws an Error, the WASM build its message as a string
+// 1. Spellings in OXVG 0.0.10, napi first, which this translates:
+//    - presets: 'None', 'Default', 'Safe' vs 'none', 'default', 'safe'
+//    - convertColors.method: 'Lightning', 'CurrentColor' vs 'lightning',
+//      'currentColor'
+//    - minifyStyles.usage: 'False', 'True', 'Force' vs false, true, 'force'
+//    - prefixIds.prefix: { type: 'Default' }, { type: 'None' } and
+//      { type: 'Prefix', prefix } vs true, false and the prefix itself
+//    - removeComments.preservePatterns: [{ regex }] vs the regexes alone
+//    - sortAttrs.xmlnsOrder: 'Alphabetical', 'Front' vs 'alphabetical',
+//      'front'
+//    - removeEditorsNSData.additionalNamespaces, as extend returns it: a
+//      Set vs an array (either binding takes either)
+//    - errors: napi throws an Error, the WASM build its message as a string
+// 2. Values outside napi’s spellings pass through as is. A value neither
+//    binding knows fails in both, with each binding’s own message, and one
+//    already in the WASM spelling works here, where napi would reject it.
+// 3. Differences that aren’t spellings, which stay:
+//    - napi refuses any document with a DTD, and the WASM build optimizes
+//      it. The plugin blanks an SVG’s prolog first, so it never passes one.
+//    - napi refuses a job missing a parameter its types don’t mark
+//      optional, where the WASM build fills in the default.
+//    - the WASM build traps where napi doesn’t: on about 450 levels of
+//      nesting, and after a closepath followed by numbers (`Z 2 2`), where
+//      it grows its memory past 2 GB first (and napi aborts the process).
+//      An instance that has trapped can’t be trusted again, so the
+//      optimizer’s worker reports it and is replaced (optimizer.ts).
 //
-// Only napi’s spellings are translated. Anything else passes through as is:
-// a value neither binding knows fails in both, with each binding’s own
-// message, and one already in the WASM spelling works here, where napi
-// would reject it.
-//
-// One difference isn’t a spelling, so it stays: napi refuses any document
-// with a DTD (“XML with DTD detected”), and the WASM build optimizes it. The
-// plugin blanks an SVG’s prolog before OXVG sees it, so it never passes one.
-//
-// The parity test (napi.test.ts) runs the same configs through both
-// bindings, so a release that changes a spelling fails there.
-import type * as OXVGWasm from '@oxvg/wasm';
+// The parity tests (napi.test.ts, optimizer.test.ts) run the same configs
+// and SVGs through both bindings, so a release that changes any of this
+// fails there.
+import type * as OXVGWASM from '@oxvg/wasm';
 
 export type Extends = 'Default' | 'None' | 'Safe';
 type Jobs = Record<string, unknown>;
 
 /** the slice of @oxvg/napi vite-plugin-svg-react calls */
-export type NapiStandIn = {
+export type NAPIStandIn = {
     extend: (preset: Extends, config?: null | object) => Jobs;
     optimise: (svg: string, config?: null | object) => string;
 };
 
-type WasmBinding = Pick<typeof OXVGWasm, 'extend' | 'optimise'>;
+type WASMBinding = Pick<typeof OXVGWASM, 'extend' | 'optimise'>;
 
-const PRESETS: Record<string, OXVGWasm.Extends> = {
+const PRESETS: Record<string, unknown> = {
     Default: 'default',
     None: 'none',
     Safe: 'safe',
@@ -65,43 +72,64 @@ const WASM_XMLNS_ORDERS = invert(XMLNS_ORDERS);
 const isRecord = (value: unknown): value is Jobs =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
+// own keys only, so a value such as 'constructor' doesn’t read the prototype
 const lookUp = (table: Record<string, unknown>, value: unknown) =>
     typeof value === 'string' && Object.hasOwn(table, value) ? table[value] : value;
 
-export function toNapiJobs(jobs: Jobs): Jobs {
-    const fromWasm = (table: Map<unknown, string>) => (value: unknown) =>
+// each of an array’s items translated, if the value is an array
+const eachItem = (translate: (item: unknown) => unknown) => (value: unknown) =>
+    Array.isArray(value) ? value.map(translate) : value;
+
+export function toNAPIJobs(jobs: Jobs): Jobs {
+    const fromWASM = (table: Map<unknown, string>) => (value: unknown) =>
         table.get(value) ?? value;
-    let config = withField(jobs, 'convertColors', 'method', fromWasm(WASM_METHODS));
-    config = withField(config, 'minifyStyles', 'usage', fromWasm(WASM_USAGES));
-    config = withField(config, 'prefixIds', 'prefix', toNapiPrefix);
-    config = withField(config, 'sortAttrs', 'xmlnsOrder', fromWasm(WASM_XMLNS_ORDERS));
+    let config = withField(jobs, 'convertColors', 'method', fromWASM(WASM_METHODS));
+    config = withField(config, 'minifyStyles', 'usage', fromWASM(WASM_USAGES));
+    config = withField(config, 'prefixIds', 'prefix', toNAPIPrefix);
+    config = withField(
+        config,
+        'removeComments',
+        'preservePatterns',
+        eachItem((regex) => (typeof regex === 'string' ? { regex } : regex)),
+    );
+    config = withField(config, 'sortAttrs', 'xmlnsOrder', fromWASM(WASM_XMLNS_ORDERS));
     config = withField(config, 'removeEditorsNSData', 'additionalNamespaces', (value) =>
         Array.isArray(value) ? new Set(value) : value,
     );
     return config;
 }
 
-export function toWasmJobs(config: null | object | undefined): Jobs | null | undefined {
+export function toWASMJobs(config: null | object | undefined): Jobs | null | undefined {
     if (!isRecord(config)) return config as null | undefined;
     let jobs = withField(config, 'convertColors', 'method', (value) =>
         lookUp(METHODS, value),
     );
     jobs = withField(jobs, 'minifyStyles', 'usage', (value) => lookUp(USAGES, value));
-    jobs = withField(jobs, 'prefixIds', 'prefix', toWasmPrefix);
+    jobs = withField(jobs, 'prefixIds', 'prefix', toWASMPrefix);
+    jobs = withField(
+        jobs,
+        'removeComments',
+        'preservePatterns',
+        eachItem((pattern) =>
+            isRecord(pattern) && typeof pattern.regex === 'string'
+                ? pattern.regex
+                : pattern,
+        ),
+    );
     jobs = withField(jobs, 'sortAttrs', 'xmlnsOrder', (value) =>
         lookUp(XMLNS_ORDERS, value),
     );
     return jobs;
 }
 
-function toNapiPrefix(prefix: unknown): unknown {
+function toNAPIPrefix(prefix: unknown): unknown {
     if (prefix === true || prefix == null) return { type: 'Default' };
     if (prefix === false) return { type: 'None' };
     if (typeof prefix === 'string') return { prefix, type: 'Prefix' };
     return prefix;
 }
 
-function toWasmPrefix(prefix: unknown): unknown {
+function toWASMPrefix(prefix: unknown): unknown {
     if (!isRecord(prefix)) return prefix;
     if (prefix.type === 'Default') return true;
     if (prefix.type === 'None') return false;
@@ -129,14 +157,14 @@ function rethrow(error: unknown): never {
 }
 
 /** @oxvg/napi’s extend and optimise, run by a WASM build of OXVG */
-export function createNapiStandIn(wasm: WasmBinding): NapiStandIn {
+export function createNAPIStandIn(wasm: WASMBinding): NAPIStandIn {
     return {
         extend(preset, config) {
             try {
-                return toNapiJobs(
+                return toNAPIJobs(
                     wasm.extend(
-                        (PRESETS[preset] ?? preset) as OXVGWasm.Extends,
-                        toWasmJobs(config) as OXVGWasm.Jobs | null | undefined,
+                        lookUp(PRESETS, preset) as OXVGWASM.Extends,
+                        toWASMJobs(config) as OXVGWASM.Jobs | null | undefined,
                     ) as Jobs,
                 );
             } catch (error) {
@@ -147,7 +175,7 @@ export function createNapiStandIn(wasm: WasmBinding): NapiStandIn {
             try {
                 return wasm.optimise(
                     svg,
-                    toWasmJobs(config) as OXVGWasm.Jobs | null | undefined,
+                    toWASMJobs(config) as OXVGWASM.Jobs | null | undefined,
                 );
             } catch (error) {
                 return rethrow(error);

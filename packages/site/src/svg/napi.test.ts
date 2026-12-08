@@ -7,9 +7,9 @@ import * as wasm from '@oxvg/wasm/server';
 import { describe, expect, it } from 'vitest';
 
 import { CORPUS } from './corpus.js';
-import { createNapiStandIn, type Extends } from './napi.js';
+import { createNAPIStandIn, type Extends } from './napi.js';
 
-const standIn = createNapiStandIn(wasm);
+const standIn = createNAPIStandIn(wasm);
 
 // napi refuses a DTD and the WASM build doesn’t (see napi.ts), so these
 // compare on SVGs without one, and the difference has its own test
@@ -18,7 +18,10 @@ const NO_DTD_CORPUS = CORPUS.filter(({ svg }) => !hasDTD(svg));
 
 const PRESETS: Array<Extends> = ['Default', 'None', 'Safe'];
 
-// each value of each job parameter the bindings spell differently
+// Each value of each job parameter the bindings spell differently. To find
+// them, run every job parameter that isn’t a plain boolean, number or
+// string in either binding’s .d.ts through both bindings: repeat that with
+// each OXVG bump, since a difference this list misses goes untested.
 const VARIANTS: Array<object> = [
     { convertColors: { method: 'CurrentColor' } },
     { convertColors: { method: 'Lightning' } },
@@ -31,6 +34,7 @@ const VARIANTS: Array<object> = [
     ...['Alphabetical', 'Front'].map((xmlnsOrder) => ({
         sortAttrs: { order: ['id', 'xmlns'], xmlnsOrder },
     })),
+    { removeComments: { preservePatterns: [{ regex: 'keep' }] } },
     { removeEditorsNSData: { additionalNamespaces: new Set(['http://example.com/ns']) } },
 ];
 
@@ -111,6 +115,17 @@ describe('the @oxvg/napi stand-in', () => {
             expect(() => napi.optimise(svg, config as napi.Jobs)).toThrow(Error);
             expect(() => standIn.optimise(svg, config)).toThrow(Error);
         }
+    });
+
+    it('takes a job missing a parameter that napi requires', () => {
+        // when this fails, the bindings agree on required parameters: drop
+        // the difference from napi.ts
+        const config = { precheck: { failFast: true } };
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+        expect(() => napi.optimise(svg, config as napi.Jobs)).toThrow(
+            'Missing field `precleanChecks`',
+        );
+        expect(standIn.optimise(svg, config)).toBe(svg);
     });
 
     it('throws an Error, as napi does', () => {
