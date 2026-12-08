@@ -8,7 +8,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ControlsSchema } from './controls.js';
 import PropsPanel, { formatDate } from './PropsPanel.js';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 describe('formatDate', () => {
     it('shows a date alone as that calendar day, in any time zone', () => {
@@ -108,21 +111,42 @@ describe('PropsPanel controls', () => {
         expect(screen.getByRole('textbox', { name: 'Title' })).toBeTruthy();
     });
 
-    it('commits a length or a colour only once it parses as one', () => {
+    it('commits a length only once it parses as one', () => {
         const onChange = vi.fn<(name: string, value: JsonValue | undefined) => void>();
         render(<Harness onChange={onChange} />);
         const gap = screen.getByRole('textbox', { name: 'Gap' });
-        fireEvent.change(gap, { target: { value: 'url(x)' } });
+        fireEvent.change(gap, { target: { value: 'twelve' } });
         fireEvent.blur(gap);
         expect(onChange).not.toHaveBeenCalled();
         fireEvent.change(gap, { target: { value: '12px' } });
         fireEvent.blur(gap);
         expect(onChange).toHaveBeenLastCalledWith('gap', '12px');
+    });
 
+    it('commits any colour CSS takes, not only those a share link may hold', () => {
+        const onChange = vi.fn<(name: string, value: JsonValue | undefined) => void>();
+        render(<Harness onChange={onChange} />);
         const accent = screen.getByRole('textbox', { name: 'Accent' });
         fireEvent.change(accent, { target: { value: '#ff00' } });
         expect(onChange).toHaveBeenLastCalledWith('accent', '#ff00');
-        fireEvent.change(accent, { target: { value: 'red; background: url(x)' } });
+        fireEvent.change(accent, { target: { value: 'tomato' } });
+        expect(onChange).toHaveBeenLastCalledWith('accent', 'tomato');
+    });
+
+    it('leaves a half-typed colour unapplied', () => {
+        // happy-dom’s CSS.supports takes anything, so this stands in for a
+        // browser’s colour parser (its CSS global is a getter that makes a
+        // new object each time, so the global is replaced, not spied on)
+        const { escape } = CSS;
+        vi.stubGlobal('CSS', {
+            escape,
+            supports: (_property: string, value?: string) => value !== 'rgb(1',
+        });
+        const onChange = vi.fn<(name: string, value: JsonValue | undefined) => void>();
+        render(<Harness onChange={onChange} />);
+        const accent = screen.getByRole('textbox', { name: 'Accent' });
+        fireEvent.change(accent, { target: { value: '#ff00' } });
+        fireEvent.change(accent, { target: { value: 'rgb(1' } });
         expect(onChange).toHaveBeenLastCalledWith('accent', '#ff00');
     });
 

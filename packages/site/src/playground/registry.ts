@@ -18,6 +18,7 @@ import type { ReactNode } from 'react';
 import {
     type Control,
     type ControlsSchema,
+    getShapeError,
     getValueError,
     isDefaultValue,
 } from './controls.js';
@@ -156,8 +157,8 @@ export function formatError(error: PropError) {
 
 /**
  * The props of a spec that render. Anything the entry doesn’t declare is
- * dropped, as is a value that doesn’t fit its control (which falls back to
- * the component’s default) or a callback that isn’t an action. Use it every
+ * dropped, as is a value its component can’t take (which falls back to the
+ * component’s default) or a callback that isn’t an action. Use it every
  * time a spec renders, whatever its source.
  */
 export function sanitizeProps(
@@ -172,7 +173,7 @@ export function sanitizeProps(
             ? entry.controls[name]
             : undefined;
         if (control != null) {
-            if (!isActionSpec(value) && getValueError(control, value) == null) {
+            if (!isActionSpec(value) && getShapeError(control, value) == null) {
                 values[name] = value;
             }
         } else if (Object.hasOwn(entry.callbacks, name) && isActionSpec(value)) {

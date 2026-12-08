@@ -15,7 +15,6 @@ import {
     type Control,
     type ControlKind,
     type ControlsSchema,
-    getValueError,
     type ItemValue,
     MAX_STRING_LENGTH,
     parseCSSLength,
@@ -145,9 +144,10 @@ function ControlField({ control, name, onChange, value }: FieldProps) {
                                 : 40
                         }
                         onChangeValue={(text) => {
-                            // a colour applies once it parses as one
+                            // a colour applies once CSS takes it as one, so a
+                            // half-typed one leaves the instance on its last colour
                             if (control.kind === 'color' && text !== '') {
-                                if (getValueError(control, text) != null) return;
+                                if (!CSS.supports('color', text)) return;
                             }
                             setText(text);
                         }}
@@ -179,18 +179,22 @@ function ControlField({ control, name, onChange, value }: FieldProps) {
                                 onChange(name, undefined);
                                 return;
                             }
-                            const next = isNumber
-                                ? Number(submitted)
-                                : parseCSSLength(submitted) == null
-                                  ? null
-                                  : submitted.trim();
-                            if (next != null && getValueError(control, next) == null) {
-                                onChange(name, next);
-                            } else {
+                            // CSSValueInput holds the value to min, max and
+                            // whole numbers; what’s left is whether it parses
+                            let next: null | number | string = null;
+                            if (isNumber) {
+                                const number = Number(submitted);
+                                if (Number.isFinite(number)) next = number;
+                            } else if (parseCSSLength(submitted) != null) {
+                                next = submitted.trim();
+                            }
+                            if (next == null) {
                                 // show the value that still applies, in the same input
                                 if (inputRef.current != null) {
                                     inputRef.current.value = current;
                                 }
+                            } else {
+                                onChange(name, next);
                             }
                         }}
                         ref={inputRef}

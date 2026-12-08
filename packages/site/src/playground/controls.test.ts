@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     type Control,
+    getShapeError,
     getValueError,
     isColor,
     isDefaultValue,
@@ -102,6 +103,53 @@ describe('isISODate', () => {
         expect(isISODate('2027-02-30')).toBe(false);
         expect(isISODate('2027-13-01')).toBe(false);
         expect(isISODate('12/03/2027')).toBe(false);
+    });
+});
+
+describe('getShapeError', () => {
+    // the format and limit checks on top of these are getValueError’s: a
+    // visitor may type past them in their own page
+    const cases: Array<[Control, Array<unknown>, Array<unknown>]> = [
+        [{ kind: 'boolean', label: 'B' }, [true], ['true', 0, null]],
+        [{ kind: 'color', label: 'C' }, ['#000', 'tomato', 'url(x)', ''], [0, null]],
+        [
+            { kind: 'css-length', label: 'L', max: 100, min: 0 },
+            ['10px', '-1px', '101px', 'calc(1px + 2px)'],
+            [10, null],
+        ],
+        [{ kind: 'date', label: 'D' }, ['2027-01-01'], ['tomorrow', '2027-02-30', 1]],
+        [{ kind: 'enum', label: 'E', options: ['a', 'b'] }, ['a'], ['c', '', 1]],
+        [
+            { integer: true, kind: 'number', label: 'N', max: 10, min: 1 },
+            [0, 11, 3.5],
+            ['5', Number.NaN, Number.POSITIVE_INFINITY, null],
+        ],
+        [{ kind: 'string', label: 'S', maxLength: 3 }, ['', 'abcd'], [1, null]],
+        [
+            { kind: 'items', label: 'Items', maxItems: 1 },
+            [
+                [],
+                [
+                    { label: 'A', value: 'a' },
+                    { label: 'x'.repeat(MAX_STRING_LENGTH + 1), value: 'b' },
+                ],
+            ],
+            ['a', [{ label: 'A' }], [{ label: 'A', value: 1 }], [null]],
+        ],
+    ];
+
+    it.each(cases)('checks a %o control', (control, valid, invalid) => {
+        for (const value of valid) {
+            expect(
+                getShapeError(control, value as never),
+                JSON.stringify(value),
+            ).toBeNull();
+        }
+        for (const value of invalid) {
+            expect(getShapeError(control, value as never), JSON.stringify(value)).toEqual(
+                expect.any(String),
+            );
+        }
     });
 });
 

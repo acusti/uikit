@@ -40,11 +40,14 @@ bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify do
   visitor can change, each with a kind and, where it has them, a default
   and limits), the callbacks that can carry actions and the JSON payload
   each hands one. `sanitizeProps` drops every prop an entry doesn’t
-  declare, and any value that doesn’t fit its control, before a spec
-  renders. `validateProps` and `validateNode` list the same problems (plus
-  reserved names, unknown types and children) for the Stage’s share-link
-  loader to reject a spec with. The code view is printed by `jsx.ts` and
-  leaves out props equal to their defaults.
+  declare, and any value its component can’t take (`getShapeError`, such as
+  the wrong JSON type, a date that doesn’t parse or an enum value outside
+  its options), before a spec renders. What the visitor enters goes through
+  only that. `validateProps` and `validateNode` also hold each value to its
+  control’s format and limits (`getValueError`), and list reserved names,
+  unknown types and children, for the Stage’s share-link loader (W5) to
+  reject a spec with. The code view is printed by `jsx.ts` and leaves out
+  props equal to their defaults.
 - **Interface scenarios** (`src/demos/interface/`) are a realistic demo for
   each Interface package, registered in `demos/index.ts` with the other
   bespoke demos and shown on its package page before its Playground. Each

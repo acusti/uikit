@@ -163,19 +163,34 @@ describe('Playground', () => {
         expect(getInstance()).not.toBe(first);
     });
 
-    it('keeps the last valid value when a change is over its control’s limit', () => {
+    // a share link’s limits are for what someone else wrote; what the
+    // visitor types into their own page applies as is
+    it('applies a value past the limits a share link is held to', () => {
         render(<Playground entry={inputText} />);
-        const region = screen.getByRole('region', { name: 'InputText' });
         const field = screen.getByRole('textbox', { name: 'Report title' });
         fireEvent.change(field, { target: { value: 'x'.repeat(501) } });
         fireEvent.blur(field);
-        expect(region.querySelector('pre')!.textContent).toContain(
-            'initialValue="Quarterly ink usage"',
-        );
-        expect(screen.getByRole('textbox', { name: 'Value' })).toHaveProperty(
-            'maxLength',
-            500,
-        );
+        expect(getCode()).toContain(`initialValue="${'x'.repeat(501)}"`);
+    });
+
+    it('keeps the last value its component can take when a callback syncs another', () => {
+        // a callback that syncs a value of the wrong type, as a broken
+        // syncProps might: the instance keeps rendering
+        const broken = {
+            ...inputText,
+            callbacks: {
+                ...inputText.callbacks,
+                onBlur: {
+                    ...inputText.callbacks.onBlur,
+                    syncProps: () => ({ initialValue: 42 }),
+                },
+            },
+        };
+        render(<Playground entry={broken} />);
+        const field = screen.getByRole('textbox', { name: 'Report title' });
+        fireEvent.change(field, { target: { value: 'Annual' } });
+        fireEvent.blur(field);
+        expect(getCode()).toContain('initialValue="Quarterly ink usage"');
     });
 
     it('lets Escape discard an edit, as the example’s discardOnEscape promises', () => {

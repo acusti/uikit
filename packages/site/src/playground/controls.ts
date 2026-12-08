@@ -1,8 +1,10 @@
 // The controls schema: what kind of value each editable prop takes, its
 // default and its limits. One schema drives three things: the props panel
 // (which kit component edits the prop), the code view (a prop equal to its
-// default is left out) and validation (a share link’s values are checked
-// against their control’s kind before anything renders).
+// default is left out) and the checks on values. Every value is checked
+// for what its component can take before it renders (getShapeError), and a
+// share link’s values are also held to their control’s format and limits
+// as the link loads (getValueError).
 import type { JsonValue } from '@acusti/uikit-stage';
 
 export type BooleanControl = ControlBase & { default?: boolean; kind: 'boolean' };
@@ -202,25 +204,21 @@ function isItem(value: JsonValue): value is ItemValue {
 }
 
 /**
- * Why a value doesn’t fit its control, or null if it does. This is the
- * check a share link’s props go through: a value must be the JSON type its
- * kind takes and, for strings, parse as that kind (a colour as a colour, a
- * length as a length), so nothing else, such as a url(), reaches the CSS or
- * the component.
+ * Why a value would break the component it’s passed to, or null if it
+ * won’t: the JSON type its control’s kind takes, a finite number, a date
+ * that parses, one of an enum’s options, and items that are all
+ * { label, value } strings. Every render runs it, through sanitizeProps, so
+ * it’s all a value has to pass to render; a share link’s values also go
+ * through getValueError as the link loads.
  */
-export function getValueError(control: Control, value: JsonValue): null | string {
+export function getShapeError(control: Control, value: JsonValue): null | string {
     switch (control.kind) {
         case 'boolean':
             return typeof value === 'boolean' ? null : 'must be true or false';
         case 'color':
-            if (typeof value !== 'string') return 'must be a string';
-            return isColor(value) ? null : 'must be a hex colour or a colour function';
-        case 'css-length': {
-            if (typeof value !== 'string') return 'must be a string';
-            const length = parseCSSLength(value);
-            if (length == null) return 'must be a CSS length, such as 12px or 1.5rem';
-            return getRangeError(length.number, control.min, control.max);
-        }
+        case 'css-length':
+        case 'string':
+            return typeof value === 'string' ? null : 'must be a string';
         case 'date':
             if (typeof value !== 'string') return 'must be a string';
             return isISODate(value) ? null : 'must be an ISO 8601 date';
@@ -229,33 +227,67 @@ export function getValueError(control: Control, value: JsonValue): null | string
             return control.options.includes(value)
                 ? null
                 : `must be one of ${control.options.join(', ')}`;
-        case 'items': {
+        case 'items':
             if (!Array.isArray(value)) return 'must be a list';
-            const maxItems = control.maxItems ?? MAX_ITEMS;
-            if (value.length > maxItems) return `must have at most ${maxItems} items`;
-            for (const item of value) {
-                if (!isItem(item)) return 'must hold only { label, value } strings';
-                if (
-                    item.label.length > MAX_STRING_LENGTH ||
-                    item.value.length > MAX_STRING_LENGTH
-                ) {
-                    return `must have labels and values of at most ${MAX_STRING_LENGTH} characters`;
-                }
-            }
-            return null;
-        }
+            return value.every(isItem) ? null : 'must hold only { label, value } strings';
         case 'number':
-            if (typeof value !== 'number' || !Number.isFinite(value)) {
-                return 'must be a number';
-            }
+            return typeof value === 'number' && Number.isFinite(value)
+                ? null
+                : 'must be a number';
+    }
+}
+
+/**
+ * Why a value doesn’t fit its control, or null if it does. This is the
+ * check a share link’s props are to go through as it loads (see “Sharing”
+ * in plans/showcase-site.md for everything that covers): on top of
+ * getShapeError, a string must parse as its kind (a colour as a hex code or
+ * colour function, a length as a length), so nothing else, such as a
+ * url(), reaches the CSS, and every value keeps within its control’s
+ * limits.
+ */
+export function getValueError(control: Control, value: JsonValue): null | string {
+    const shapeError = getShapeError(control, value);
+    if (shapeError != null) return shapeError;
+    // getShapeError has checked each value’s type; each case narrows it
+    // again so the compiler can see that, rather than trusting a cast
+    switch (control.kind) {
+        case 'boolean':
+        case 'date':
+        case 'enum':
+            return null;
+        case 'color':
+            return typeof value === 'string' && isColor(value)
+                ? null
+                : 'must be a hex colour or a colour function';
+        case 'css-length': {
+            const length = typeof value === 'string' ? parseCSSLength(value) : null;
+            if (length == null) return 'must be a CSS length, such as 12px or 1.5rem';
+            return getRangeError(length.number, control.min, control.max);
+        }
+        case 'items': {
+            const items = Array.isArray(value) ? value.filter(isItem) : [];
+            const maxItems = control.maxItems ?? MAX_ITEMS;
+            if (items.length > maxItems) return `must have at most ${maxItems} items`;
+            const isTooLong = items.some(
+                (item) =>
+                    item.label.length > MAX_STRING_LENGTH ||
+                    item.value.length > MAX_STRING_LENGTH,
+            );
+            return isTooLong
+                ? `must have labels and values of at most ${MAX_STRING_LENGTH} characters`
+                : null;
+        }
+        case 'number': {
+            if (typeof value !== 'number') return 'must be a number';
             if (control.integer && !Number.isInteger(value)) {
                 return 'must be a whole number';
             }
             return getRangeError(value, control.min, control.max);
+        }
         case 'string': {
-            if (typeof value !== 'string') return 'must be a string';
             const maxLength = control.maxLength ?? MAX_STRING_LENGTH;
-            return value.length > maxLength
+            return typeof value === 'string' && value.length > maxLength
                 ? `must be at most ${maxLength} characters`
                 : null;
         }
