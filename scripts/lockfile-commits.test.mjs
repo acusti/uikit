@@ -285,6 +285,28 @@ describe('lockfile-commits', () => {
         );
     });
 
+    // a mismatch the regenerated lockfile has anyway is no step’s doing: it
+    // belongs in the closing note, not in a warning no --merge can clear
+    it('warns about no step for a mismatch the regenerated lockfile has too', () => {
+        const b = ['b@1.0.0', '', {}, 'sha512-b'];
+        const root = createRepo({
+            after: {
+                a: ['a@1.1.0', '', { dependencies: { b: '^2.0.0' } }, 'sha512-a2'],
+                b,
+            },
+            before: {
+                a: ['a@1.0.0', '', { dependencies: { b: '^1.0.0' } }, 'sha512-a1'],
+                b,
+            },
+        });
+
+        const plan = run(root);
+        expect(plan).not.toContain('leaves a new mismatch');
+        expect(plan).toContain(
+            'the regenerated lockfile itself has 1 dependency mismatch',
+        );
+    });
+
     // a string can hold what reads as a trailing comma outside one: an entry
     // whose only other change is inside such a string is still a change
     it('keeps a change inside a string out of the metadata commit', () => {
