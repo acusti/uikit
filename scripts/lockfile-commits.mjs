@@ -524,8 +524,24 @@ if (grouped !== allChanged.length || allChanged.some((key) => !groupOfKey.has(ke
 // Commit titles
 // ---------------------------------------------------------------------------
 
-const verbOf = (key) =>
-    !oldGraph.nodes.has(key) ? 'Add' : !newGraph.nodes.has(key) ? 'Remove' : 'Bump';
+// false for a version Bun.semver can't order (a git or tarball source)
+const isLower = (version, than) => {
+    try {
+        return Bun.semver.order(version, than) < 0;
+    } catch {
+        return false;
+    }
+};
+// a version that went down is a downgrade, and an entry that changed at the
+// same version (another integrity hash, other dependencies) an update
+const verbOf = (key) => {
+    const from = versionOf(oldGraph, key);
+    const to = versionOf(newGraph, key);
+    if (from == null) return 'Add';
+    if (to == null) return 'Remove';
+    if (from === to) return 'Update';
+    return isLower(to, from) ? 'Downgrade' : 'Bump';
+};
 // a group of metadata entries alone, titled by which way the fields went
 const metadataChangeOf = (key) => {
     const before = readNode(oldLines.get(key)).meta;
@@ -555,7 +571,7 @@ const titleOf = (group) => {
     let subject;
     if (leaders.length > 3) {
         subject = `${leaders.slice(0, 3).join(', ')} and ${leaders.length - 3} more`;
-    } else if (verb === 'Bump') {
+    } else if (verb === 'Bump' || verb === 'Downgrade') {
         const byVersion = new Map();
         for (const key of leaders) {
             const version = versionOf(newGraph, key);
@@ -677,6 +693,17 @@ for (const { chosen, key, owners } of ambiguous) {
             `(override: --assign ${key}=<one of those>)`,
     );
 }
+// every entry whose version went down, since one inside a bump’s commit shows
+// only under --verbose
+steps.forEach((step, index) => {
+    for (const key of step.group.members) {
+        const from = versionOf(oldGraph, key);
+        const to = versionOf(newGraph, key);
+        if (from != null && to != null && isLower(to, from)) {
+            warnings.push(`commit ${index + 1} lowers ${key}: ${from} -> ${to}`);
+        }
+    }
+});
 steps.forEach((step, index) => {
     for (const message of step.introduced) {
         warnings.push(
