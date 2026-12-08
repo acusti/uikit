@@ -774,16 +774,25 @@ once.
       vs plain), `removeComments.preservePatterns` (`[{ regex }]` vs the
       regexes alone), `sortAttrs.xmlnsOrder`, the `additionalNamespaces`
       that `extend` returns (a `Set` vs an array), and errors (an `Error`
-      vs a string). Three differences aren’t spellings, and stay:
+      vs a string). Four differences aren’t spellings, and stay:
         - napi refuses any document with a DTD and the WASM build doesn’t,
           which the plugin never meets, since it blanks the prolog first.
         - napi refuses a job missing a parameter its types require, where
           the WASM build fills in the default.
+        - Patterns (`removeComments.preservePatterns`, `removeAttrs.attrs`)
+          are Rust regexes in napi and JavaScript `RegExp`s in the WASM
+          build, so one can match differently or compile on one side only.
+          One the WASM build can’t compile throws a `SyntaxError` from
+          inside the wasm and leaves a `RefCell` borrowed, so every later
+          call panics.
         - The WASM build traps where napi doesn’t: on about 450 levels of
-          nesting, and after a closepath followed by numbers, where it
-          first grows its memory past 2 GB. An instance that trapped fails
-          every call after it, so the worker reports the trap and the
-          client replaces it.
+          nesting, which breaks the instance for every later call, and
+          after a closepath followed by numbers, where it first grows its
+          memory past 2 GB.
+
+        An instance that threw anything but one of OXVG’s rejections can’t
+        be trusted again, so the worker reports it as a crash and the
+        client replaces it.
 
         This is to be reported upstream, with the web build’s two problems
         above and two inputs that take down napi itself (a closepath
