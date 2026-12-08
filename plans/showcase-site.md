@@ -510,11 +510,18 @@ Featured demos on the home page are marked ★.
       through W4’s runtime. Both come with W3’s props panel and JSX view. A
       generated component takes the same props whatever the SVG, so one
       controls schema covers it. The props don’t have the same effect on
-      every SVG, though. Colour only changes an SVG that paints with
-      `currentColor`. Size scales an SVG with a `viewBox`, and only crops
-      or pads one without. The panel says when a control does nothing for
-      the current SVG (“this SVG doesn’t use `currentColor`”), or crops
-      instead of scaling.
+      every SVG, though, and the panel’s notes say how they act on the
+      current one (`src/svg/traits.ts`):
+        - **Colour** only changes an SVG that paints with `currentColor`,
+          read from the parsed tree: a token in an attribute value, or CSS.
+        - **Width** scales an SVG with a `viewBox` unless the component
+          fixes its height (icon’s 1em, or a height that dimensions keeps),
+          when it pads it instead; without a `viewBox` it crops or pads.
+          The examples get the rendered height from the build
+          (`examples.build.ts`); a visitor’s SVG needs the same rule in the
+          browser.
+        - **Options:** a note says when dimensions changes nothing for the
+          SVG, judged by comparing the module with dimensions flipped.
     - **Rendered in the page, unisolated** (the maintainer’s decision, as
       for code typed in the editor): a pasted SVG’s `<script>`, an iframe
       in its `<foreignObject>` and its `<style>` rules all reach the page,
