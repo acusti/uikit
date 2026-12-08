@@ -21,6 +21,17 @@ describe('MonthCalendar.tsx', () => {
         expect(buttons.length).toBeGreaterThan(0);
     });
 
+    // February 1985 starts on a Friday and ends on a Thursday: five blank
+    // cells before the 1st and two after the 28th, which aren’t days to pick
+    it('gives each day in the month a button named for it, and no others', () => {
+        render(<MonthCalendar month={181} onChange={noop} />);
+        expect(screen.getAllByRole('button')).toEqual(
+            Array.from({ length: 28 }, (_, index) =>
+                screen.getByRole('button', { name: String(index + 1) }),
+            ),
+        );
+    });
+
     it('applies is-today class to current day when showing current month', () => {
         const today = new Date();
         const currentMonth = getMonthFromDate(today);
@@ -38,10 +49,7 @@ describe('MonthCalendar.tsx', () => {
         // Use February 1985 (month 181 from the story)
         render(<MonthCalendar month={181} onChange={noop} />);
 
-        // Get all day buttons (not empty ones)
-        const dayButtons = screen
-            .getAllByRole<HTMLButtonElement>('button')
-            .filter((button) => Boolean(button.textContent) && !button.disabled);
+        const dayButtons = screen.getAllByRole('button');
 
         // None of the buttons should have is-today class since we're showing a past month
         dayButtons.forEach((button) => {
