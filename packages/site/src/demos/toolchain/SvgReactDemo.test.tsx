@@ -93,8 +93,12 @@ describe('the SVG playground', () => {
 
     it('says when dimensions changes nothing', () => {
         render(<SvgReactDemo />);
-        const note = 'This SVG has no width or height, so dimensions changes nothing.';
+        const note = 'This SVG has no width or height, so dimensions changes nothing';
         expect(document.body.textContent).toContain(note);
+        // icon adds a width and height, which dimensions off removes again
+        fireEvent.click(screen.getByRole('checkbox', { name: /svg\.icon/ }));
+        expect(document.body.textContent).not.toContain(note);
+        fireEvent.click(screen.getByRole('checkbox', { name: /svg\.icon/ }));
         fireEvent.click(screen.getByRole('button', { name: 'stamp.svg' }));
         expect(document.body.textContent).not.toContain(note);
     });
