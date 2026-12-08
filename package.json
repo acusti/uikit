@@ -37,6 +37,7 @@
         "postinstall": "node ./scripts/install-git-hooks.mjs",
         "build": "node ./scripts/run-workspaces.mjs build --exclude @acusti/uikit-docs --exclude @acusti/uikit-site",
         "buildall": "node ./scripts/run-workspaces.mjs build",
+        "clean": "rm -rf packages/*/dist",
         "dev": "bun run --filter '@acusti/uikit-docs' storybook",
         "format": "oxfmt --ignore-path .gitignore --ignore-path .oxfmtignore .claude/settings.json .oxlintrc.json AGENTS.md package.json README.md tsconfig.base.json tsconfig.json vitest.config.js vitest.setup.js vite.config.base.js ./scripts/ ./.changeset/ ./packages/ ./packages/docs/.storybook/",
         "format:check": "oxfmt --check --ignore-path .gitignore --ignore-path .oxfmtignore .claude/settings.json .oxlintrc.json AGENTS.md package.json README.md tsconfig.base.json tsconfig.json vitest.config.js vitest.setup.js vite.config.base.js ./scripts/ ./.changeset/ ./packages/ ./packages/docs/.storybook/",
