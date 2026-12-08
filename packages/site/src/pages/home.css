@@ -131,6 +131,50 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 }
 
+/*
+ * the group a rail link jumped to (its id is the URL’s fragment) frames
+ * itself in its colour, which tells it apart from the group beside it
+ */
+.group:target {
+    box-shadow:
+        inset var(--group-edge) 0 0 var(--group),
+        inset calc(-1 * var(--group-edge)) 0 0 var(--group),
+        inset 0 calc(-1 * var(--group-edge)) 0 var(--group);
+}
+
+/*
+ * and its shape moves in hard steps, landing as it started. Each shape needs
+ * its own move: a square looks the same after every quarter turn, so it turns
+ * in eighths, and a circle looks the same at any angle, so it flips about a
+ * vertical axis instead, like a coin.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    .group:target .group-shape {
+        animation: group-arrive-turn 480ms steps(4, jump-end);
+    }
+
+    .group:target .group-shape.shape-square {
+        animation: group-arrive-eighths 480ms steps(4, jump-end);
+    }
+
+    .group:target .group-shape.shape-circle {
+        animation: shape-flip 480ms;
+    }
+}
+
+@keyframes group-arrive-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* four eighth turns, so the square shows as a diamond on the way */
+@keyframes group-arrive-eighths {
+    to {
+        transform: rotate(180deg);
+    }
+}
+
 .group-header {
     display: grid;
     align-items: end;
