@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { findMemoized, getProbe, isDeclaredIn } from './site-build.mjs';
+import {
+    CODE_EDITOR_CHUNK,
+    findMemoized,
+    getInitialChunks,
+    getProbe,
+    isDeclaredIn,
+} from './site-build.mjs';
 
 describe('findMemoized', () => {
     it('names each function that calls the compiler runtime, and its kind', () => {
@@ -54,5 +60,40 @@ describe('isDeclaredIn', () => {
         expect(isDeclaredIn('const useThing = () => {}', 'useThing')).toBe(true);
         expect(isDeclaredIn('function DropdownItem() {}', 'Dropdown')).toBe(false);
         expect(isDeclaredIn('Menubar();', 'Menubar')).toBe(false);
+    });
+});
+
+describe('getInitialChunks', () => {
+    const chunk = (fileName, imports = [], isEntry = false, name = fileName) => ({
+        fileName,
+        imports,
+        isEntry,
+        name,
+    });
+
+    // Rolldown puts its runtime in a chunk of its own, which the entry and
+    // the lazy chunks import; shared chunks import the entry back (for React)
+    it('finds the entry and every chunk it imports statically, and no other', () => {
+        const chunks = [
+            chunk('entry.js', ['runtime.js'], true),
+            chunk('runtime.js'),
+            chunk('Demo.js', ['entry.js', 'shared.js', 'runtime.js']),
+            chunk('shared.js', ['entry.js']),
+        ];
+        expect([...getInitialChunks(chunks)].map((item) => item.fileName)).toEqual([
+            'entry.js',
+            'runtime.js',
+        ]);
+    });
+
+    it('includes the code editor’s chunk when the entry imports it', () => {
+        const chunks = [
+            chunk('entry.js', ['runtime.js', 'editor.js'], true),
+            chunk('runtime.js'),
+            chunk('editor.js', ['entry.js'], false, CODE_EDITOR_CHUNK),
+        ];
+        expect([...getInitialChunks(chunks)].map((item) => item.name)).toContain(
+            CODE_EDITOR_CHUNK,
+        );
     });
 });

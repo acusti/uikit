@@ -10,7 +10,9 @@ import { defineConfig, runnerImport } from 'vite';
 
 import { assertInstallMatchesLockfile } from '../../scripts/assert-install-matches-lockfile.mjs';
 import { compilerOptions } from '../../vite.config.base.js';
-import siteBuild from './scripts/site-build.mjs';
+import { enforceBudget } from './scripts/budget.mjs';
+import { getChunkFiles, getModulePreloads } from './scripts/manifest.mjs';
+import siteBuild, { CODE_EDITOR_CHUNK } from './scripts/site-build.mjs';
 import svgReactBrowser from './scripts/svg-react-browser.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -74,7 +76,8 @@ function workspaceDependencies() {
 }
 
 // Renders every route the server entry lists to a static HTML file in the
-// client build, which is all the site deploys
+// client build, which is all the site deploys, and returns the pages with
+// the manifest they were built from
 async function prerenderRoutes() {
     const manifest = JSON.parse(
         await readFile(join(clientDirectory, '.vite/manifest.json'), 'utf8'),
@@ -82,22 +85,23 @@ async function prerenderRoutes() {
     const entry = manifest[CLIENT_ENTRY];
     const bootstrapModules = [`/${entry.file}`];
     // the chunks the entry imports statically, to preload with it
-    const preloads = [];
-    const queue = [...(entry.imports ?? [])];
-    while (queue.length > 0) {
-        const chunk = manifest[queue.shift()];
-        const href = `/${chunk.file}`;
-        if (preloads.includes(href)) continue;
-        preloads.push(href);
-        queue.push(...(chunk.imports ?? []));
-    }
+    const preloads = getChunkFiles(manifest, CLIENT_ENTRY)
+        .slice(1)
+        .map((file) => `/${file}`);
+    const modulePreloads = getModulePreloads(manifest, CLIENT_ENTRY);
 
     const { getRoutePaths, NOT_FOUND_PATH, render } = await import(
         pathToFileURL(join(serverDirectory, 'entry-server.js')).href
     );
 
+    const pages = [];
     for (const routePath of [...getRoutePaths(), NOT_FOUND_PATH]) {
-        const html = await render(routePath, { bootstrapModules, preloads });
+        const html = await render(routePath, {
+            bootstrapModules,
+            modulePreloads,
+            preloads,
+        });
+        pages.push({ html, path: routePath });
         const file =
             routePath === NOT_FOUND_PATH
                 ? join(clientDirectory, '404.html')
@@ -107,6 +111,8 @@ async function prerenderRoutes() {
     }
     // the server build exists only to prerender; nothing serves it
     await rm(serverDirectory, { force: true, recursive: true });
+
+    return { manifest, pages };
 }
 
 // What the Compiled tab compiles with, and the build too: the options this
@@ -188,7 +194,13 @@ export default defineConfig({
         async buildApp(builder) {
             await builder.build(builder.environments.client);
             await builder.build(builder.environments.ssr);
-            await prerenderRoutes();
+            const { manifest, pages } = await prerenderRoutes();
+            await enforceBudget({
+                clientDirectory,
+                entryKey: CLIENT_ENTRY,
+                manifest,
+                pages,
+            });
         },
     },
     environments: {
@@ -203,7 +215,9 @@ export default defineConfig({
                         // editor share (CodeMirror, Lezer and the code
                         // editor, and the compiler’s client), in a chunk named for what it holds
                         codeSplitting: {
-                            groups: [{ name: 'code-editor', test: CODE_EDITOR_MODULES }],
+                            groups: [
+                                { name: CODE_EDITOR_CHUNK, test: CODE_EDITOR_MODULES },
+                            ],
                             // only those modules: React and the rest the
                             // entry loads stay where they were
                             includeDependenciesRecursively: false,

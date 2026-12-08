@@ -41,8 +41,9 @@ export type SiteStats = {
         sources: Readonly<Record<string, string>>;
     };
     /**
-     * the client’s JavaScript: every file together, the entry chunk every
-     * page loads (the rest loads on demand, such as the live editor and the
+     * the client’s JavaScript: every file together, the entry and the chunks
+     * it imports, which every page loads (the rest loads with the pages that
+     * show it, such as a demo, or on demand, such as the live editor and the
      * compiler’s worker), and each file
      */
     javaScript: {

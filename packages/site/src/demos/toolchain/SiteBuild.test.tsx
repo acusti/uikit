@@ -2,7 +2,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import SiteBuild, { SITE_BUILD_ID } from './SiteBuild.js';
+import { SITE_BUILD_ID } from '../ids.js';
+import SiteBuild from './SiteBuild.js';
 import type * as stats from './stats.js';
 import type { SiteStats } from './stats.js';
 
@@ -46,7 +47,7 @@ describe('how this site is built', () => {
         expect(text).toContain('1 hook in the site');
         expect(text).toContain('holds none of their text');
         expect(text).toContain(
-            '300.0 KB that every page loads, 403.8 KB with what loads',
+            '300.0 KB that every page loads, 403.8 KB with what only some pages',
         );
         expect(text).toContain('wordmark.svg');
     });

@@ -6,6 +6,7 @@ import { format, type FormatConfig } from 'oxfmt';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getEntriesForPackage, getFillStyle, registry } from './entries.js';
+import { PLAYGROUND_PACKAGES } from './packages.js';
 import {
     bindCallbacks,
     createRegistry,
@@ -34,6 +35,12 @@ describe('registry', () => {
         ]);
         expect(getEntriesForPackage('@acusti/dropdown')).toEqual([dropdown]);
         expect(getEntriesForPackage('@acusti/parsing')).toEqual([]);
+    });
+
+    it('lists every package it registers a component from, and no other', () => {
+        expect(new Set([...registry.values()].map((entry) => entry.packageName))).toEqual(
+            PLAYGROUND_PACKAGES,
+        );
     });
 
     it('gives every control a label, for the props panel', () => {

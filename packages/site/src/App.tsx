@@ -1,7 +1,9 @@
 import { Style } from '@acusti/styling';
+import { useEffect } from 'react';
 import { preload, preloadModule } from 'react-dom';
 
 import fontURL from './fonts/jost-latin-wght-normal.woff2?url';
+import { markHydrated, ModulePreloads } from './lazyModule.js';
 import Home from './pages/Home.js';
 import NotFound from './pages/NotFound.js';
 import PackagePage from './pages/PackagePage.js';
@@ -13,6 +15,8 @@ import shellSheet from './shell.css?sheet';
 import tokensSheet from './tokens.css?sheet';
 
 type Props = {
+    /** the chunks of each lazy module, by path, from the server render */
+    modulePreloads?: Readonly<Record<string, ReadonlyArray<string>>> | null;
     pathname: string;
     /** module URLs to preload, from the server render */
     preloads?: ReadonlyArray<string>;
@@ -20,8 +24,13 @@ type Props = {
 
 const SITE_NAME = 'uikit';
 
-export default function App({ pathname: initialPathname, preloads = [] }: Props) {
+export default function App({
+    modulePreloads = null,
+    pathname: initialPathname,
+    preloads = [],
+}: Props) {
     const pathname = useRoutedPathname(initialPathname);
+    useEffect(markHydrated, []);
     const route = matchRoute(pathname);
 
     preload(fontURL, { as: 'font', crossOrigin: 'anonymous', type: 'font/woff2' });
@@ -45,14 +54,16 @@ export default function App({ pathname: initialPathname, preloads = [] }: Props)
                     Skip to content
                 </a>
                 <Rail route={route} />
-                <main className="main" id={MAIN_ID} tabIndex={-1}>
-                    {route.kind === 'home' ? <Home /> : null}
-                    {route.kind === 'package' ? (
-                        <PackagePage item={route.package} key={route.package.slug} />
-                    ) : null}
-                    {route.kind === 'stage' ? <Stage /> : null}
-                    {route.kind === 'not-found' ? <NotFound /> : null}
-                </main>
+                <ModulePreloads value={modulePreloads}>
+                    <main className="main" id={MAIN_ID} tabIndex={-1}>
+                        {route.kind === 'home' ? <Home /> : null}
+                        {route.kind === 'package' ? (
+                            <PackagePage item={route.package} key={route.package.slug} />
+                        ) : null}
+                        {route.kind === 'stage' ? <Stage /> : null}
+                        {route.kind === 'not-found' ? <NotFound /> : null}
+                    </main>
+                </ModulePreloads>
             </body>
         </html>
     );

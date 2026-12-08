@@ -6,11 +6,9 @@ import { Suspense } from 'react';
 import { getPackage } from '../../catalog.js';
 import { getPackagePath } from '../../router.js';
 import DemoFrame from '../DemoFrame.js';
+import { SITE_BUILD_ID } from '../ids.js';
 import { formatKB, type SiteStats, useSiteStats } from './stats.js';
 import toolchainSheet from './toolchain.css?sheet';
-
-/** the demo’s element id, for a link to it on the home page */
-export const SITE_BUILD_ID = 'site-build';
 
 export default function SiteBuild() {
     return (
@@ -62,8 +60,8 @@ function Figures({ stats }: { stats: SiteStats }) {
                     , in {count(keptOut.length, 'sheet')} ({formatKB(keptOutGzipBytes)}{' '}
                     gzipped). Each page carries the sheets it uses in its HTML. The
                     client’s JavaScript ({formatKB(javaScript.entryBytes)} that every page
-                    loads, {formatKB(javaScript.bytes)} with what loads on demand, such as
-                    the live editor) holds{' '}
+                    loads, {formatKB(javaScript.bytes)} with what only some pages or
+                    actions load, such as the demos and the live editor) holds{' '}
                     {sheetsInJavaScript === 0
                         ? 'none of their text'
                         : `the text of ${count(sheetsInJavaScript, 'other sheet')}`}

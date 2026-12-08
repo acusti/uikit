@@ -17,6 +17,9 @@ import { parseSync, runnerImport } from 'vite';
 
 export const STATS_FILE = 'site-stats.json';
 
+/** the name of the chunk group that holds the code editors (vite.config.js) */
+export const CODE_EDITOR_CHUNK = 'code-editor';
+
 const SITE_STATS = 'virtual:site-stats';
 const SVG_REACT_EXAMPLES = 'virtual:svg-react-examples';
 const COMPILER_RUNTIME = 'react/compiler-runtime';
@@ -31,6 +34,29 @@ export const SOURCE_SHEETS = ['src/demos/toolchain/sheet-demo.css'];
 export const SVG_REACT_FILES = ['src/shapes/triangle.svg'];
 
 const toPosix = (path) => path.split(sep).join('/');
+
+/**
+ * What every page loads: the entry chunks, and the chunks they import
+ * statically (such as the bundler’s runtime). The stats’ entryBytes counts
+ * them, and a module the code-editor group takes that the entry imports
+ * would put the editor’s chunk among them.
+ * @param {Array<{ fileName: string, imports: Array<string>, isEntry: boolean }>} chunks
+ */
+export function getInitialChunks(chunks) {
+    const byFileName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+    const initial = new Set();
+    const queue = chunks.filter((chunk) => chunk.isEntry);
+    while (queue.length > 0) {
+        const chunk = queue.shift();
+        if (initial.has(chunk)) continue;
+        initial.add(chunk);
+        for (const fileName of chunk.imports) {
+            const imported = byFileName.get(fileName);
+            if (imported != null) queue.push(imported);
+        }
+    }
+    return initial;
+}
 
 /**
  * The highlighters, and the styling demo’s printers, from the site’s source:
@@ -164,15 +190,11 @@ export default function siteBuild({ root, svgReactOptions }) {
                 const chunks = Object.values(bundle).filter(
                     (file) => file.type === 'chunk',
                 );
-                // entryBytes counts the entry chunk as what every page loads,
-                // which holds while it imports no other chunk statically: a
-                // module the code-editor group takes (vite.config.js) and a
-                // page imports would make it, and every page would load the
-                // editor
-                for (const chunk of chunks) {
-                    if (chunk.isEntry && chunk.imports.length > 0) {
+                const initial = getInitialChunks(chunks);
+                for (const chunk of initial) {
+                    if (chunk.name === CODE_EDITOR_CHUNK) {
                         this.error(
-                            `${chunk.fileName} imports ${chunk.imports.join(', ')} statically, so every page loads it: keep the code-editor group to modules only the editors import`,
+                            `${chunk.fileName} loads with the entry, so every page loads it: keep the ${CODE_EDITOR_CHUNK} group to modules only the editors import`,
                         );
                     }
                 }
@@ -275,13 +297,10 @@ export default function siteBuild({ root, svgReactOptions }) {
                             (total, { text }) => total + Buffer.byteLength(text),
                             0,
                         ),
-                        // what every page loads: the entry chunk (the site has no other static chunk)
-                        entryBytes: chunks
-                            .filter((chunk) => chunk.isEntry)
-                            .reduce(
-                                (total, chunk) => total + Buffer.byteLength(chunk.code),
-                                0,
-                            ),
+                        entryBytes: [...initial].reduce(
+                            (total, chunk) => total + Buffer.byteLength(chunk.code),
+                            0,
+                        ),
                         files: scripts
                             .map(({ file, text }) => ({
                                 bytes: Buffer.byteLength(text),

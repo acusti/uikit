@@ -11,8 +11,7 @@ import {
     type Package,
 } from '../catalog.js';
 import { getDemosForPackage } from '../demos/index.js';
-import LivePlayground from '../live/LivePlayground.js';
-import { getEntriesForPackage } from '../playground/entries.js';
+import { PackagePlaygrounds, PLAYGROUND_PACKAGES } from '../playground/packages.js';
 import { getPackagePath, getStorybookDocsPath } from '../router.js';
 import Shape from '../shapes/Shape.js';
 import packageSheet from './package.css?sheet';
@@ -28,7 +27,7 @@ export default function PackagePage({ item }: Props) {
     const siblings = getPackagesInGroup(item.group).filter((other) => other !== item);
     const repositoryURL = `https://github.com/acusti/uikit/tree/main/packages/${item.slug}#readme`;
     const npmURL = `https://www.npmjs.com/package/${item.name}`;
-    const entries = getEntriesForPackage(item.name);
+    const hasPlaygrounds = PLAYGROUND_PACKAGES.has(item.name);
     const demos = getDemosForPackage(item.name);
 
     return (
@@ -76,14 +75,14 @@ export default function PackagePage({ item }: Props) {
                 <h2 className="package-section-title" id="demos-title">
                     Demos
                 </h2>
-                {demos.length > 0 || entries.length > 0 ? (
+                {demos.length > 0 || hasPlaygrounds ? (
                     <div className="package-playgrounds">
                         {demos.map(({ Component, id }) => (
                             <Component key={id} />
                         ))}
-                        {entries.map((entry) => (
-                            <LivePlayground entry={entry} key={entry.type} />
-                        ))}
+                        {hasPlaygrounds ? (
+                            <PackagePlaygrounds packageName={item.name} />
+                        ) : null}
                     </div>
                 ) : (
                     <p className="package-demos-note">

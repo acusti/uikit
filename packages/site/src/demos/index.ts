@@ -2,26 +2,73 @@
 // (the Data utilities, the Vite plugins, styling) and a scenario for each
 // Interface package, shown on its package page above any Playgrounds, and
 // featured on the home page where catalog.ts names one for a group.
-import type { ComponentType } from 'react';
+import { type LazyModule, lazyModule } from '../lazyModule.js';
+import { DROPDOWN_SCENARIO_ID, SITE_BUILD_ID } from './ids.js';
 
-import CompilerExamples from './compiler/CompilerExamples.js';
-import CSSValuesTryIt from './data/CSSValuesTryIt.js';
-import MatchmakingRanking from './data/MatchmakingRanking.js';
-import TextualTryIt from './data/TextualTryIt.js';
-import UniquifyTryIt from './data/UniquifyTryIt.js';
-import CSSValueInputScenario from './interface/CSSValueInputScenario.js';
-import DatePickerScenario from './interface/DatePickerScenario.js';
-import DropdownScenario, { DROPDOWN_SCENARIO_ID } from './interface/DropdownScenario.js';
-import InputTextScenario from './interface/InputTextScenario.js';
-import KeyboardEventsScenario from './interface/KeyboardEventsScenario.js';
-import BreakThisJSON from './parsing/BreakThisJSON.js';
-import ParsingStream from './parsing/ParsingStream.js';
-import SiteBuild, { SITE_BUILD_ID } from './toolchain/SiteBuild.js';
-import StylingDemo from './toolchain/StylingDemo.js';
-import SvgReactDemo from './toolchain/SvgReactDemo.js';
+// each in a chunk of its own, loaded by the pages that show it
+const CompilerExamples = lazyModule(
+    'src/demos/compiler/CompilerExamples.tsx',
+    () => import('./compiler/CompilerExamples.js'),
+);
+const CSSValuesTryIt = lazyModule(
+    'src/demos/data/CSSValuesTryIt.tsx',
+    () => import('./data/CSSValuesTryIt.js'),
+);
+const MatchmakingRanking = lazyModule(
+    'src/demos/data/MatchmakingRanking.tsx',
+    () => import('./data/MatchmakingRanking.js'),
+);
+const TextualTryIt = lazyModule(
+    'src/demos/data/TextualTryIt.tsx',
+    () => import('./data/TextualTryIt.js'),
+);
+const UniquifyTryIt = lazyModule(
+    'src/demos/data/UniquifyTryIt.tsx',
+    () => import('./data/UniquifyTryIt.js'),
+);
+const CSSValueInputScenario = lazyModule(
+    'src/demos/interface/CSSValueInputScenario.tsx',
+    () => import('./interface/CSSValueInputScenario.js'),
+);
+const DatePickerScenario = lazyModule(
+    'src/demos/interface/DatePickerScenario.tsx',
+    () => import('./interface/DatePickerScenario.js'),
+);
+const DropdownScenario = lazyModule(
+    'src/demos/interface/DropdownScenario.tsx',
+    () => import('./interface/DropdownScenario.js'),
+);
+const InputTextScenario = lazyModule(
+    'src/demos/interface/InputTextScenario.tsx',
+    () => import('./interface/InputTextScenario.js'),
+);
+const KeyboardEventsScenario = lazyModule(
+    'src/demos/interface/KeyboardEventsScenario.tsx',
+    () => import('./interface/KeyboardEventsScenario.js'),
+);
+const BreakThisJSON = lazyModule(
+    'src/demos/parsing/BreakThisJSON.tsx',
+    () => import('./parsing/BreakThisJSON.js'),
+);
+const ParsingStream = lazyModule(
+    'src/demos/parsing/ParsingStream.tsx',
+    () => import('./parsing/ParsingStream.js'),
+);
+const SiteBuild = lazyModule(
+    'src/demos/toolchain/SiteBuild.tsx',
+    () => import('./toolchain/SiteBuild.js'),
+);
+const StylingDemo = lazyModule(
+    'src/demos/toolchain/StylingDemo.tsx',
+    () => import('./toolchain/StylingDemo.js'),
+);
+const SvgReactDemo = lazyModule(
+    'src/demos/toolchain/SvgReactDemo.tsx',
+    () => import('./toolchain/SvgReactDemo.js'),
+);
 
 export type Demo = {
-    Component: ComponentType;
+    Component: LazyModule<object>;
     /** what catalog.ts names to feature it */
     id: string;
     /** the package whose page shows it, if any: a featured demo may need none */
