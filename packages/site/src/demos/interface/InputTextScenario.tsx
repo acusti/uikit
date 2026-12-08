@@ -141,16 +141,15 @@ export default function InputTextScenario() {
                                 Edit a heading to see what it keeps.
                             </p>
                         ) : null}
-                        {/* mounted while empty, so its first entry is announced */}
-                        <ol
-                            aria-label="Latest edits"
-                            className="input-text-scenario-log"
-                            role="log"
-                        >
-                            {log.map((entry) => (
-                                <li key={entry.id}>{entry.text}</li>
-                            ))}
-                        </ol>
+                        {/* mounted while empty, so its first entry is announced; the
+                            role is on a div because a list can’t take it */}
+                        <div aria-label="Latest edits" role="log">
+                            <ol className="input-text-scenario-log">
+                                {log.map((entry) => (
+                                    <li key={entry.id}>{entry.text}</li>
+                                ))}
+                            </ol>
+                        </div>
                         <dl className="scenario-readout">
                             <dt>Notes</dt>
                             <dd>
