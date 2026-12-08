@@ -7,7 +7,7 @@ import type { EventPayload, JsonValue, NodeSpec, PropValue } from '@acusti/uikit
 import { type ReactNode, useId, useState } from 'react';
 
 import Highlighted from '../Highlighted.js';
-import { getValueError } from './controls.js';
+import { getShapeError } from './controls.js';
 import frameSheet from './frame.css?sheet';
 import kitThemeSheet from './kit-theme.css?sheet';
 import playgroundSheet from './playground.css?sheet';
@@ -81,15 +81,14 @@ export default function Playground({
     const code = getCode(entry, sanitized);
     const segments = tokenize(code);
 
-    // a change that doesn’t fit its control (text over its length, say) is
-    // skipped, so the prop keeps its last valid value rather than reading as
-    // unset once sanitizeProps drops it
+    // a change its component can’t take is skipped, so the prop keeps its
+    // last value rather than reading as unset once sanitizeProps drops it
     const updateProps = (changes: Readonly<Record<string, JsonValue | undefined>>) => {
         const valid = Object.fromEntries(
             Object.entries(changes).filter(([name, value]) => {
                 if (value === undefined) return true;
                 if (!Object.hasOwn(entry.controls, name)) return false;
-                return getValueError(entry.controls[name], value) == null;
+                return getShapeError(entry.controls[name], value) == null;
             }),
         );
         setSpec((current) => ({ ...current, props: applyProps(current.props, valid) }));

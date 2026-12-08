@@ -22,6 +22,7 @@ import {
 const dropdown = registry.get('Dropdown')!;
 const datePicker = registry.get('DatePicker')!;
 const inputText = registry.get('InputText')!;
+const cssValueInput = registry.get('CSSValueInput')!;
 
 const ACTION: ActionSpec = { $action: [{ op: 'remove', target: '$self' }] };
 
@@ -85,6 +86,23 @@ describe('sanitizeProps', () => {
                 style: { background: 'url(https://example.com/beacon)' },
             }),
         ).toEqual({ actions: {}, values: { label: 'Ink' } });
+    });
+
+    // the limits and formats getValueError adds are for share links, which
+    // validateProps checks as they load
+    it('keeps a value past a share link’s limits, if its component can take it', () => {
+        const label = 'x'.repeat(81);
+        expect(sanitizeProps(dropdown, { label }).values).toEqual({ label });
+        expect(validateProps(dropdown, { label })).not.toEqual([]);
+    });
+
+    it.each([
+        ['a date that doesn’t parse', datePicker, { defaultDateStart: 'tomorrow' }],
+        ['an enum value outside its options', cssValueInput, { cssValueType: 'colour' }],
+        ['an item without a value', dropdown, { items: [{ label: 'Ink' }] }],
+        ['a number that isn’t finite', inputText, { maxLength: Number.NaN }],
+    ])('drops %s, which its component can’t take', (_name, entry, props) => {
+        expect(sanitizeProps(entry, props as never).values).toEqual({});
     });
 
     it('binds actions only to declared callbacks', () => {
