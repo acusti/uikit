@@ -232,23 +232,23 @@ function EventLog({
                     Use the component to see the JSON each callback hands an action.
                 </p>
             ) : (
-                // a log, but not a live region: hovering a menu calls onActiveItem
-                // for every item it passes, too often to announce
-                <ol
-                    aria-label="Latest callbacks"
-                    aria-live="off"
-                    className="playground-event-log"
-                    role="log"
-                >
-                    {events.map((event) => (
-                        <li className="playground-event" key={event.id}>
-                            <code className="playground-event-name">{event.name}</code>
-                            <code className="playground-event-payload">
-                                {JSON.stringify(event.payload, null, 2)}
-                            </code>
-                        </li>
-                    ))}
-                </ol>
+                // A log, but not a live region: hovering a menu calls
+                // onActiveItem for every item it passes, too often to announce.
+                // The role is on a div because a list can’t take it.
+                <div aria-label="Latest callbacks" aria-live="off" role="log">
+                    <ol className="playground-event-log">
+                        {events.map((event) => (
+                            <li className="playground-event" key={event.id}>
+                                <code className="playground-event-name">
+                                    {event.name}
+                                </code>
+                                <code className="playground-event-payload">
+                                    {JSON.stringify(event.payload, null, 2)}
+                                </code>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
             )}
         </div>
     );

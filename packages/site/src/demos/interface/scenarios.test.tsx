@@ -218,7 +218,7 @@ describe('KeyboardEventsScenario', () => {
         );
         // the modal closed: the panel now gets the arrows first
         fireEvent.keyDown(stage, { key: 'ArrowDown' });
-        expect(log.querySelectorAll(':scope > li')).toHaveLength(2);
+        expect(within(log).getAllByText('ArrowDown')).toHaveLength(1);
         act(() => stage.blur());
         const event = new KeyboardEvent('keydown', {
             bubbles: true,
@@ -226,7 +226,7 @@ describe('KeyboardEventsScenario', () => {
             key: 'ArrowDown',
         });
         document.body.dispatchEvent(event);
-        expect(log.querySelectorAll(':scope > li')).toHaveLength(2);
+        expect(within(log).getAllByText('ArrowDown')).toHaveLength(1);
         expect(event.defaultPrevented).toBe(false);
     });
 

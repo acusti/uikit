@@ -469,27 +469,32 @@ export default function KeyboardEventsScenario() {
                 {log.length === 0 ? (
                     <p className="scenario-note">Nothing pressed yet.</p>
                 ) : null}
-                {/* mounted while empty, so its first entry is announced */}
-                <ol aria-label="Latest keys" className="keys-scenario-log" role="log">
-                    {log.map((entry) => (
-                        <li className="keys-scenario-entry" key={entry.id}>
-                            <p className="keys-scenario-key">
-                                <kbd>{entry.key}</kbd>
-                                {entry.target == null ? null : <> in “{entry.target}”</>}
-                            </p>
-                            <ul className="keys-scenario-outcomes">
-                                {entry.outcomes.map(({ layer, outcome }) => (
-                                    <li
-                                        className={`keys-scenario-outcome is-${outcome.replace(' ', '-')}`}
-                                        key={layer}
-                                    >
-                                        {LAYERS[layer].name}: {OUTCOME_TEXT[outcome]}
-                                    </li>
-                                ))}
-                            </ul>
-                        </li>
-                    ))}
-                </ol>
+                {/* mounted while empty, so its first entry is announced; the
+                    role is on a div because a list can’t take it */}
+                <div aria-label="Latest keys" role="log">
+                    <ol className="keys-scenario-log">
+                        {log.map((entry) => (
+                            <li className="keys-scenario-entry" key={entry.id}>
+                                <p className="keys-scenario-key">
+                                    <kbd>{entry.key}</kbd>
+                                    {entry.target == null ? null : (
+                                        <> in “{entry.target}”</>
+                                    )}
+                                </p>
+                                <ul className="keys-scenario-outcomes">
+                                    {entry.outcomes.map(({ layer, outcome }) => (
+                                        <li
+                                            className={`keys-scenario-outcome is-${outcome.replace(' ', '-')}`}
+                                            key={layer}
+                                        >
+                                            {LAYERS[layer].name}: {OUTCOME_TEXT[outcome]}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
             </div>
             <ScenarioCode label="Code">{printHooks(configs)}</ScenarioCode>
         </Scenario>
