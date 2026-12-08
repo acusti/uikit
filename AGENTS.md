@@ -230,6 +230,10 @@ bun run lockfile:commits --commit   # creates the commits
   (e.g. `ws`, `magic-string`) are listed under "Warnings" and go to the
   owner with the largest commit; move one with
   `--assign <key>=<dependency>`. Combine commits with `--merge <a>,<b>`.
+- A regeneration can lower a version as well as raise it (a release pulled
+  from the registry, say). A commit of downgrades alone is titled
+  “Downgrade”, and every entry that goes down, a transitive one inside a
+  bump’s commit included, is listed under “Warnings”.
 - Entries that changed only in `libc` or `hasInstallScript` go in one
   commit of their own. Bun 1.4.0–1.4.3 (Dependabot’s included) drops both
   fields when it writes the lockfile, and a regeneration with Bun 1.4.4 or

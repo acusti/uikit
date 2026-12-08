@@ -233,7 +233,56 @@ describe('lockfile-commits', () => {
 
         const plan = run(root);
         expect(plan).toContain('3 changed lockfile entries -> 2 commits');
-        expect(plan).toContain('Bump transformer to 1.0.0');
+        expect(plan).toMatch(/\. Update transformer {2}\[/);
+    });
+
+    // a regeneration can lower a version (a release pulled from the registry),
+    // and the plan is read for exactly that
+    it('titles a lower version as a downgrade', () => {
+        const root = createRepo({
+            after: {
+                ...stripped,
+                transformer: ['transformer@1.0.0', '', {}, 'sha512-c'],
+            },
+            before: {
+                ...stripped,
+                transformer: ['transformer@1.1.0', '', {}, 'sha512-d'],
+            },
+        });
+
+        const plan = run(root);
+        expect(plan).toContain('Downgrade transformer to 1.0.0');
+        expect(plan).toContain('commit 1 lowers transformer: 1.1.0 -> 1.0.0');
+        expect(plan).not.toContain('Bump');
+    });
+
+    // the plan lists a commit’s leaders only, so a transitive entry that went
+    // down inside a bump’s commit would otherwise show only under --verbose
+    it('warns about a lower version inside a bump’s commit', () => {
+        const root = createRepo({
+            after: {
+                ...stripped,
+                '@oxc/binding-linux-x64-gnu': [
+                    '@oxc/binding-linux-x64-gnu@0.126.0',
+                    '',
+                    { cpu: 'x64', os: 'linux' },
+                    'sha512-e',
+                ],
+                esbuild: [
+                    'esbuild@0.26.0',
+                    '',
+                    { optionalDependencies: { '@oxc/binding-linux-x64-gnu': '0.126.0' } },
+                    'sha512-f',
+                ],
+            },
+            before: stripped,
+        });
+
+        const plan = run(root);
+        expect(plan).toContain('Bump esbuild to 0.26.0 (and transitive deps)');
+        expect(plan).toContain(
+            'commit 1 lowers @oxc/binding-linux-x64-gnu: 0.127.0 -> 0.126.0',
+        );
     });
 
     // a string can hold what reads as a trailing comma outside one: an entry
@@ -262,7 +311,7 @@ describe('lockfile-commits', () => {
 
         const plan = run(root);
         expect(plan).toContain('3 changed lockfile entries -> 2 commits');
-        expect(plan).toContain('Bump transformer to 1.0.0');
+        expect(plan).toMatch(/\. Update transformer {2}\[/);
     });
 
     // Bun writes a platform list on one line, with a trailing comma after its
