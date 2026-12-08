@@ -91,7 +91,30 @@ describe('the @oxvg/napi stand-in', () => {
         expect(standIn.optimise(svg)).toMatch(/^<svg /);
     });
 
+    it('fails on a value in neither spelling, as napi does', () => {
+        // the messages are each deserializer’s own, so only the outcome
+        // can match
+        const prefixIds = (prefix: unknown) => ({
+            prefixIds: { delim: '_', prefix, prefixClassNames: false, prefixIds: true },
+        });
+        const malformed = [
+            prefixIds({ type: 'Prefix' }),
+            prefixIds({ prefix: 1, type: 'Prefix' }),
+            prefixIds({ type: 'Bogus' }),
+            prefixIds({}),
+            { convertColors: { method: 'Bogus' } },
+            { minifyStyles: { usage: 'Bogus' } },
+            { sortAttrs: { xmlnsOrder: 'Bogus' } },
+        ];
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg"><g id="a"/></svg>';
+        for (const config of malformed) {
+            expect(() => napi.optimise(svg, config as napi.Jobs)).toThrow(Error);
+            expect(() => standIn.optimise(svg, config)).toThrow(Error);
+        }
+    });
+
     it('throws an Error, as napi does', () => {
+        expect(() => napi.optimise('<svg', {})).toThrow(Error);
         expect(() => standIn.optimise('<svg', {})).toThrow(Error);
     });
 });

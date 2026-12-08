@@ -16,7 +16,10 @@
 //   vs an array (either binding takes either)
 // - errors: napi throws an Error, the WASM build its message as a string
 //
-// A value neither spelling knows passes through as is, for OXVG to reject.
+// Only napi’s spellings are translated. Anything else passes through as is:
+// a value neither binding knows fails in both, with each binding’s own
+// message, and one already in the WASM spelling works here, where napi
+// would reject it.
 //
 // One difference isn’t a spelling, so it stays: napi refuses any document
 // with a DTD (“XML with DTD detected”), and the WASM build optimizes it. The
@@ -102,7 +105,9 @@ function toWasmPrefix(prefix: unknown): unknown {
     if (!isRecord(prefix)) return prefix;
     if (prefix.type === 'Default') return true;
     if (prefix.type === 'None') return false;
-    if (prefix.type === 'Prefix') return prefix.prefix;
+    if (prefix.type === 'Prefix' && typeof prefix.prefix === 'string') {
+        return prefix.prefix;
+    }
     return prefix;
 }
 
