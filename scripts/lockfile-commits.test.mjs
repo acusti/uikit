@@ -68,7 +68,7 @@ function lockfile(packages) {
     ].join('\n');
 }
 
-// A repo whose HEAD holds `before` as bun.lock, with `after` written over it
+// a repo whose HEAD holds `before` as bun.lock, with `after` written over it
 // the way a regenerated lockfile is, and a copy of the script and its import
 // at the paths they run from
 function createRepo({ after, before }) {
