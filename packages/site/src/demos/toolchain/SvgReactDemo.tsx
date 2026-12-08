@@ -178,8 +178,9 @@ export default function SvgReactDemo() {
                             {example.name} · {original.bytes} bytes
                         </h4>
                         <div
-                            // a picture of the markup below, which the
-                            // Playground above already shows, named
+                            // hidden from assistive tech: it pictures the markup
+                            // below, and the Playground above shows the same
+                            // SVG with a name
                             aria-hidden
                             className="toolchain-svg-original"
                             // in the page, so currentColor takes the page’s colour,
