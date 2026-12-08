@@ -145,7 +145,9 @@ export default function PackagePage({ item }: Props) {
                                 {peers.map((name, index) => (
                                     <Fragment key={name}>
                                         {index > 0 ? ', ' : null}
-                                        {name}
+                                        <span className="package-relation-peer">
+                                            {name}
+                                        </span>
                                     </Fragment>
                                 ))}
                             </p>
