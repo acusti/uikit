@@ -6,34 +6,41 @@ import { parseSVG, type XMLElement } from '../../../vite-plugin-svg-react/src/pa
 export type SVGTraits = {
     /** whether a width or height scales the drawing, rather than cropping it */
     hasViewBox: boolean;
+    /** the root’s height and width, as written, if it has them */
+    height: null | string;
     /** whether the color prop reaches anything */
     usesCurrentColor: boolean;
+    width: null | string;
 };
 
 // the keyword, in any case, as CSS reads it, and not inside a longer name
 const CURRENT_COLOR = /(?<![\w-])currentcolor(?![\w-])/i;
 const CSS_COMMENT = /\/\*[\s\S]*?\*\//g;
 
-const isCurrentColorCSS = (css: string) =>
-    CURRENT_COLOR.test(css.replace(CSS_COMMENT, ''));
+// attributes that name or describe an element rather than paint it
+const isLabel = (name: string) =>
+    name === 'id' || name === 'class' || /^(?:aria|data)-/.test(name);
 
 export function getSVGTraits(svg: string): SVGTraits {
     const root = parseSVG(svg);
     return {
         hasViewBox: root.attributes.has('viewBox'),
+        height: root.attributes.get('height') ?? null,
         usesCurrentColor: paintsWithCurrentColor(root),
+        width: root.attributes.get('width') ?? null,
     };
 }
 
-// Where currentColor paints: a presentation attribute whose whole value is
-// the keyword, or CSS, in a style attribute or a <style> element. Text,
-// comments and other attributes that merely mention it don’t count.
+// Where currentColor paints, read from the parsed tree, so comments are gone
+// and entities decoded: as a token in an attribute’s value (a fill, or a
+// url() with it as the fallback), or in CSS, in a style attribute or a
+// <style> element. Text, and attributes that name or describe an element,
+// don’t count.
 function paintsWithCurrentColor(element: XMLElement): boolean {
     for (const [name, value] of element.attributes) {
+        if (isLabel(name)) continue;
         if (
-            name === 'style'
-                ? isCurrentColorCSS(value)
-                : /^\s*currentcolor\s*$/i.test(value)
+            CURRENT_COLOR.test(name === 'style' ? value.replace(CSS_COMMENT, '') : value)
         ) {
             return true;
         }
@@ -41,6 +48,7 @@ function paintsWithCurrentColor(element: XMLElement): boolean {
     return element.children.some((child) =>
         child.type === 'element'
             ? paintsWithCurrentColor(child)
-            : element.name === 'style' && isCurrentColorCSS(child.value),
+            : element.name === 'style' &&
+              CURRENT_COLOR.test(child.value.replace(CSS_COMMENT, '')),
     );
 }

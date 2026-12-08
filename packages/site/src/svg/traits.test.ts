@@ -25,6 +25,9 @@ describe('getSVGTraits', () => {
         expect(uses('<svg><style><![CDATA[.a{fill:currentColor}]]></style></svg>')).toBe(
             true,
         );
+        // an entity decodes to the keyword, and a url() falls back to it
+        expect(uses('<svg><path fill="&#99;urrentColor"/></svg>')).toBe(true);
+        expect(uses('<svg><path fill="url(#a) currentColor"/></svg>')).toBe(true);
         expect(uses('<svg><path fill="#000"/></svg>')).toBe(false);
     });
 
@@ -45,6 +48,26 @@ describe('getSVGTraits', () => {
     it('reads a document with a prolog, as the plugin’s parser does', () => {
         expect(
             getSVGTraits('<?xml version="1.0"?>\n<!-- a -->\n<svg viewBox="0 0 1 1"/>'),
-        ).toEqual({ hasViewBox: true, usesCurrentColor: false });
+        ).toEqual({
+            hasViewBox: true,
+            height: null,
+            usesCurrentColor: false,
+            width: null,
+        });
+    });
+
+    it('reads the root’s own width and height, as written', () => {
+        expect(
+            getSVGTraits('<svg width="96px" height="2em"><svg height="1"/></svg>'),
+        ).toEqual({
+            hasViewBox: false,
+            height: '2em',
+            usesCurrentColor: false,
+            width: '96px',
+        });
+    });
+
+    it('throws on a document with no root, as the plugin’s parser does', () => {
+        expect(() => getSVGTraits('')).toThrow('no root element');
     });
 });
