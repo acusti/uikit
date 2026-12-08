@@ -18,18 +18,21 @@ afterEach(() => {
     for (const root of roots.splice(0)) rmSync(root, { force: true, recursive: true });
 });
 
+// for the tests’ git calls and the script’s alike: the user’s own git config
+// (colour, signing, hooks, an unreadable global ignore file) must not decide
+// the outcome
 const GIT_ENV = {
     ...process.env,
     GIT_AUTHOR_EMAIL: 'test@example.com',
     GIT_AUTHOR_NAME: 'Test',
     GIT_COMMITTER_EMAIL: 'test@example.com',
     GIT_COMMITTER_NAME: 'Test',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
 };
 
-// color.ui=never keeps a global `color.ui=always` from putting escape codes
-// in output the tests parse
 const git = (root, ...args) =>
-    execFileSync('git', ['-c', 'color.ui=never', ...args], {
+    execFileSync('git', args, {
         cwd: root,
         encoding: 'utf8',
         env: GIT_ENV,
@@ -75,8 +78,6 @@ function createRepo({ after, before }) {
         copyFileSync(new URL(`./${file}`, import.meta.url), join(root, 'scripts', file));
     }
     git(root, 'init', '-q');
-    git(root, 'config', 'core.hooksPath', '/dev/null');
-    git(root, 'config', 'commit.gpgsign', 'false');
     writeFileSync(join(root, 'bun.lock'), lockfile(before));
     git(root, 'add', 'bun.lock');
     git(root, 'commit', '-q', '-m', 'Initial');
@@ -167,7 +168,7 @@ describe('lockfile-commits', () => {
             '--grep=^Record',
             '-1',
         ).trim();
-        const changedLines = git(root, 'show', '--no-color', '--format=', metadataCommit)
+        const changedLines = git(root, 'show', '--format=', metadataCommit)
             .split('\n')
             .filter((line) => /^\+ {4}"/.test(line));
         expect(changedLines).toEqual([
