@@ -307,6 +307,20 @@ describe('lockfile-commits', () => {
         );
     });
 
+    // an entry joins the metadata commit for a change to libc or
+    // hasInstallScript, not for one its JSON round trip happens to hide, such
+    // as a Bun release that spaces an inline value differently
+    it('keeps an entry whose metadata fields didn’t change out of the metadata commit', () => {
+        const root = createRepo({
+            after: { ...stripped, c: '["c@1.0.0", "", { }, "sha512-c"]' },
+            before: { ...stripped, c: '["c@1.0.0", "", {}, "sha512-c"]' },
+        });
+
+        const plan = run(root);
+        expect(plan).not.toContain('install-script metadata');
+        expect(plan).toMatch(/\. Update c {2}\[/);
+    });
+
     // a string can hold what reads as a trailing comma outside one: an entry
     // whose only other change is inside such a string is still a change
     it('keeps a change inside a string out of the metadata commit', () => {

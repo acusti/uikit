@@ -307,11 +307,22 @@ const newIndex = new Map(newOrder.map((key, index) => [key, index]));
 const allChanged = [...new Set([...oldLines.keys(), ...newLines.keys()])].filter(
     (key) => oldLines.get(key) !== newLines.get(key),
 );
+// the METADATA_FIELDS whose values differ between an entry's two lines
+const changedMetadataOf = (key) => {
+    const before = readNode(oldLines.get(key)).meta;
+    const after = readNode(newLines.get(key)).meta;
+    return METADATA_FIELDS.filter(
+        (field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]),
+    );
+};
+// entries that changed in METADATA_FIELDS and nothing else: one of those
+// fields has to differ, since the comparison below can't see spacing
 const metadataOnly = allChanged.filter(
     (key) =>
         oldLines.has(key) &&
         newLines.has(key) &&
-        withoutMetadata(oldLines.get(key)) === withoutMetadata(newLines.get(key)),
+        withoutMetadata(oldLines.get(key)) === withoutMetadata(newLines.get(key)) &&
+        changedMetadataOf(key).length > 0,
 );
 const metadataSet = new Set(metadataOnly);
 // what the grouping below sorts into bumps; metadataOnly gets a group of its own
@@ -662,12 +673,7 @@ if (serialize({ ...newLock, entries: current }) !== newText) {
 
 const describeKey = (key) => {
     if (metadataSet.has(key)) {
-        const before = readNode(oldLines.get(key)).meta;
-        const after = readNode(newLines.get(key)).meta;
-        const fields = METADATA_FIELDS.filter(
-            (field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]),
-        );
-        return `${key}@${versionOf(newGraph, key)}: ${fields.join(', ')}`;
+        return `${key}@${versionOf(newGraph, key)}: ${changedMetadataOf(key).join(', ')}`;
     }
     const from = versionOf(oldGraph, key);
     const to = versionOf(newGraph, key);
