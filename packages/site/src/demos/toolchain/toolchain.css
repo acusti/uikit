@@ -188,3 +188,80 @@
     max-width: 100%;
     height: auto;
 }
+
+/* the SVG playground’s options, a column of toggles under one label */
+.toolchain-svg-options {
+    margin: 0;
+    padding: 0 0 0.375rem;
+    border: 0;
+    border-top: var(--rule) solid var(--ink);
+}
+
+.toolchain-svg-options .playground-label {
+    padding: 0.75rem 1rem 0.25rem;
+    border-bottom: 0;
+}
+
+.toolchain-svg-options .demo-toggle {
+    padding-block: 0.375rem;
+}
+
+/* a description that wraps mustn’t squeeze its checkbox */
+.toolchain-svg-options input {
+    flex-shrink: 0;
+}
+
+/*
+ * the SVG as written and as optimized side by side once there’s room, the
+ * component below; the cells are ink, so a shorter pane runs on to the
+ * bottom of its row
+ */
+.toolchain-svg-cells {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 60rem) {
+    .toolchain-svg-cells {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.toolchain-svg-cells .demo-cell {
+    background: var(--ink);
+}
+
+.toolchain-svg-cells .playground-label,
+.toolchain-svg-cells .demo-body {
+    background: var(--paper);
+}
+
+.toolchain-svg-component {
+    grid-column: 1 / -1;
+}
+
+/*
+ * markup is often a single long line, so it wraps, and in markup a ligature
+ * would turn <!-- into an arrow
+ */
+.toolchain-svg-code {
+    max-height: 26rem;
+    overflow: auto;
+    font-variant-ligatures: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* the original SVG, drawn as the file is, above its markup */
+.toolchain-svg-original {
+    display: flex;
+    justify-content: center;
+    padding: 1rem;
+    border-bottom: var(--rule) solid var(--ink);
+    background: var(--paper);
+}
+
+.toolchain-svg-original > svg {
+    max-width: 100%;
+    width: auto;
+    height: 8rem;
+}

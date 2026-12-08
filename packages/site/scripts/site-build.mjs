@@ -1,8 +1,9 @@
 // What the Toolchain demos show about the site’s own build, gathered while
 // it builds:
 //
-// - virtual:svg-react-examples: the module @acusti/vite-plugin-svg-react
-//   generates for each SVG the svg-react demo imports
+// - virtual:svg-react-examples: the SVG playground’s examples, each as
+//   written, as optimized, and as the component @acusti/vite-plugin-svg-react
+//   generates for each variant of its options (src/svg/variants.ts)
 // - site-stats.json, beside the client build: the CSS bytes @acusti/styling
 //   kept out of the client’s JavaScript (and proof that none of it is
 //   there), the components and hooks the compiler memoized, and the SVGs
@@ -22,6 +23,8 @@ export const CODE_EDITOR_CHUNK = 'code-editor';
 
 const SITE_STATS = 'virtual:site-stats';
 const SVG_REACT_EXAMPLES = 'virtual:svg-react-examples';
+// one example’s component in one variant, as the plugin builds it
+const SVG_REACT_COMPONENT = `${SVG_REACT_EXAMPLES}/component`;
 const COMPILER_RUNTIME = 'react/compiler-runtime';
 // the prefix of the virtual ids vite-plugin-svg-react gives a ?react import
 // (its internal VIRTUAL_PREFIX): change the two together
@@ -29,9 +32,6 @@ const SVG_REACT_PREFIX = '\0vite-plugin-svg-react:';
 
 /** the sheets the styling demo shows as written, from the site root */
 export const SOURCE_SHEETS = ['src/demos/toolchain/sheet-demo.css'];
-
-/** the SVGs the svg-react demo shows the generated code of, from the site root */
-export const SVG_REACT_FILES = ['src/shapes/triangle.svg'];
 
 const toPosix = (path) => path.split(sep).join('/');
 
@@ -71,6 +71,50 @@ async function importHighlighters(root) {
         runnerImport('/src/demos/toolchain/sheetCode.ts', options),
     ]);
     return { ...code.module, ...markup.module, ...sheetCode.module };
+}
+
+/**
+ * The SVG playground’s examples, as a module: the data src/svg/
+ * examples.build.ts gathers, with each variant’s component, which the
+ * plugin builds in a module of its own, so it ships as the plugin’s output
+ * @param {string} root
+ * @param {(file: string) => void} addWatchFile
+ */
+async function getSVGReactExamples(root, addWatchFile) {
+    const { dependencies, module } = await runnerImport('/src/svg/examples.build.ts', {
+        configFile: false,
+        root,
+    });
+    for (const file of dependencies) addWatchFile(file);
+    const imports = [];
+    const data = module.examples.map(({ file, path, variants, ...example }) => {
+        addWatchFile(file);
+        return {
+            ...example,
+            variants: Object.fromEntries(
+                Object.entries(variants).map(([key, variant]) => {
+                    const index = imports.length;
+                    const source = `${SVG_REACT_COMPONENT}?${new URLSearchParams({ file: path, variant: key })}`;
+                    imports.push(
+                        `import Component${index} from ${JSON.stringify(source)};`,
+                    );
+                    // the index of its import, which the module swaps for it
+                    return [key, { ...variant, Component: index }];
+                }),
+            ),
+        };
+    });
+    return [
+        ...imports,
+        `const components = [${imports.map((_, index) => `Component${index}`).join(', ')}];`,
+        `const examples = ${JSON.stringify(data)};`,
+        'for (const { variants } of examples) {',
+        '    for (const variant of Object.values(variants)) {',
+        '        variant.Component = components[variant.Component];',
+        '    }',
+        '}',
+        'export default examples;',
+    ].join('\n');
 }
 
 /**
@@ -167,6 +211,36 @@ function getSizes(text) {
 export default function siteBuild({ root, svgReactOptions }) {
     const siteStatsId = `\0${SITE_STATS}`;
     const svgReactExamplesId = `\0${SVG_REACT_EXAMPLES}`;
+    const svgReactComponentId = `\0${SVG_REACT_COMPONENT}`;
+    // the plugin set up for each variant, as vite.config.js sets it up with
+    // that variant’s options
+    const variantPlugins = new Map();
+    const getVariantPlugin = (key) => {
+        if (!variantPlugins.has(key)) {
+            variantPlugins.set(
+                key,
+                (async () => {
+                    const { VARIANTS, getVariantKey } = (
+                        await runnerImport('/src/svg/variants.ts', {
+                            configFile: false,
+                            root,
+                        })
+                    ).module;
+                    const { dimensions, icon, optimize } = VARIANTS.find(
+                        (variant) => getVariantKey(variant) === key,
+                    );
+                    const plugin = svgReact({
+                        ...svgReactOptions,
+                        optimize,
+                        svg: { ...svgReactOptions.svg, dimensions, icon },
+                    });
+                    await plugin.configResolved({ command: 'build', root });
+                    return plugin;
+                })(),
+            );
+        }
+        return variantPlugins.get(key);
+    };
     const clientDirectory = join(root, 'dist/client');
 
     // the site’s own source, and the kit’s packages (which arrive compiled,
@@ -319,20 +393,18 @@ export default function siteBuild({ root, svgReactOptions }) {
         },
         async load(id) {
             if (id === svgReactExamplesId) {
-                const { highlight } = await importHighlighters(root);
-                const plugin = svgReact(svgReactOptions);
-                await plugin.configResolved({ command: 'build', root });
-                const examples = {};
-                for (const path of SVG_REACT_FILES) {
-                    const file = join(root, path);
-                    this.addWatchFile(file);
-                    const { code } = await plugin.load.handler.call(
-                        { addWatchFile: () => undefined },
-                        `${SVG_REACT_PREFIX}${file}`,
-                    );
-                    examples[path] = { highlighted: highlight(code) };
-                }
-                return `export default ${JSON.stringify(examples)};`;
+                return getSVGReactExamples(root, (file) => this.addWatchFile(file));
+            }
+            if (id.startsWith(svgReactComponentId)) {
+                const query = new URLSearchParams(id.slice(id.indexOf('?')));
+                const file = join(root, query.get('file'));
+                this.addWatchFile(file);
+                const plugin = await getVariantPlugin(query.get('variant'));
+                const { code } = await plugin.load.handler.call(
+                    { addWatchFile: () => undefined },
+                    `${SVG_REACT_PREFIX}${file}`,
+                );
+                return code;
             }
             if (id === siteStatsId) {
                 // only the server build has numbers, from the client build
@@ -352,6 +424,7 @@ export default function siteBuild({ root, svgReactOptions }) {
         resolveId(source) {
             if (source === SITE_STATS) return siteStatsId;
             if (source === SVG_REACT_EXAMPLES) return svgReactExamplesId;
+            if (source.startsWith(`${SVG_REACT_COMPONENT}?`)) return `\0${source}`;
             return null;
         },
         transform: {

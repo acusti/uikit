@@ -47,13 +47,38 @@ declare module 'virtual:compiled-sources' {
 }
 
 declare module 'virtual:svg-react-examples' {
+    import type { ComponentType, SVGProps } from 'react';
+
+    type Segments = ReadonlyArray<readonly [string, string]>;
+
     /**
-     * the module vite-plugin-svg-react generates for each SVG, by its path
-     * from the site root, as highlighted segments
+     * the SVG playground’s examples (scripts/site-build.mjs): each as written
+     * and as optimized, and for each variant of the options (keyed by
+     * getVariantKey in src/svg/variants.ts), the component the plugin builds,
+     * its TSX, and what its markup says about how props act on it
      */
-    const examples: Readonly<
-        Record<string, { readonly highlighted: ReadonlyArray<readonly [string, string]> }>
-    >;
+    const examples: ReadonlyArray<{
+        /** what the plugin names the component, such as SvgTriangle */
+        readonly componentName: string;
+        readonly name: string;
+        readonly optimized: { readonly bytes: number; readonly highlighted: Segments };
+        readonly original: {
+            readonly bytes: number;
+            readonly highlighted: Segments;
+            readonly markup: string;
+        };
+        readonly variants: Readonly<
+            Record<
+                string,
+                {
+                    readonly Component: ComponentType<SVGProps<SVGSVGElement>>;
+                    readonly hasViewBox: boolean;
+                    readonly highlighted: Segments;
+                    readonly usesCurrentColor: boolean;
+                }
+            >
+        >;
+    }>;
     export default examples;
 }
 

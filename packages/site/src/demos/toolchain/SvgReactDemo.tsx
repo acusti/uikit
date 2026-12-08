@@ -1,88 +1,208 @@
-// An SVG imported with ?react, its props driven from a Playground’s props
-// panel, beside the module the plugin generates for it.
+// The SVG playground: an example SVG as written, as OXVG optimizes it and as
+// the component @acusti/vite-plugin-svg-react generates from it, for each
+// setting of the plugin’s options, with the component live in a Playground.
+// The build made every variant (scripts/site-build.mjs), so browsing them
+// runs none of the plugin’s code in the browser.
 import { Style } from '@acusti/styling';
-import { useId } from 'react';
-import generated from 'virtual:svg-react-examples';
+import { useId, useState } from 'react';
+import examples from 'virtual:svg-react-examples';
 
-import Playground from '../../playground/Playground.js';
-import { defineEntry } from '../../playground/registry.js';
-import Triangle from '../../shapes/triangle.svg?react';
 import Highlighted from '../../Highlighted.js';
+import Playground from '../../playground/Playground.js';
+import { defineEntry, type RegistryEntry } from '../../playground/registry.js';
+import { getVariantKey, type Variant } from '../../svg/variants.js';
 import DemoFrame from '../DemoFrame.js';
 import toolchainSheet from './toolchain.css?sheet';
 
-export const SVG_FILE = 'src/shapes/triangle.svg';
+type Built = Example['variants'][string];
+type Example = (typeof examples)[number];
 
-export const triangleEntry = defineEntry<React.SVGProps<SVGSVGElement>, 'aria-label'>({
-    callbacks: {},
-    controls: {
-        'aria-label': {
-            description: 'Names the image for assistive tech, with role="img".',
-            kind: 'string',
-            label: 'aria-label',
-            maxLength: 80,
-        },
-        color: {
-            description: 'The triangle fills with currentColor, so color sets it.',
-            kind: 'string',
-            label: 'color',
-            maxLength: 40,
-        },
-        role: {
-            description:
-                'img makes it an image named by aria-label. none hides it as decoration, but only once aria-label is empty: browsers ignore none on an element with a name.',
-            kind: 'enum',
-            label: 'role',
-            options: ['img', 'none'],
-        },
-        width: { kind: 'css-length', label: 'width', max: 400, min: 0 },
+const OPTIONS = [
+    {
+        description: 'run OXVG’s default preset over the SVG',
+        name: 'optimize',
     },
-    example: {
-        'aria-label': 'Data',
-        color: '#ffe600',
-        role: 'img',
-        width: '8rem',
+    { description: 'size the <svg> 1em square', name: 'icon' },
+    {
+        description: 'keep the <svg>’s width and height; off removes them, icon or not',
+        name: 'dimensions',
     },
-    import: {
-        exportName: 'default',
-        localName: 'Triangle',
-        source: './triangle.svg?react',
-    },
-    packageName: '@acusti/vite-plugin-svg-react',
-    render: (values) => (
-        <Triangle
-            aria-label={
-                typeof values['aria-label'] === 'string'
-                    ? values['aria-label']
-                    : undefined
-            }
-            className="toolchain-svg"
-            color={typeof values.color === 'string' ? values.color : undefined}
-            role={typeof values.role === 'string' ? values.role : undefined}
-            width={typeof values.width === 'string' ? values.width : undefined}
-        />
-    ),
-    type: 'Triangle',
-});
+] as const;
+
+// the plugin’s defaults, but with optimize on, the more telling way to start
+const INITIAL_VARIANT: Variant = { dimensions: true, icon: false, optimize: true };
+
+/** the Playground’s entry for an example’s component, built one way */
+export function createEntry(example: Example, built: Built): RegistryEntry {
+    const { Component } = built;
+    return defineEntry<React.SVGProps<SVGSVGElement>, 'aria-label'>({
+        callbacks: {},
+        controls: {
+            'aria-label': {
+                description: 'Names the image for assistive tech, with role="img".',
+                kind: 'string',
+                label: 'aria-label',
+                maxLength: 80,
+            },
+            color: {
+                description: built.usesCurrentColor
+                    ? 'This SVG paints with currentColor, so color sets it.'
+                    : 'This SVG doesn’t use currentColor, so color changes nothing.',
+                kind: 'string',
+                label: 'color',
+                maxLength: 40,
+            },
+            role: {
+                description:
+                    'img makes it an image named by aria-label. none hides it as decoration, but only once aria-label is empty: browsers ignore none on an element with a name.',
+                kind: 'enum',
+                label: 'role',
+                options: ['img', 'none'],
+            },
+            width: {
+                description: built.hasViewBox
+                    ? 'This SVG has a viewBox, so width scales it.'
+                    : 'This SVG has no viewBox, so width crops or pads it instead of scaling it.',
+                kind: 'css-length',
+                label: 'width',
+                max: 400,
+                min: 0,
+            },
+        },
+        example: {
+            'aria-label': 'Example',
+            color: '#ffe600',
+            role: 'img',
+            width: '8rem',
+        },
+        import: {
+            exportName: 'default',
+            localName: example.componentName,
+            source: `./${example.name}?react`,
+        },
+        packageName: '@acusti/vite-plugin-svg-react',
+        render: (values) => (
+            <Component
+                aria-label={
+                    typeof values['aria-label'] === 'string'
+                        ? values['aria-label']
+                        : undefined
+                }
+                className="toolchain-svg"
+                color={typeof values.color === 'string' ? values.color : undefined}
+                role={typeof values.role === 'string' ? values.role : undefined}
+                width={typeof values.width === 'string' ? values.width : undefined}
+            />
+        ),
+        type: example.componentName,
+    });
+}
+
+/** bytes saved, as a share of the original */
+const formatSaving = (original: number, optimized: number) =>
+    `${Math.round((1 - optimized / original) * 100)}%`;
 
 export default function SvgReactDemo() {
     const id = useId();
+    const [exampleIndex, setExampleIndex] = useState(0);
+    const [variant, setVariant] = useState(INITIAL_VARIANT);
+    const example = examples[exampleIndex]!;
+    const built = example.variants[getVariantKey(variant)]!;
+    const { optimized, original } = example;
     return (
         <>
-            <Playground entry={triangleEntry} />
+            <Playground
+                entry={createEntry(example, built)}
+                // a new example starts from the example props
+                key={example.name}
+            />
             <DemoFrame
-                lede="The plugin turns the file into this module at build time: the SVG as JSX, with the props spread on the root, compiled by oxc. No SVGR, no Babel."
+                lede="Pick an SVG and the plugin’s options: the file as written, what OXVG makes of it, and the module the plugin generates, which the Playground above renders."
                 title="What the plugin generates"
             >
                 <Style sheet={toolchainSheet} />
-                <h4 className="playground-label" id={`${id}-code`}>
-                    {SVG_FILE.replace(/^src\//, '')}?react
-                </h4>
-                <Highlighted
-                    aria-labelledby={`${id}-code`}
-                    className="demo-code demo-code-ink toolchain-code"
-                    segments={generated[SVG_FILE].highlighted}
-                />
+                <div aria-label="Example" className="demo-options" role="group">
+                    {examples.map((item, index) => (
+                        <button
+                            aria-pressed={index === exampleIndex}
+                            className="demo-option"
+                            key={item.name}
+                            onClick={() => setExampleIndex(index)}
+                            type="button"
+                        >
+                            {item.name}
+                        </button>
+                    ))}
+                </div>
+                <fieldset className="toolchain-svg-options">
+                    <legend className="playground-label">Options</legend>
+                    {OPTIONS.map(({ description, name }) => (
+                        <label className="demo-toggle" key={name}>
+                            <input
+                                checked={variant[name]}
+                                onChange={(event) => {
+                                    const { checked } = event.currentTarget;
+                                    setVariant((current) => ({
+                                        ...current,
+                                        [name]: checked,
+                                    }));
+                                }}
+                                type="checkbox"
+                            />
+                            <span>
+                                <code>{name === 'optimize' ? name : `svg.${name}`}</code>:{' '}
+                                {description}
+                            </span>
+                        </label>
+                    ))}
+                </fieldset>
+                <div className="demo-cells toolchain-svg-cells">
+                    <div className="demo-cell">
+                        <h4 className="playground-label" id={`${id}-original`}>
+                            {example.name} · {original.bytes} bytes
+                        </h4>
+                        <div
+                            className="toolchain-svg-original"
+                            // in the page, so currentColor takes the page’s colour,
+                            // as it would where the file is inlined
+                            // oxlint-disable-next-line react/no-danger
+                            dangerouslySetInnerHTML={{ __html: original.markup }}
+                        />
+                        <Highlighted
+                            aria-labelledby={`${id}-original`}
+                            className="demo-code demo-code-ink toolchain-svg-code"
+                            segments={original.highlighted}
+                        />
+                    </div>
+                    <div className="demo-cell">
+                        <h4 className="playground-label" id={`${id}-optimized`}>
+                            Optimized · {optimized.bytes} bytes,{' '}
+                            {formatSaving(original.bytes, optimized.bytes)} smaller
+                        </h4>
+                        {variant.optimize ? (
+                            <Highlighted
+                                aria-labelledby={`${id}-optimized`}
+                                className="demo-code demo-code-ink toolchain-svg-code"
+                                segments={optimized.highlighted}
+                            />
+                        ) : (
+                            <p className="demo-body demo-empty">
+                                optimize is off, so the plugin generates the component
+                                from the SVG as written.
+                            </p>
+                        )}
+                    </div>
+                    <div className="demo-cell toolchain-svg-component">
+                        <h4 className="playground-label" id={`${id}-component`}>
+                            {example.name}?react
+                        </h4>
+                        <Highlighted
+                            aria-labelledby={`${id}-component`}
+                            className="demo-code demo-code-ink toolchain-svg-code"
+                            segments={built.highlighted}
+                        />
+                    </div>
+                </div>
             </DemoFrame>
         </>
     );
