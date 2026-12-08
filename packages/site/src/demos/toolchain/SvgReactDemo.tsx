@@ -60,9 +60,7 @@ export function createEntry(example: Example, built: Built): RegistryEntry {
                 options: ['img', 'none'],
             },
             width: {
-                description: built.hasViewBox
-                    ? 'This SVG has a viewBox, so width scales it.'
-                    : 'This SVG has no viewBox, so width crops or pads it instead of scaling it.',
+                description: getWidthNote(built),
                 kind: 'css-length',
                 label: 'width',
                 max: 400,
@@ -98,6 +96,16 @@ export function createEntry(example: Example, built: Built): RegistryEntry {
     });
 }
 
+/** what the width prop does to the drawing, as this variant renders it */
+function getWidthNote({ hasViewBox, renderedHeight }: Built) {
+    if (renderedHeight != null) {
+        return `The component sets height="${renderedHeight}", so width pads or crops the drawing instead of scaling it.`;
+    }
+    return hasViewBox
+        ? 'This SVG has a viewBox, so width scales it.'
+        : 'This SVG has no viewBox, so width crops or pads it instead of scaling it.';
+}
+
 /** bytes saved, as a share of the original */
 const formatSaving = (original: number, optimized: number) =>
     `${Math.round((1 - optimized / original) * 100)}%`;
@@ -109,6 +117,8 @@ export default function SvgReactDemo() {
     const example = examples[exampleIndex]!;
     const built = example.variants[getVariantKey(variant)]!;
     const { optimized, original } = example;
+    // dimensions only keeps or removes what the root has
+    const hasDimensions = built.width != null || built.height != null;
     return (
         <>
             <Playground
@@ -155,6 +165,12 @@ export default function SvgReactDemo() {
                             </span>
                         </label>
                     ))}
+                    {hasDimensions ? null : (
+                        <p className="toolchain-svg-note">
+                            This SVG has no width or height, so dimensions changes
+                            nothing.
+                        </p>
+                    )}
                 </fieldset>
                 <div className="demo-cells toolchain-svg-cells">
                     <div className="demo-cell">

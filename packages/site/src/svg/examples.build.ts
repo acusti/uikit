@@ -59,9 +59,22 @@ export const examples = await Promise.all(
                         dimensions: variant.dimensions,
                         icon: variant.icon,
                     });
+                    const traits = getSVGTraits(svg);
                     return [
                         getVariantKey(variant),
-                        { highlighted: highlight(code), ...getSVGTraits(svg) },
+                        {
+                            highlighted: highlight(code),
+                            ...traits,
+                            // the root’s height as the component renders it:
+                            // dimensions off removes it, and icon makes it
+                            // 1em (the plugin’s README, under svg)
+                            renderedHeight: variant.dimensions
+                                ? variant.icon
+                                    ? '1em'
+                                    : traits.height
+                                : null,
+                            variant,
+                        },
                     ];
                 }),
             ),

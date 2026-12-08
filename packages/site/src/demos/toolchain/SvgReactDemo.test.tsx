@@ -70,6 +70,35 @@ describe('the SVG playground', () => {
         );
     });
 
+    it('says width pads rather than scales once the component sets a height', () => {
+        render(<SvgReactDemo />);
+        const text = () => document.body.textContent;
+        expect(getImage().hasAttribute('height')).toBe(false);
+        expect(text()).toContain('This SVG has a viewBox, so width scales it.');
+        // icon sizes the root 1em square, so the Playground’s width only
+        // widens the box around a drawing that stays 1em tall
+        fireEvent.click(screen.getByRole('checkbox', { name: /svg\.icon/ }));
+        expect(getImage().getAttribute('height')).toBe('1em');
+        expect(text()).toContain(
+            'The component sets height="1em", so width pads or crops the drawing instead of scaling it.',
+        );
+        // the same for an SVG with its own height, as long as dimensions keeps it
+        fireEvent.click(screen.getByRole('checkbox', { name: /svg\.icon/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'illustrator.svg' }));
+        // OXVG drops the px
+        expect(text()).toContain('The component sets height="96"');
+        fireEvent.click(screen.getByRole('checkbox', { name: /svg\.dimensions/ }));
+        expect(text()).toContain('This SVG has a viewBox, so width scales it.');
+    });
+
+    it('says when dimensions changes nothing', () => {
+        render(<SvgReactDemo />);
+        const note = 'This SVG has no width or height, so dimensions changes nothing.';
+        expect(document.body.textContent).toContain(note);
+        fireEvent.click(screen.getByRole('button', { name: 'stamp.svg' }));
+        expect(document.body.textContent).not.toContain(note);
+    });
+
     it('says when a prop does nothing for the SVG, or crops it', () => {
         render(<SvgReactDemo />);
         expect(document.body.textContent).toContain(
@@ -79,6 +108,8 @@ describe('the SVG playground', () => {
         expect(document.body.textContent).toContain(
             'This SVG doesn’t use currentColor, so color changes nothing.',
         );
+        // with its own height dropped, as nothing else sets one
+        fireEvent.click(screen.getByRole('checkbox', { name: /svg\.dimensions/ }));
         expect(document.body.textContent).toContain(
             'This SVG has no viewBox, so width crops or pads it instead of scaling it.',
         );
