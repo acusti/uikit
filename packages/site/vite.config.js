@@ -31,8 +31,6 @@ const clientDirectory = join(root, 'dist/client');
 const serverDirectory = join(root, 'dist/server');
 const CLIENT_ENTRY = 'src/entry-client.tsx';
 const WORKSPACE_DEPENDENCIES = 'virtual:workspace-dependencies';
-// shared with siteBuild, which shows the module the plugin generates
-const svgReactOptions = {};
 const COMPILED_SOURCES = 'virtual:compiled-sources';
 
 // Exports the dependency names of every workspace package by name (its
@@ -247,11 +245,11 @@ export default defineConfig({
             compiler: compilerOptions,
             exclude: /[/\\](?:dist|node_modules)[/\\]/,
         }),
-        svgReact(svgReactOptions),
+        svgReact(),
         styleSheets({ stripClientCSS: true }),
         workspaceDependencies(),
         compiledSources(),
-        siteBuild({ root, svgReactOptions }),
+        siteBuild({ root }),
         svgReactBrowser({ root }),
     ],
     // a worker is bundled on its own, with only these plugins
