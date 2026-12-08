@@ -11,6 +11,7 @@ import { defineConfig, runnerImport } from 'vite';
 import { assertInstallMatchesLockfile } from '../../scripts/assert-install-matches-lockfile.mjs';
 import { compilerOptions } from '../../vite.config.base.js';
 import siteBuild from './scripts/site-build.mjs';
+import svgReactBrowser from './scripts/svg-react-browser.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -237,8 +238,10 @@ export default defineConfig({
         workspaceDependencies(),
         compiledSources(),
         siteBuild({ root, svgReactOptions }),
+        svgReactBrowser({ root }),
     ],
-    worker: { format: 'es' },
+    // a worker is bundled on its own, with only these plugins
+    worker: { format: 'es', plugins: () => [svgReactBrowser({ root })] },
     test: {
         name: '@acusti/uikit-site',
         // the Popover API polyfill the other packages’ DOM tests use

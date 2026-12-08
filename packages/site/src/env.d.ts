@@ -65,3 +65,11 @@ declare module 'virtual:site-stats' {
     const stats: unknown;
     export default stats;
 }
+
+declare module 'virtual:oxvg-wasm-bytes' {
+    /**
+     * gives OXVG’s node build the bytes of its .wasm, which it reads with
+     * readFileSync as it starts (scripts/svg-react-browser.mjs)
+     */
+    export function setWasmBytes(bytes: Uint8Array): void;
+}
