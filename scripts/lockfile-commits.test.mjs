@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import {
+    chmodSync,
     copyFileSync,
     mkdirSync,
     mkdtempSync,
@@ -234,6 +235,27 @@ describe('lockfile-commits', () => {
         const plan = run(root);
         expect(plan).toContain('3 changed lockfile entries -> 2 commits');
         expect(plan).toMatch(/\. Update transformer {2}\[/);
+    });
+
+    // A hook has nothing to check in a commit that touches bun.lock alone, and
+    // a plan can run to dozens of them. A hook that fails for a reason already
+    // on the branch would otherwise stop the run partway.
+    it('commits without running the repository’s hooks', () => {
+        const root = createRepo({
+            after: {
+                ...stripped,
+                transformer: ['transformer@1.1.0', '', {}, 'sha512-d'],
+            },
+            before: stripped,
+        });
+        const hook = join(root, '.git/hooks/pre-commit');
+        writeFileSync(hook, '#!/bin/sh\nexit 1\n');
+        chmodSync(hook, 0o755);
+
+        run(root, '--commit');
+        expect(git(root, 'log', '-1', '--format=%s').trim()).toBe(
+            'Bump transformer to 1.1.0',
+        );
     });
 
     // a regeneration can lower a version (a release pulled from the registry),
