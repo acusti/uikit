@@ -771,13 +771,26 @@ once.
       both ways, because the two bindings spell jobs differently: the
       presets (`'Default'` vs `'default'`), `convertColors.method`,
       `minifyStyles.usage` (`'True'` vs `true`), `prefixIds.prefix` (tagged
-      vs plain), `sortAttrs.xmlnsOrder`, the `additionalNamespaces` that
-      `extend` returns (a `Set` vs an array), and errors (an `Error` vs a
-      string). One difference isn’t a spelling: napi refuses any document
-      with a DTD and the WASM build doesn’t, which the plugin never meets,
-      since it blanks the prolog first. This is to be reported upstream,
-      with the web build’s two problems above. Link the issue here once it
-      exists, so W9 can check whether the translation is still needed.
+      vs plain), `removeComments.preservePatterns` (`[{ regex }]` vs the
+      regexes alone), `sortAttrs.xmlnsOrder`, the `additionalNamespaces`
+      that `extend` returns (a `Set` vs an array), and errors (an `Error`
+      vs a string). Three differences aren’t spellings, and stay:
+        - napi refuses any document with a DTD and the WASM build doesn’t,
+          which the plugin never meets, since it blanks the prolog first.
+        - napi refuses a job missing a parameter its types require, where
+          the WASM build fills in the default.
+        - The WASM build traps where napi doesn’t: on about 450 levels of
+          nesting, and after a closepath followed by numbers, where it
+          first grows its memory past 2 GB. An instance that trapped fails
+          every call after it, so the worker reports the trap and the
+          client replaces it.
+
+        This is to be reported upstream, with the web build’s two problems
+        above and two inputs that take down napi itself (a closepath
+        followed by numbers aborts on a 2 GiB allocation, and about 20,000
+        nested groups segfault). Link the issue here once it exists, so W9
+        can check whether the translation is still needed.
+
     - A site test runs a corpus through napi and through the stand-in and
       requires identical output, errors included: the plugin’s fixtures,
       the repo’s real SVGs (`packages/site/src/**`,
