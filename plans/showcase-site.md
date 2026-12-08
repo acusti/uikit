@@ -514,12 +514,17 @@ Featured demos on the home page are marked ★.
       staying easy to shim. Vite 8 won’t do it by itself. The package
       doesn’t export the node `.wasm`, and bundling the glue (exported as
       `@oxvg/wasm/server`) stubs its top-level `require('fs')` and leaves
-      `__dirname` undefined. The site’s Vite plugin (Decision 6) handles
-      both, in a shape checked with Vite 8.3 in a Chromium worker:
+      `__dirname` undefined. In dev, pre-bundling it gives the glue its own
+      copy of any module that holds the bytes. The site’s Vite plugin
+      (Decision 6) handles all three, in a shape checked in a build and on
+      the dev server, in a Chromium worker:
         - **`resolveId`/`load`**: the node `.wasm` resolves to its file, to
-          load as a `?url` asset. The glue’s `fs` becomes a module that
-          holds the bytes, receives them through a setter and returns them
-          from `readFileSync`. It can’t await anything itself: the glue’s
+          load as a `?url` asset. The glue loads under a virtual id (its
+          `.cjs` would make the bundler read it as CommonJS), wrapped as
+          Node wraps CommonJS: a `require` that has only `fs`, and
+          `__dirname` defined. That `fs` is a module that holds the bytes,
+          receives them through a setter and returns them from
+          `readFileSync`. It can’t await anything itself: the glue’s
           `require('fs')` is synchronous, so a top-level await there fails
           the build (`REQUIRE_TLA`).
         - **The await goes in the `@oxvg/napi` stand-in**, which
@@ -527,8 +532,8 @@ Featured demos on the home page are marked ★.
           fetches the `.wasm`, hands the bytes to the setter, then runs
           `await import('@oxvg/wasm/server')`, so the glue runs with the
           bytes in place.
-        - **`transform`**: prepends `var __dirname = "";` to the glue,
-          which a `resolveId` hook can’t define.
+        - **`config`**: excludes `@oxvg/wasm` from the dev server’s
+          pre-bundling, so the dev server runs the same `load`.
     - **Cost**: the node build’s `.wasm` is 1.22 MiB and its glue 7.4 KiB,
       both brotli, in their own chunk. W9 adds the chunk to W8’s
       performance budget as a separate line.
@@ -751,25 +756,36 @@ once.
    package has to stand on its own: as clean and easy to follow as the code
    it replaces, or useful beyond the site. Otherwise the site adapts the
    unchanged source at build time. W9 does this:
-    - A small Vite plugin in the site’s config, with `resolveId`, `load`
-      and `transform` hooks, swaps `node:path`, `node:crypto` and
-      `@oxvg/napi` for browser modules, only for importers under
-      `packages/vite-plugin-svg-react/src/`. `resolve.alias` can’t be
-      scoped that way, and the same config drives the prerender. The same
+    - A small Vite plugin in the site’s config
+      (`scripts/svg-react-browser.mjs`), with `config`, `resolveId` and
+      `load` hooks, swaps `node:path`, `node:crypto` and `@oxvg/napi` for
+      browser modules (`src/svg/`), only for importers under
+      `packages/vite-plugin-svg-react/src/` and only in the browser.
+      `resolve.alias` can’t be scoped that way, and the same config drives
+      the prerender. `node:crypto` is a SHA-256 of its own, since
+      `getIdPrefix` hashes synchronously and Web Crypto can’t. The same
       plugin loads OXVG’s node build (see W9’s entry in the demo
       catalogue).
     - The `@oxvg/napi` stand-in loads `@oxvg/wasm` and translates configs
-      both ways, because the two bindings spell jobs differently
-      (`extend('Default')` vs `'default'`, a tagged vs a plain
-      `prefixIds.prefix`, and more). This is to be reported upstream, with
-      the web build’s two problems above. Link the issue here once it
+      both ways, because the two bindings spell jobs differently: the
+      presets (`'Default'` vs `'default'`), `convertColors.method`,
+      `minifyStyles.usage` (`'True'` vs `true`), `prefixIds.prefix` (tagged
+      vs plain), `sortAttrs.xmlnsOrder`, the `additionalNamespaces` that
+      `extend` returns (a `Set` vs an array), and errors (an `Error` vs a
+      string). One difference isn’t a spelling: napi refuses any document
+      with a DTD and the WASM build doesn’t, which the plugin never meets,
+      since it blanks the prolog first. This is to be reported upstream,
+      with the web build’s two problems above. Link the issue here once it
       exists, so W9 can check whether the translation is still needed.
     - A site test runs a corpus through napi and through the stand-in and
       requires identical output, errors included: the plugin’s fixtures,
       the repo’s real SVGs (`packages/site/src/**`,
       `packages/docs/stories/assets/*`, `wordmark.svg`) and invalid input.
-      With the node build in the worker, the test checks the binary that
-      ships, so an OXVG upgrade that moves either one fails there.
+      It builds the worker as the site does and runs it in Node behind the
+      page’s client, against the plugin’s own `createOptimizer` on napi, so
+      it checks the binary and glue that ship, and an OXVG upgrade that
+      moves either one fails there. A second test holds every spelling the
+      stand-in translates to napi’s, and pins the DTD difference.
     - The site imports plugin files the package doesn’t export, so it
       depends on the plugin’s file layout and import list. When the plugin
       moves `createOptimizer` or adds a Node import, fixing the site is the
