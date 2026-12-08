@@ -1,6 +1,8 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
+import { parseBunLock } from './bun-lock.mjs';
+
 // Called while a vitest config loads, so a run against the wrong packages stops
 // before it starts. A node_modules that lags its bun.lock (a pull that bumped a
 // dependency, a branch switch) runs the tests against the old versions, and
@@ -69,7 +71,7 @@ export function findInstallProblems(root) {
 }
 
 function findProblems(root, text) {
-    const lock = parseLockfile(text);
+    const lock = parseBunLock(text);
     if (!SUPPORTED_LOCKFILE_VERSIONS.has(lock.lockfileVersion)) {
         console.warn(
             `Skipped checking node_modules against bun.lock: scripts/assert-install-matches-lockfile.mjs reads lockfileVersion ${[...SUPPORTED_LOCKFILE_VERSIONS].join(' and ')}, and this bun.lock is version ${lock.lockfileVersion}.`,
@@ -195,6 +197,15 @@ function getMachineLibc() {
     return machineLibc;
 }
 
+function readVersion(dir) {
+    try {
+        const { version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+        return typeof version === 'string' ? version : null;
+    } catch {
+        return null;
+    }
+}
+
 // The bun.lock key a dependency of `parentKey` resolves to. Keys spell the
 // hoisted layout’s nesting ("@babel/core/semver" is the semver inside
 // @babel/core’s own node_modules), so this looks for the dependency beside the
@@ -219,25 +230,5 @@ function resolvePackageDir(from, name) {
             }
         }
         if (dirname(dir) === dir) return null;
-    }
-}
-
-// bun.lock is JSONC, a comma after the last member of every object and array.
-// A string is matched first so that a comma inside one stays where it is.
-function parseLockfile(text) {
-    return JSON.parse(
-        text.replace(
-            /"(?:[^"\\]|\\.)*"|,(\s*[}\]])/g,
-            (match, closer) => closer ?? match,
-        ),
-    );
-}
-
-function readVersion(dir) {
-    try {
-        const { version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-        return typeof version === 'string' ? version : null;
-    } catch {
-        return null;
     }
 }
