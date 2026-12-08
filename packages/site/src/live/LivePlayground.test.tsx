@@ -193,12 +193,13 @@ describe('LivePlayground', () => {
     });
 
     /** forks, runs code that renders GOOD, then runs `code` in its place */
-    async function runAfterGood(code: string) {
+    async function runAfterGood(
+        code: string,
+        good = 'export default function Example() {\n    return <p>GOOD</p>;\n}\n',
+    ) {
         await fork();
         vi.useFakeTimers();
-        await setCode(
-            'export default function Example() {\n    return <p>GOOD</p>;\n}\n',
-        );
+        await setCode(good);
         await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
         await vi.waitFor(
             () =>
@@ -264,6 +265,63 @@ describe('LivePlayground', () => {
         expect(
             screen.queryByText('The preview shows the last version that worked.'),
         ).toBeNull();
+    });
+
+    // on the real clock: the guard stops the loop once it has run for a second
+    it('stops a loop that never ends and keeps the last good version', async () => {
+        await runAfterGood(
+            'export default function Example() {\n    let n = 0;\n    while (n >= 0) n++;\n    return <p>BAD</p>;\n}\n',
+        );
+        expect(
+            await screen.findByText(/Runtime error on line 3/, undefined, SLOW),
+        ).toBeDefined();
+        expect(screen.getByRole('group', { name: 'Dropdown, live' }).textContent).toBe(
+            'GOOD',
+        );
+    });
+
+    // the fallback renders in the same pass as the trip, so its loops must
+    // still run
+    it('keeps showing a last good version that has loops of its own', async () => {
+        await runAfterGood(
+            'export default function Example() {\n    let n = 0;\n    while (n >= 0) n++;\n    return <p>BAD</p>;\n}\n',
+            "export default function Example() {\n    let text = '';\n    for (const c of 'GOOD') text += c;\n    return <p>{text}</p>;\n}\n",
+        );
+        expect(
+            await screen.findByText(/Runtime error on line 3/, undefined, SLOW),
+        ).toBeDefined();
+        expect(screen.getByRole('group', { name: 'Dropdown, live' }).textContent).toBe(
+            'GOOD',
+        );
+    });
+
+    // React re-renders after reporting the handler’s error, and that render’s
+    // own loop has to run
+    it('stops a handler’s endless loop in a component whose render loops too', async () => {
+        await runAfterGood(
+            "export default function Example() {\n    let total = 0;\n    for (let i = 0; i < 5000; i++) total += i;\n    return (\n        <button onClick={() => {\n            for (;;) {}\n        }} type=\"button\">{total > 0 ? 'Go' : 'No'}</button>\n    );\n}\n",
+        );
+        const preview = screen.getByRole('group', { name: 'Dropdown, live' });
+        fireEvent.click(await within(preview).findByRole('button', { name: 'Go' }, SLOW));
+        expect(
+            await screen.findByText(/Runtime error on line 6/, undefined, SLOW),
+        ).toBeDefined();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(within(preview).getByRole('button', { name: 'Go' })).toBeDefined();
+    });
+
+    it('stops a loop that never ends in an event handler, at its line', async () => {
+        await runAfterGood(
+            'export default function Example() {\n    return (\n        <button onClick={() => {\n            for (;;) {}\n        }} type="button">Go</button>\n    );\n}\n',
+        );
+        const preview = screen.getByRole('group', { name: 'Dropdown, live' });
+        fireEvent.click(await within(preview).findByRole('button', { name: 'Go' }, SLOW));
+        expect(
+            await screen.findByText(/Runtime error on line 4/, undefined, SLOW),
+        ).toBeDefined();
+        expect(document.querySelector('.live-error-message')!.textContent).toMatch(
+            /^This loop ran for over/,
+        );
     });
 
     it('shows an error from a handler that runs as soon as the run commits', async () => {
