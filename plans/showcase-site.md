@@ -269,6 +269,30 @@ panel and a code view.
   something it throws on. With that, opening someone’s link never runs code
   they wrote or loads from another server. If sharing edited code is added
   later, it runs in a sandboxed iframe.
+    - **The loader is the one format check.** A spec’s render checks only
+      what keeps its component from breaking (`getShapeError`), since the
+      visitor’s own input reaches it with only the panel’s input checks (a
+      half-typed colour or length doesn’t apply). The format and limit
+      checks (`getValueError`, through `validateNode`) run only as a link
+      loads, so the loader has to reach every value a link can write:
+        - the starting document
+        - the props each op in the log inserts or updates
+        - the literal values in the link’s actions, which apply after the
+          load: checked with `getValueError` as each action’s ops apply, or
+          at load where the target’s type is already fixed then, with the
+          first for any action whose target isn’t (an `update` aimed at
+          `$parent` can move under a parent of another type before it
+          fires)
+    - **Values a link would reject (W5).** A visitor’s own page takes
+      values a link rejects: a value synced from an instance past its
+      control’s cap (a 501-character InputText value), or, once an entry
+      has a colour control, a colour CSS takes that isn’t a hex code or
+      colour function (`tomato`). Decided by the user: the share step runs
+      the link checks first, leaves out each value that fails (so its prop
+      renders the component’s default for whoever opens the link), still
+      makes the link, and tells the sharer which values it left out. If
+      that proves too tricky, the fallback is to drop such values as a link
+      loads instead of rejecting the whole link.
 
 ### 3. The Stage: declarative operations and an event log
 
@@ -399,12 +423,13 @@ dispatch({ op: 'remove', target: self });
 - **Sharing**: the document at the start of the log, the ops without their
   inverses and the cursor serialize into the URL’s fragment (`#…`),
   compressed with deflate-raw and base64url. Opening the link replays the
-  log to rebuild the inverses, which also validates it, and restores the
-  cursor where the sharer left it. Leaving inverses out keeps links short
-  (a remove’s inverse holds a whole subtree), and the fragment is never
-  sent to the server, so long logs don’t hit request-line limits and shared
-  documents stay out of server logs. `packages/stage/README.md` is the
-  authority on these details.
+  log to rebuild the inverses, which also checks that its ops apply (the
+  values are checked as in “Sharing” under Live code editing), and restores
+  the cursor where the sharer left it. Leaving inverses out keeps links
+  short (a remove’s inverse holds a whole subtree), and the fragment is
+  never sent to the server, so long logs don’t hit request-line limits and
+  shared documents stay out of server logs. `packages/stage/README.md` is
+  the authority on these details.
 - **Names**: inserted nodes are labelled with `uniquify` (“Dropdown”,
   “Dropdown 2”, …). Small dogfooding, but a real one.
 
