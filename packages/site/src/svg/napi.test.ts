@@ -2,14 +2,26 @@
 // spelling differs between the bindings. The playground only ever sends
 // `optimize: true`’s config, which optimizer.test.ts covers end to end;
 // this covers the rest of what the stand-in claims to be: @oxvg/napi.
+import { createRequire } from 'node:module';
+
 import * as napi from '@oxvg/napi';
 import * as wasm from '@oxvg/wasm/server';
 import { describe, expect, it } from 'vitest';
 
 import { CORPUS } from './corpus.js';
-import { createNAPIStandIn, type Extends } from './napi.js';
+import { createNAPIStandIn, type Extends, OXVGRejection } from './napi.js';
 
 const standIn = createNAPIStandIn(wasm);
+
+const require = createRequire(import.meta.url);
+
+// the WASM build’s glue run again, for an instance of its own: Node caches
+// a module, and the glue instantiates the wasm as it runs
+function loadFreshWASM(): typeof wasm {
+    const glue = require.resolve('@oxvg/wasm/server');
+    delete require.cache[glue];
+    return require(glue) as typeof wasm;
+}
 
 // napi refuses a DTD and the WASM build doesn’t (see napi.ts), so these
 // compare on SVGs without one, and the difference has its own test
@@ -126,6 +138,31 @@ describe('the @oxvg/napi stand-in', () => {
             'Missing field `precleanChecks`',
         );
         expect(standIn.optimise(svg, config)).toBe(svg);
+    });
+
+    it('reads a pattern as a JavaScript RegExp, where napi reads a Rust regex', () => {
+        // when this fails, the bindings agree on pattern syntax: drop the
+        // difference from napi.ts
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg"><!-- keep --></svg>';
+        const config = { removeComments: { preservePatterns: [{ regex: 'k(?=eep)' }] } };
+        expect(() => napi.optimise(svg, config as napi.Jobs)).toThrow('look-around');
+        expect(standIn.optimise(svg, config)).toBe(svg);
+    });
+
+    it('throws OXVG’s rejections as OXVGRejection, and anything else as it is', () => {
+        // a pattern the WASM build can’t compile breaks its instance, so
+        // this runs on an instance of its own
+        const isolated = createNAPIStandIn(loadFreshWASM());
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg"><!-- keep --></svg>';
+        // a document it can’t parse, and a config it can’t read
+        expect(() => isolated.optimise('<svg')).toThrow(OXVGRejection);
+        expect(() =>
+            isolated.optimise(svg, { minifyStyles: { usage: 'Bogus' } }),
+        ).toThrow(OXVGRejection);
+        const pattern = { removeComments: { preservePatterns: [{ regex: '(?i)keep' }] } };
+        expect(() => isolated.optimise(svg, pattern)).toThrow(SyntaxError);
+        // and the instance is broken after it
+        expect(() => isolated.optimise(svg)).toThrow(WebAssembly.RuntimeError);
     });
 
     it('throws an Error, as napi does', () => {

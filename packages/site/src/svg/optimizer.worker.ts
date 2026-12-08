@@ -6,6 +6,7 @@ import {
     createOptimizer,
     type Optimizer,
 } from '../../../vite-plugin-svg-react/src/optimize.js';
+import { OXVGRejection } from './napi.js';
 import type { OptimizeRequest, OptimizeResponse } from './optimizer.js';
 
 // the root the plugin hashes a file’s path against for its id prefix: a
@@ -38,16 +39,12 @@ async function respond({
     try {
         return { id, optimized: optimize(svg, `${ROOT}${filePath}`) };
     } catch (error) {
-        // the plugin keeps what OXVG threw as the cause
+        // the plugin keeps what OXVG threw as the cause, and anything but
+        // a rejection leaves the instance broken (napi.ts)
         const cause = error instanceof Error ? error.cause : undefined;
-        if (isTrap(cause)) return { crashed: String(cause), id };
-        return { error: error instanceof Error ? error.message : String(error), id };
+        if (cause instanceof OXVGRejection) {
+            return { error: error instanceof Error ? error.message : String(error), id };
+        }
+        return { crashed: String(cause), id };
     }
 }
-
-// OXVG’s own rejections reach the stand-in as strings, which it wraps in an
-// Error; a panic or an out-of-bounds access in the wasm is a RuntimeError,
-// and a recursion too deep for the JS stack a RangeError. After either, the
-// instance’s state is undefined, so the client replaces this worker.
-const isTrap = (error: unknown) =>
-    error instanceof WebAssembly.RuntimeError || error instanceof RangeError;
