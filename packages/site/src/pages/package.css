@@ -242,6 +242,11 @@
     font-size: var(--step--1);
 }
 
+/* keeps a name whole, so the note breaks between names, not at react-dom’s hyphen */
+.package-relation-peer {
+    white-space: nowrap;
+}
+
 .package-relation-empty {
     padding-block: 0.375rem;
 }
