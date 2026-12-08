@@ -1,0 +1,42 @@
+# Comments on a pull request with how it changes the size of each package’s
+# built JS and CSS. The action builds the head and the base, compares the files
+# matching `pattern`, and lists only the files whose size changed.
+
+name: Bundle size
+
+on:
+    pull_request:
+        branches: [main]
+
+permissions:
+    contents: read
+    pull-requests: write
+
+# two runs for one PR would race to update the same comment
+concurrency:
+    group: bundle-size-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+jobs:
+    size:
+        # a fork’s token can’t write comments
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24.x
+            - uses: oven-sh/setup-bun@v2
+
+            - uses: preactjs/compressed-size-action@v2
+              with:
+                  # the root `build` skips the docs and site workspaces
+                  build-script: build
+                  # the action doesn’t clean between building the head and the
+                  # base, and `dist` is gitignored, so without this a package
+                  # the PR adds keeps its built files while the base is measured
+                  clean-script: clean
+                  omit-unchanged: true
+                  pattern: 'packages/*/dist/**/*.{js,css}'
