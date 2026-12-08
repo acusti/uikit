@@ -241,6 +241,7 @@
       "devDependencies": {
         "@acusti/vite-plugin-react-compiler": "workspace:^",
         "@acusti/vite-plugin-svg-react": "workspace:^",
+        "@lezer/common": "^1.5.7",
         "@lezer/css": "^1.3.9",
         "@lezer/html": "^1.3.13",
         "@lezer/xml": "^1.0.6",
