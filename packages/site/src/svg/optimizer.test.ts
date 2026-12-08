@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { build, type Rolldown } from 'vite';
+import { build, loadConfigFromFile, type Rolldown } from 'vite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createOptimizer } from '../../../vite-plugin-svg-react/src/optimize.js';
@@ -70,10 +70,16 @@ class BuiltWorker extends EventTarget {
 beforeAll(async () => {
     outDir = await mkdtemp(join(tmpdir(), 'svg-optimizer-'));
     const buildDirectory = join(outDir, 'build');
-    // the client as the entry, so its worker is bundled as the site’s are:
-    // on its own, with vite.config.js’s worker options
+    // the client as the entry, so its worker is bundled as the site’s are,
+    // with vite.config.js’s worker options; the rest of the site’s plugins
+    // have no part in this build
+    const { config } = (await loadConfigFromFile(
+        { command: 'build', mode: 'production' },
+        join(root, 'vite.config.js'),
+    ))!;
     const output = (await build({
         build: {
+            emptyOutDir: true,
             outDir: buildDirectory,
             rolldownOptions: { input: join(root, 'src/svg/optimizer.ts') },
             target: 'esnext',
@@ -82,7 +88,7 @@ beforeAll(async () => {
         logLevel: 'warn',
         plugins: [svgReactBrowser({ root })],
         root,
-        worker: { format: 'es', plugins: () => [svgReactBrowser({ root })] },
+        worker: config.worker,
     })) as Rolldown.RolldownOutput;
     await writeFile(join(buildDirectory, 'package.json'), '{"type":"module"}');
     workerFileName = output.output.find((file) =>
@@ -113,14 +119,18 @@ afterAll(async () => {
 
 describe('the SVG playground’s optimizer', () => {
     it('runs the @oxvg/wasm that matches the @oxvg/napi the plugin is tested with', () => {
-        // @oxvg/wasm doesn’t export its package.json
+        // @oxvg/wasm doesn’t export its package.json, and napi is read as the
+        // plugin resolves it, not the site’s own copy
+        const pluginRequire = createRequire(
+            join(root, '../vite-plugin-svg-react/package.json'),
+        );
         const read = (file: string) =>
             (JSON.parse(readFileSync(file, 'utf8')) as { version: string }).version;
         expect(
             read(
                 join(dirname(require.resolve('@oxvg/wasm/server')), '../../package.json'),
             ),
-        ).toBe(read(require.resolve('@oxvg/napi/package.json')));
+        ).toBe(read(pluginRequire.resolve('@oxvg/napi/package.json')));
     });
 
     it('says why OXVG didn’t load, and loads it on the next try', async () => {
@@ -148,14 +158,28 @@ describe('the SVG playground’s optimizer', () => {
         expect(await retry).toEqual({ optimized: svg });
     });
 
+    it('replaces a worker whose OXVG trapped, with the requests it held', async () => {
+        // nesting deep enough to overflow the WASM build’s stack, which napi
+        // optimizes; an instance that trapped fails every call after it
+        const deep = `<svg xmlns="http://www.w3.org/2000/svg">${'<g>'.repeat(500)}<path d="M0 0h1"/>${'</g>'.repeat(500)}</svg>`;
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+        const [crashed, queued] = await Promise.all([
+            optimize(deep, 'deep.svg'),
+            optimize(svg, 'queued.svg'),
+        ]);
+        expect(crashed).toEqual({ crashed: expect.stringContaining('RuntimeError') });
+        expect(queued).toEqual({ optimized: svg });
+        expect(await optimize(svg, 'next.svg')).toEqual({ optimized: svg });
+    });
+
     it('gives the plugin’s output on napi, errors included', async () => {
         // the plugin’s own source, run in Node, where it loads @oxvg/napi,
         // with the root the worker uses
-        const optimizeWithNapi = await createOptimizer(true, '/');
+        const optimizeWithNAPI = await createOptimizer(true, '/');
         for (const { name, svg } of CORPUS) {
             let expected: OptimizeResult;
             try {
-                expected = { optimized: optimizeWithNapi(svg, `/${name}`) };
+                expected = { optimized: optimizeWithNAPI(svg, `/${name}`) };
             } catch (error) {
                 expected = { error: (error as Error).message };
             }

@@ -1,7 +1,7 @@
-// Runs vite-plugin-svg-react’s optimizer, its own source with OXVG’s WASM
+// runs vite-plugin-svg-react’s optimizer, its own source with OXVG’s WASM
 // build in place of napi (scripts/svg-react-browser.mjs), off the main
 // thread: the wasm is large to compile, and a big SVG takes a while to
-// optimize.
+// optimize
 import {
     createOptimizer,
     type Optimizer,
@@ -38,6 +38,16 @@ async function respond({
     try {
         return { id, optimized: optimize(svg, `${ROOT}${filePath}`) };
     } catch (error) {
+        // the plugin keeps what OXVG threw as the cause
+        const cause = error instanceof Error ? error.cause : undefined;
+        if (isTrap(cause)) return { crashed: String(cause), id };
         return { error: error instanceof Error ? error.message : String(error), id };
     }
 }
+
+// OXVG’s own rejections reach the stand-in as strings, which it wraps in an
+// Error; a panic or an out-of-bounds access in the wasm is a RuntimeError,
+// and a recursion too deep for the JS stack a RangeError. After either, the
+// instance’s state is undefined, so the client replaces this worker.
+const isTrap = (error: unknown) =>
+    error instanceof WebAssembly.RuntimeError || error instanceof RangeError;
