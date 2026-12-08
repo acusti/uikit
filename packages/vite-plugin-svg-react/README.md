@@ -384,6 +384,21 @@ the file and the line, and each still builds with `optimize` off:
 If you hit one of these, it’s the option and not your file: normalize the
 SVG once (`svgo`, or any XML formatter) or don’t use the `optimize` option.
 
+Two inputs don’t fail loudly: they crash OXVG (as of `@oxvg/napi` 0.0.10),
+and because it runs in Vite’s own process, the dev server or the build goes
+down with it, with no error naming the file:
+
+- **Coordinates after a closepath** with no command letter, such as
+  `d="M0 0L1 1Z 2 2 3 3"`. That path data is invalid (after `Z` the next
+  thing must be a command), and browsers draw only what comes before it,
+  but OXVG runs out of memory on it instead of rejecting it.
+- **Extremely deep nesting**, on the order of 20,000 nested `<g>` elements.
+
+If Vite exits with no error after you add or change an SVG, `exclude` that
+file from `optimize`. For the closepath case, you can instead drop the
+trailing coordinates from its path data: browsers ignore them, so the
+drawing doesn’t change.
+
 The module wrapper is fixed: a typed component that spreads its props onto
 the root `<svg>`, exported as the default export. Any other option throws
 at config time — rejecting unknown options loudly beats silently generating
