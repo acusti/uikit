@@ -159,9 +159,10 @@ describe('the SVG playground’s optimizer', () => {
     });
 
     // each nests deep enough to trap the WASM build, in each of the two
-    // ways it can: past its shadow stack in the wasm (a RuntimeError), and
-    // past the JS stack (a RangeError); napi optimizes the first and
-    // segfaults on the second, so neither belongs in the parity corpus
+    // ways deep nesting can: past its shadow stack in the wasm (a
+    // RuntimeError), and past the JS stack (a RangeError); napi optimizes
+    // the first and segfaults on the second, so neither belongs in the
+    // parity corpus
     it.each([
         { depth: 500, kind: 'RuntimeError' },
         { depth: 20_000, kind: 'RangeError' },
