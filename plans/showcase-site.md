@@ -524,8 +524,9 @@ Featured demos on the home page are marked ★.
       `@oxvg/wasm/server`) stubs its top-level `require('fs')` and leaves
       `__dirname` undefined. In dev, pre-bundling it gives the glue its own
       copy of any module that holds the bytes. The site’s Vite plugin
-      (Decision 6) handles all three, in a shape checked in a build and on
-      the dev server, in a Chromium worker:
+      (Decision 6) handles all three, in a shape checked by hand in a
+      Chromium worker, built and on the dev server (the parity test below
+      runs the built worker in Node):
         - **`resolveId`/`load`**: the node `.wasm` resolves to its file, to
           load as a `?url` asset. The glue loads under a virtual id (its
           `.cjs` would make the bundler read it as CommonJS), wrapped as
