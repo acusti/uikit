@@ -71,11 +71,12 @@ h3.uktmonthcalendar-month-title-text {
     position: relative;
     height: 46px;
     width: 46px;
+    box-sizing: border-box;
     cursor: pointer;
     border: none;
     background-color: transparent;
 
-    &:disabled {
+    &.is-empty {
         cursor: auto;
     }
 

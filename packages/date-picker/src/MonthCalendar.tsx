@@ -178,11 +178,18 @@ export default function MonthCalendar({
                                 {DAYS.map((__, dayIndex) => {
                                     dayIndex += weekIndex * 7;
                                     const dayNumber = (dayIndex - firstDay) + 1; // prettier-ignore
-                                    const isEmpty =
-                                        dayNumber < 1 || dayNumber > totalDays;
-                                    const date = isEmpty
-                                        ? null
-                                        : getDateFromMonthAndDay(month, dayNumber);
+                                    // a blank cell before the 1st or after the
+                                    // last day holds the grid’s shape: there’s no
+                                    // day in it to pick, so it isn’t a button
+                                    if (dayNumber < 1 || dayNumber > totalDays) {
+                                        return (
+                                            <div
+                                                className={`${ROOT_CLASS_NAME}-month-day-item is-empty`}
+                                                key={`MonthDayItem-${dayNumber}`}
+                                            />
+                                        );
+                                    }
+                                    const date = getDateFromMonthAndDay(month, dayNumber);
                                     const isAfterDateRangeStart =
                                         dateRangeStartDay != null &&
                                         dayNumber > dateRangeStartDay;
@@ -199,38 +206,28 @@ export default function MonthCalendar({
                                                 `${ROOT_CLASS_NAME}-month-day-item`,
                                                 {
                                                     'end-date':
-                                                        !isEmpty &&
                                                         dayNumber === dateRangeEndDay,
-                                                    'is-empty': isEmpty,
                                                     'is-selected':
-                                                        !isEmpty &&
                                                         isAfterDateRangeStart &&
                                                         isBeforeDateRangeEnd,
                                                     'is-today':
-                                                        !isEmpty &&
                                                         today != null &&
                                                         month ===
                                                             getMonthFromDate(today) &&
                                                         dayNumber === today.getDate(),
                                                     'start-date':
-                                                        !isEmpty &&
                                                         dayNumber === dateRangeStartDay,
                                                 },
                                             )}
-                                            data-date={
-                                                date == null ? undefined : getDayKey(date)
-                                            }
-                                            disabled={isEmpty}
+                                            data-date={getDayKey(date)}
                                             key={`MonthDayItem-${dayNumber}`}
                                             onClick={handleClickDay}
                                             onMouseEnter={handleMouseEnterDay}
                                             type="button"
                                         >
-                                            {isEmpty ? null : (
-                                                <span className="month-day-item-text">
-                                                    {dayNumber}
-                                                </span>
-                                            )}
+                                            <span className="month-day-item-text">
+                                                {dayNumber}
+                                            </span>
                                         </button>
                                     );
                                 })}
