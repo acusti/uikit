@@ -505,15 +505,16 @@ Featured demos on the home page are marked ★.
         - **Optimized**: the SVG, with both byte sizes and the saving.
         - **Component**: the module. Its TSX isn’t what an app ships, so it
           gets no size to compare.
-    - **The component, live**: an example’s is the plugin’s own build of
-      it, and a visitor’s is compiled and rendered through W4’s runtime,
-      both with W3’s props panel and JSX view. A generated component takes
-      the same props whatever the SVG, so one controls schema covers it.
-      The props don’t have the same effect on every SVG, though. Colour
-      only changes an SVG that paints with `currentColor`. Size scales an
-      SVG with a `viewBox`, and only crops or pads one without. The panel
-      says when a control does nothing for the current SVG (“this SVG
-      doesn’t use `currentColor`”), or crops instead of scaling.
+    - **The component, live**: for an example, the plugin’s own build of
+      it; for a visitor’s SVG, the generated module compiled and rendered
+      through W4’s runtime. Both come with W3’s props panel and JSX view. A
+      generated component takes the same props whatever the SVG, so one
+      controls schema covers it. The props don’t have the same effect on
+      every SVG, though. Colour only changes an SVG that paints with
+      `currentColor`. Size scales an SVG with a `viewBox`, and only crops
+      or pads one without. The panel says when a control does nothing for
+      the current SVG (“this SVG doesn’t use `currentColor`”), or crops
+      instead of scaling.
     - **Rendered in the page, unisolated** (the maintainer’s decision, as
       for code typed in the editor): a pasted SVG’s `<script>`, an iframe
       in its `<foreignObject>` and its `<style>` rules all reach the page,
