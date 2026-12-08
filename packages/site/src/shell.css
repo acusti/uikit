@@ -112,7 +112,8 @@
 /*
  * the current group fills its cell with its colour, with its label and
  * shape in ink: ink on each process colour clears 4.5:1, so the state reads
- * without relying on the colour, and it differs from hover’s edge
+ * without relying on the colour, and it differs from hover’s edge. On the
+ * home page, the group the URL’s fragment targets is the current one.
  */
 .rail-groups .rail-link[aria-current] {
     background: var(--group);
@@ -121,6 +122,21 @@
 }
 
 .rail-groups .rail-link[aria-current] .rail-shape {
+    color: var(--ink);
+}
+
+/* rules of their own, so a browser without :has() still keeps the two above */
+:root:has(#interface:target) .rail-link[href="/#interface"],
+:root:has(#data:target) .rail-link[href="/#data"],
+:root:has(#toolchain:target) .rail-link[href="/#toolchain"] {
+    background: var(--group);
+    box-shadow: none;
+    color: var(--ink);
+}
+
+:root:has(#interface:target) .rail-link[href="/#interface"] .rail-shape,
+:root:has(#data:target) .rail-link[href="/#data"] .rail-shape,
+:root:has(#toolchain:target) .rail-link[href="/#toolchain"] .rail-shape {
     color: var(--ink);
 }
 
@@ -169,10 +185,50 @@
         transition: transform 180ms steps(2, jump-end);
     }
 
-    /* every group’s shape turns: the square and circle land looking the same */
+    /* every group’s shape turns: the square lands looking the same */
     .rail-link:hover .rail-shape,
     .rail-link:focus-visible .rail-shape {
         transform: rotate(90deg);
+    }
+
+    /* a circle looks the same at any angle, so it flips (shape-flip) instead */
+    .rail-link:hover .rail-shape.shape-circle,
+    .rail-link:focus-visible .rail-shape.shape-circle {
+        animation: shape-flip 240ms;
+        transform: none;
+    }
+}
+
+/*
+ * A circle’s half flip about a vertical axis, in hard steps whose widths are
+ * picked by hand: full, 0.6, 0.25, 0.6, then full as it ends. An even split
+ * of the half turn won’t do. Any odd number of steps repeats a width at the
+ * middle, which reads as a pause, and any even number lands one step edge
+ * on, where the circle vanishes and reads as a flash.
+ */
+@keyframes shape-flip {
+    0% {
+        animation-timing-function: step-end;
+        transform: rotateY(0deg);
+    }
+
+    25% {
+        animation-timing-function: step-end;
+        transform: rotateY(53.13deg);
+    }
+
+    50% {
+        animation-timing-function: step-end;
+        transform: rotateY(104.48deg);
+    }
+
+    75% {
+        animation-timing-function: step-end;
+        transform: rotateY(126.87deg);
+    }
+
+    100% {
+        transform: rotateY(180deg);
     }
 }
 
