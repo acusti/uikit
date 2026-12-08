@@ -76,35 +76,41 @@ async function importHighlighters(root) {
 /**
  * The SVG playground’s examples, as a module: the data src/svg/
  * examples.build.ts gathers, with each variant’s component, which the
- * plugin builds in a module of its own, so it ships as the plugin’s output
+ * plugin builds in a module of its own (its options in the id), so it ships
+ * as the plugin’s output. Returns the files it was made from, to watch.
  * @param {string} root
- * @param {(file: string) => void} addWatchFile
  */
-async function getSVGReactExamples(root, addWatchFile) {
+async function getSVGReactExamples(root) {
     const { dependencies, module } = await runnerImport('/src/svg/examples.build.ts', {
         configFile: false,
         root,
     });
-    for (const file of dependencies) addWatchFile(file);
+    const files = new Set(dependencies);
     const imports = [];
     const data = module.examples.map(({ file, path, variants, ...example }) => {
-        addWatchFile(file);
+        files.add(file);
         return {
             ...example,
             variants: Object.fromEntries(
-                Object.entries(variants).map(([key, variant]) => {
+                Object.entries(variants).map(([key, { variant, ...built }]) => {
                     const index = imports.length;
-                    const source = `${SVG_REACT_COMPONENT}?${new URLSearchParams({ file: path, variant: key })}`;
+                    const query = new URLSearchParams({
+                        dimensions: String(variant.dimensions),
+                        file: path,
+                        icon: String(variant.icon),
+                        optimize: String(variant.optimize),
+                    });
+                    const source = `${SVG_REACT_COMPONENT}?${query}`;
                     imports.push(
                         `import Component${index} from ${JSON.stringify(source)};`,
                     );
                     // the index of its import, which the module swaps for it
-                    return [key, { ...variant, Component: index }];
+                    return [key, { ...built, Component: index }];
                 }),
             ),
         };
     });
-    return [
+    const code = [
         ...imports,
         `const components = [${imports.map((_, index) => `Component${index}`).join(', ')}];`,
         `const examples = ${JSON.stringify(data)};`,
@@ -115,6 +121,7 @@ async function getSVGReactExamples(root, addWatchFile) {
         '}',
         'export default examples;',
     ].join('\n');
+    return { code, files };
 }
 
 /**
@@ -203,45 +210,31 @@ function getSizes(text) {
 
 /**
  * The plugin that gathers the numbers and the svg-react demo’s code
- * @param {{ root: string, svgReactOptions: import('@acusti/vite-plugin-svg-react').Options }} options
- *   svgReactOptions are the ones the site builds with, so the generated
- *   module the demo shows is the one the build makes
+ * @param {{ root: string }} options
  * @returns {import('vite').Plugin}
  */
-export default function siteBuild({ root, svgReactOptions }) {
+export default function siteBuild({ root }) {
     const siteStatsId = `\0${SITE_STATS}`;
     const svgReactExamplesId = `\0${SVG_REACT_EXAMPLES}`;
     const svgReactComponentId = `\0${SVG_REACT_COMPONENT}`;
-    // the plugin set up for each variant, as vite.config.js sets it up with
-    // that variant’s options, and for the command running: it compiles to
-    // the dev JSX runtime under the dev server, as for a ?react import
+    // the examples’ module, shared by the client and SSR builds, so OXVG runs
+    // over them once, and dropped when a file it was made from changes (in dev)
+    let svgReactExamples;
+    let svgReactExampleFiles = new Set();
+    // the plugin set up with each variant’s options, and for the command
+    // running: it compiles to the dev JSX runtime under the dev server, as
+    // for a ?react import
     const variantPlugins = new Map();
-    const getVariantPlugin = (key, command) => {
-        const cacheKey = `${command}:${key}`;
-        if (!variantPlugins.has(cacheKey)) {
+    const getVariantPlugin = ({ dimensions, icon, optimize }, command) => {
+        const key = `${command}:${optimize}:${icon}:${dimensions}`;
+        if (!variantPlugins.has(key)) {
+            const plugin = svgReact({ optimize, svg: { dimensions, icon } });
             variantPlugins.set(
-                cacheKey,
-                (async () => {
-                    const { VARIANTS, getVariantKey } = (
-                        await runnerImport('/src/svg/variants.ts', {
-                            configFile: false,
-                            root,
-                        })
-                    ).module;
-                    const { dimensions, icon, optimize } = VARIANTS.find(
-                        (variant) => getVariantKey(variant) === key,
-                    );
-                    const plugin = svgReact({
-                        ...svgReactOptions,
-                        optimize,
-                        svg: { ...svgReactOptions.svg, dimensions, icon },
-                    });
-                    await plugin.configResolved({ command, root });
-                    return plugin;
-                })(),
+                key,
+                plugin.configResolved({ command, root }).then(() => plugin),
             );
         }
-        return variantPlugins.get(cacheKey);
+        return variantPlugins.get(key);
     };
     const clientDirectory = join(root, 'dist/client');
 
@@ -395,14 +388,22 @@ export default function siteBuild({ root, svgReactOptions }) {
         },
         async load(id) {
             if (id === svgReactExamplesId) {
-                return getSVGReactExamples(root, (file) => this.addWatchFile(file));
+                svgReactExamples ??= getSVGReactExamples(root);
+                const { code, files } = await svgReactExamples;
+                svgReactExampleFiles = files;
+                for (const file of files) this.addWatchFile(file);
+                return code;
             }
             if (id.startsWith(svgReactComponentId)) {
                 const query = new URLSearchParams(id.slice(id.indexOf('?')));
                 const file = join(root, query.get('file'));
                 this.addWatchFile(file);
                 const plugin = await getVariantPlugin(
-                    query.get('variant'),
+                    {
+                        dimensions: query.get('dimensions') === 'true',
+                        icon: query.get('icon') === 'true',
+                        optimize: query.get('optimize') === 'true',
+                    },
                     this.environment.config.command,
                 );
                 const { code } = await plugin.load.handler.call(
@@ -450,6 +451,9 @@ export default function siteBuild({ root, svgReactOptions }) {
                 );
                 return null;
             },
+        },
+        watchChange(id) {
+            if (svgReactExampleFiles.has(id)) svgReactExamples = undefined;
         },
     };
 }
