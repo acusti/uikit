@@ -523,7 +523,9 @@ export default function InputText({
             tabIndex={tabIndex}
             title={title}
             type={type}
-            {...(multiLine ? { onInput: setInputHeight, rows } : { max, min, step })}
+            {...(multiLine
+                ? { rows, ...(!SUPPORTS_FIELD_SIZING && { onInput: setInputHeight }) }
+                : { max, min, step })}
         />
     );
 }
