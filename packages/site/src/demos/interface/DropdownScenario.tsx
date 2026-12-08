@@ -19,10 +19,9 @@ import type { ControlsSchema } from '../../playground/controls.js';
 import { registry } from '../../playground/entries.js';
 import PropsPanel from '../../playground/PropsPanel.js';
 import type { ControlValues } from '../../playground/registry.js';
+import { DROPDOWN_SCENARIO_ID } from '../ids.js';
 import dropdownSheet from './dropdown.css?sheet';
 import Scenario, { PanelSection } from './Scenario.js';
-
-export const DROPDOWN_SCENARIO_ID = 'dropdown-scenario';
 
 type Point = { x: number; y: number };
 

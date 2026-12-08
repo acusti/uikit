@@ -33,6 +33,20 @@ bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify do
   `dist/client/<path>/index.html` (and `404.html`). On the client, the
   Navigation API turns same-site link clicks into React transitions; a
   browser without it loads each prerendered page in full.
+- **Code splitting**: each bespoke demo, and a package page’s Playgrounds,
+  is a `lazyModule` (`src/lazyModule.tsx`) in a chunk of its own, so the
+  entry every page loads holds the shell, React and the catalog. The
+  prerender lists a page’s chunks as module preloads, and hydration waits
+  for them with the prerendered HTML on screen (no Suspense boundary, so no
+  fallback). A chunk that fails to load reloads the page on a client
+  navigation, and shows a note on a page’s first load.
+- **Performance budget**: `scripts/budget.mjs` sets gzipped limits for the
+  entry, each page’s scripts, and what loads on demand (the two code
+  editors, the compiler’s worker and WASM), and `vite build` fails when one
+  is over. Every script and WASM file the build emits has to be counted by
+  some measure, so one no page preloads fails the build until it has a line
+  in the `lazy` list: a `module` line for a chunk, a `files` pattern for a
+  worker or WASM.
 - **Playgrounds** (`src/playground/`) render each Interface component on
   its package page with a props panel and generated code. An instance is a
   `NodeSpec` from `@acusti/uikit-stage`, so it can move to the Stage.

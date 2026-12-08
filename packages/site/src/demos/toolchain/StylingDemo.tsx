@@ -16,8 +16,8 @@ import {
 
 import Highlighted, { type Segment } from '../../Highlighted.js';
 import DemoFrame from '../DemoFrame.js';
+import { SITE_BUILD_ID } from '../ids.js';
 import { getClientImport, getStyleTag, PRECEDENCE } from './sheetCode.js';
-import { SITE_BUILD_ID } from './SiteBuild.js';
 import sheetDemo from './sheet-demo.css?sheet';
 import { formatKB, type SiteStats, useSiteStats } from './stats.js';
 import toolchainSheet from './toolchain.css?sheet';

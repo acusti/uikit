@@ -15,7 +15,7 @@ import { getPackage } from '../../catalog.js';
 import type { ControlsSchema } from '../../playground/controls.js';
 import PropsPanel from '../../playground/PropsPanel.js';
 import { getPackagePath } from '../../router.js';
-import { DROPDOWN_SCENARIO_ID } from './DropdownScenario.js';
+import { DROPDOWN_SCENARIO_ID } from '../ids.js';
 import keyboardEventsSheet from './keyboard-events.css?sheet';
 import Scenario, { PanelSection, ScenarioCode } from './Scenario.js';
 

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as stats from './stats.js';
 import type { SiteStats } from './stats.js';
-import { SITE_BUILD_ID } from './SiteBuild.js';
+import { SITE_BUILD_ID } from '../ids.js';
 import StylingDemo from './StylingDemo.js';
 
 const STATS: SiteStats = {
