@@ -1,6 +1,6 @@
-// The SVG playground’s optimizer: what vite-plugin-svg-react’s `optimize:
+// the SVG playground’s optimizer: what vite-plugin-svg-react’s `optimize:
 // true` makes of an SVG, run in a worker on OXVG’s WASM build, which
-// downloads about 1.2 MB (brotli) the first time.
+// downloads about 1.2 MB (brotli) the first time
 import wasmURL from '@oxvg/wasm/dist/node/oxvg_wasm_bg.wasm?url';
 
 export type OptimizeRequest = {
@@ -11,6 +11,11 @@ export type OptimizeRequest = {
 };
 export type OptimizeResponse = OptimizeResult & { id: number };
 export type OptimizeResult =
+    /**
+     * OXVG’s WASM build trapped on the SVG (where napi might not), which says
+     * nothing about whether the SVG is valid
+     */
+    | { crashed: string }
     /** OXVG rejected the SVG, with the plugin’s message */
     | { error: string }
     /** the optimizer couldn’t be loaded or started (offline, a CSP) */
@@ -31,7 +36,11 @@ export function prefetchOptimizer() {
 
 let worker: undefined | Worker;
 let nextId = 0;
-const pending = new Map<number, (result: OptimizeResult) => void>();
+// each request the worker hasn’t answered, kept so a replacement can take it
+const pending = new Map<
+    number,
+    { request: OptimizeRequest; resolve: (result: OptimizeResult) => void }
+>();
 
 function getWorker() {
     if (worker != null) return worker;
@@ -45,11 +54,14 @@ function getWorker() {
         // which mustn’t settle or replace its successor
         if (current !== worker) return;
         const { id, ...result } = data;
-        pending.get(id)?.(result);
+        pending.get(id)?.resolve(result);
         pending.delete(id);
         // its OXVG failed to load, and would stay failed: the next request
         // starts a fresh worker
         if ('failedToStart' in result) settleAll(result);
+        // its OXVG trapped, and can’t be trusted with another SVG: a fresh
+        // worker takes the requests it still holds
+        if ('crashed' in result) replaceWorker();
     });
     // a worker that fails to load at all never answers: settle everything
     current.addEventListener('error', (event) => {
@@ -62,8 +74,14 @@ function getWorker() {
     return current;
 }
 
+function replaceWorker() {
+    worker?.terminate();
+    worker = undefined;
+    for (const { request } of pending.values()) getWorker().postMessage(request);
+}
+
 function settleAll(result: OptimizeResult) {
-    for (const resolve of pending.values()) resolve(result);
+    for (const { resolve } of pending.values()) resolve(result);
     pending.clear();
     worker?.terminate();
     worker = undefined;
@@ -73,8 +91,8 @@ function settleAll(result: OptimizeResult) {
 export function optimize(svg: string, filePath: string): Promise<OptimizeResult> {
     const id = nextId++;
     return new Promise((resolve) => {
-        pending.set(id, resolve);
         const request: OptimizeRequest = { filePath, id, svg };
+        pending.set(id, { request, resolve });
         try {
             getWorker().postMessage(request);
         } catch (error) {

@@ -10,7 +10,7 @@
 //    a worker doesn’t have, and returns "" for input napi rejects. Its node
 //    build uses OXVG’s own parser, as napi does, but is CommonJS for Node:
 //    - its .wasm isn’t exported, so its path resolves here, for a ?url import
-//    - its glue becomes an ES module here, with a `require` that has only
+//    - Its glue becomes an ES module here, with a `require` that has only
 //      fs: a readFileSync that returns the bytes src/svg/oxvg.ts fetched and
 //      handed to virtual:oxvg-wasm-bytes before importing the glue. The
 //      glue reads them as it starts, synchronously, so they can’t be
@@ -24,7 +24,9 @@
 // site’s tests (src/svg/*.test.ts), and fixing that is the site’s job.
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, join, sep } from 'node:path';
+import { dirname, join } from 'node:path';
+
+import { normalizePath } from 'vite';
 
 const require = createRequire(import.meta.url);
 
@@ -38,12 +40,15 @@ const WASM_URL = `${OXVG_WASM}/dist/node/oxvg_wasm_bg.wasm?url`;
  * @returns {import('vite').Plugin}
  */
 export default function svgReactBrowser({ root }) {
-    const pluginSource = join(root, '../vite-plugin-svg-react/src') + sep;
-    const standIns = new Map([
-        ['@oxvg/napi', join(root, 'src/svg/oxvg.ts')],
-        ['node:crypto', join(root, 'src/svg/crypto.ts')],
-        ['node:path', join(root, 'src/svg/path.ts')],
-    ]);
+    // with forward slashes, as Vite’s ids have them on every OS
+    const pluginSource = `${normalizePath(join(root, '../vite-plugin-svg-react/src'))}/`;
+    const standIns = new Map(
+        [
+            ['@oxvg/napi', 'src/svg/oxvg.ts'],
+            ['node:crypto', 'src/svg/crypto.ts'],
+            ['node:path', 'src/svg/path.ts'],
+        ].map(([source, path]) => [source, normalizePath(join(root, path))]),
+    );
     const glue = require.resolve(GLUE);
     const wasm = join(dirname(glue), 'oxvg_wasm_bg.wasm');
     // a virtual id, without the file’s .cjs, which would make the bundler
@@ -59,7 +64,7 @@ export default function svgReactBrowser({ root }) {
             if (id !== wasmBytesId) return null;
             return [
                 'let wasmBytes;',
-                'export function setWasmBytes(bytes) { wasmBytes = bytes; }',
+                'export function setWASMBytes(bytes) { wasmBytes = bytes; }',
                 'export function readFileSync() {',
                 // reached only if the glue is imported some other way than
                 // through src/svg/oxvg.ts

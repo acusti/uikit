@@ -8,9 +8,9 @@
 // place before the glue runs: this module fetches them, hands them to the
 // fs the glue gets (virtual:oxvg-wasm-bytes), and only then imports it.
 import wasmURL from '@oxvg/wasm/dist/node/oxvg_wasm_bg.wasm?url';
-import { setWasmBytes } from 'virtual:oxvg-wasm-bytes';
+import { setWASMBytes } from 'virtual:oxvg-wasm-bytes';
 
-import { createNapiStandIn } from './napi.js';
+import { createNAPIStandIn } from './napi.js';
 
 const response = await fetch(wasmURL);
 if (!response.ok) {
@@ -18,6 +18,6 @@ if (!response.ok) {
         `OXVG’s wasm failed to load: ${response.status} ${response.statusText}`,
     );
 }
-setWasmBytes(new Uint8Array(await response.arrayBuffer()));
+setWASMBytes(new Uint8Array(await response.arrayBuffer()));
 
-export const { extend, optimise } = createNapiStandIn(await import('@oxvg/wasm/server'));
+export const { extend, optimise } = createNAPIStandIn(await import('@oxvg/wasm/server'));
