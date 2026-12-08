@@ -260,8 +260,21 @@
     background: var(--paper);
 }
 
+/*
+ * one with a viewBox scales to a common height; one without stays at its
+ * own size, since a height would only pad it
+ */
 .toolchain-svg-original > svg {
     max-width: 100%;
+}
+
+.toolchain-svg-original > svg[viewBox] {
     width: auto;
     height: 8rem;
+}
+
+.toolchain-svg-note {
+    margin: 0;
+    padding: 0.25rem 1rem 0.5rem;
+    font-size: var(--step--1);
 }

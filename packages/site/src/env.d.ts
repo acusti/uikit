@@ -73,8 +73,13 @@ declare module 'virtual:svg-react-examples' {
                 {
                     readonly Component: ComponentType<SVGProps<SVGSVGElement>>;
                     readonly hasViewBox: boolean;
+                    /** the root’s height and width in the markup, before the options apply */
+                    readonly height: null | string;
                     readonly highlighted: Segments;
+                    /** the root’s height as the component renders it, if any */
+                    readonly renderedHeight: null | string;
                     readonly usesCurrentColor: boolean;
+                    readonly width: null | string;
                 }
             >
         >;
