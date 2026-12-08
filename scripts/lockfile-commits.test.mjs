@@ -426,4 +426,159 @@ describe('lockfile-commits', () => {
         expect(plan).toContain('3 changed lockfile entries -> 1 commit');
         expect(plan).toContain('Bump transformer to 1.1.0 (and transitive deps)');
     });
+
+    describe('splitting a regeneration', () => {
+        // esbuild moves with its platform binary, transformer swaps old-dep for
+        // new-dep, and both now want a newer `shared`
+        const before = {
+            '@esbuild/linux-x64': [
+                '@esbuild/linux-x64@0.25.0',
+                '',
+                { cpu: 'x64', os: 'linux' },
+                'sha512-1',
+            ],
+            esbuild: [
+                'esbuild@0.25.0',
+                '',
+                {
+                    dependencies: { shared: '^1.0.0' },
+                    optionalDependencies: { '@esbuild/linux-x64': '0.25.0' },
+                },
+                'sha512-2',
+            ],
+            'old-dep': ['old-dep@1.0.0', '', {}, 'sha512-3'],
+            shared: ['shared@1.0.0', '', {}, 'sha512-4'],
+            transformer: [
+                'transformer@1.0.0',
+                '',
+                { dependencies: { 'old-dep': '^1.0.0', shared: '^1.0.0' } },
+                'sha512-5',
+            ],
+        };
+        const after = {
+            '@esbuild/linux-x64': [
+                '@esbuild/linux-x64@0.26.0',
+                '',
+                { cpu: 'x64', os: 'linux' },
+                'sha512-6',
+            ],
+            esbuild: [
+                'esbuild@0.26.0',
+                '',
+                {
+                    dependencies: { shared: '^1.1.0' },
+                    optionalDependencies: { '@esbuild/linux-x64': '0.26.0' },
+                },
+                'sha512-7',
+            ],
+            'new-dep': ['new-dep@1.0.0', '', {}, 'sha512-8'],
+            shared: ['shared@1.1.0', '', {}, 'sha512-9'],
+            transformer: [
+                'transformer@1.1.0',
+                '',
+                { dependencies: { 'new-dep': '^1.0.0', shared: '^1.1.0' } },
+                'sha512-10',
+            ],
+        };
+
+        // the lockfile keys a commit added, changed or removed
+        const keysIn = (root, title) => {
+            const sha = git(root, 'log', '--format=%H', `--grep=^${title}$`).trim();
+            const keys = git(root, 'show', '--format=', sha)
+                .split('\n')
+                .map((line) => /^[+-] {4}"([^"]+)"/.exec(line)?.[1])
+                .filter((key) => key != null);
+            return [...new Set(keys)].toSorted();
+        };
+
+        it('commits each dependency with what only it pulls in, ending on the regenerated lockfile', () => {
+            const root = createRepo({ after, before });
+
+            const plan = run(root);
+            expect(plan).toContain(
+                'ambiguous: shared is pulled in by esbuild, transformer; put it with transformer',
+            );
+
+            run(root, '--commit');
+            expect(readFileSync(join(root, 'bun.lock'), 'utf8')).toBe(lockfile(after));
+            expect(git(root, 'status', '--porcelain', '--untracked-files=no')).toBe('');
+            expect(keysIn(root, 'Bump esbuild to 0.26.0 (and transitive deps)')).toEqual([
+                '@esbuild/linux-x64',
+                'esbuild',
+            ]);
+            // an entry added and one removed, inserted and deleted in place
+            expect(
+                keysIn(root, 'Bump transformer to 1.1.0 (and transitive deps)'),
+            ).toEqual(['new-dep', 'old-dep', 'shared', 'transformer']);
+        });
+
+        it('moves a shared entry to the dependency --assign names', () => {
+            const root = createRepo({ after, before });
+
+            const plan = run(root, '--assign', 'shared=esbuild');
+            expect(plan).not.toContain('ambiguous');
+
+            run(root, '--commit', '--assign', 'shared=esbuild');
+            expect(keysIn(root, 'Bump esbuild to 0.26.0 (and transitive deps)')).toEqual([
+                '@esbuild/linux-x64',
+                'esbuild',
+                'shared',
+            ]);
+        });
+
+        // AGENTS.md says to commit these first
+        it('refuses a lockfile whose workspaces changed', () => {
+            const root = createRepo({ after, before });
+            writeFileSync(
+                join(root, 'bun.lock'),
+                lockfile(after).replace(
+                    '"transformer": "^1.0.0"',
+                    '"transformer": "^1.1.0"',
+                ),
+            );
+
+            expect(() => run(root)).toThrow(/workspaces section/);
+        });
+
+        // --commit writes bun.lock and commits it alone, so nothing else can be
+        // in the index or the working tree for it to sweep up or leave behind
+        it.each([
+            ['bun.lock staged', (root) => git(root, 'add', 'bun.lock')],
+            [
+                'another file modified',
+                (root) => {
+                    writeFileSync(join(root, 'README.md'), 'one\n');
+                    git(root, 'add', 'README.md');
+                    git(root, 'commit', '-q', '-m', 'Add a readme');
+                    writeFileSync(join(root, 'README.md'), 'two\n');
+                },
+            ],
+        ])('refuses --commit with %s', (_state, prepare) => {
+            const root = createRepo({ after, before });
+            prepare(root);
+
+            expect(() => run(root, '--commit')).toThrow(
+                /only bun.lock may have uncommitted changes/,
+            );
+        });
+
+        it('leaves the regenerated lockfile in place when a commit fails, so the run can resume', () => {
+            const root = createRepo({ after, before });
+            const head = git(root, 'rev-parse', 'HEAD');
+            // signing with a program that fails makes every commit fail
+            git(root, 'config', 'commit.gpgsign', 'true');
+            git(root, 'config', 'gpg.program', 'false');
+
+            expect(() => run(root, '--commit')).toThrow(/gpg failed to sign/);
+            expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
+            expect(readFileSync(join(root, 'bun.lock'), 'utf8')).toBe(lockfile(after));
+
+            git(root, 'config', 'commit.gpgsign', 'false');
+            run(root, '--commit');
+            expect(readFileSync(join(root, 'bun.lock'), 'utf8')).toBe(lockfile(after));
+            expect(git(root, 'rev-list', '--count', `${head.trim()}..HEAD`).trim()).toBe(
+                '2',
+            );
+        });
+    });
 });
