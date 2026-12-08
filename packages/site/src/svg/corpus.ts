@@ -67,9 +67,12 @@ const pasted: Array<CorpusEntry> = Object.entries({
     // an editor’s namespace, which removeEditorsNSData can be told to remove
     'editor-namespace.svg':
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:e="http://example.com/ns" e:a="1"><e:g/><path d="M0 0h1"/></svg>',
+    // comments that removeComments can be told to keep
+    'comments.svg':
+        '<svg xmlns="http://www.w3.org/2000/svg"><!-- keep this --><!-- not this --><path d="M0 0h1"/></svg>',
     'crlf.svg':
         '<svg xmlns="http://www.w3.org/2000/svg">\r\n<g>\r\n<path d="M0 0"/>\r\n</g>\r\n</svg>',
-    'bom.svg': '﻿<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1"/></svg>',
+    'bom.svg': '\uFEFF<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1"/></svg>',
     'non-ascii.svg':
         '<svg xmlns="http://www.w3.org/2000/svg"><title>flèche 箭头 😀</title></svg>',
 }).map(([name, svg]) => ({ name, svg }));
