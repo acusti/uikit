@@ -1,10 +1,17 @@
 // Turns the code in the live editor into a component: sucrase strips the
 // types, compiles the JSX and turns imports into require() calls, then the
 // module runs with the scope’s require. Sucrase keeps every line where it
-// was, so a runtime error’s line in the stack is its line in the editor.
+// was, and so does the loop guard, so a runtime error’s line in the stack is
+// its line in the editor.
 import { type ComponentType, isValidElement } from 'react';
 import { transform } from 'sucrase';
 
+import {
+    createLoopGuard,
+    guardLoops,
+    LOOP_GUARD_NAME,
+    LoopLimitError,
+} from './loopGuard.js';
 import { ImportError, requireModule } from './scope.js';
 
 export type Evaluation =
@@ -26,14 +33,14 @@ export type LiveError = {
  */
 export const DEFAULT_MODULE_NAME = 'live-example.tsx';
 const PROBE_MODULE_NAME = 'live-probe.tsx';
-const PARAMETERS = ['require', 'exports'] as const;
+const PARAMETERS = ['require', 'exports', LOOP_GUARD_NAME] as const;
 
 let lineOffset: number | undefined;
 
 export function evaluate(source: string, moduleName = DEFAULT_MODULE_NAME): Evaluation {
     let code: string;
     try {
-        code = transformCode(source);
+        code = guardLoops(transformCode(source));
     } catch (error) {
         // sucrase’s position is just past the token it couldn’t parse, so as a
         // 1-based column it’s that token’s last character
@@ -59,6 +66,7 @@ export function evaluate(source: string, moduleName = DEFAULT_MODULE_NAME): Eval
         new Function(...PARAMETERS, `${code}\n//# sourceURL=${moduleName}`)(
             requireModule,
             exports,
+            createLoopGuard(),
         );
         // inside the try: the module can define it as a getter that throws
         Component = exports.default;
@@ -89,7 +97,9 @@ export function toRuntimeError(
     moduleName = DEFAULT_MODULE_NAME,
 ): LiveError {
     let message = String(error);
-    if (error instanceof ImportError) message = error.message;
+    // the site’s own errors, whose names would tell the visitor nothing
+    if (error instanceof ImportError || error instanceof LoopLimitError)
+        message = error.message;
     else if (error instanceof Error) message = `${error.name}: ${error.message}`;
     return { kind: 'runtime', line: getErrorLine(error, moduleName), message };
 }
@@ -113,6 +123,11 @@ function getErrorLine(error: unknown, moduleName: string) {
 function transformCode(source: string) {
     return transform(source, {
         filePath: 'Example.tsx',
+        // keeps ?., ??, class fields and the like as written, which every
+        // browser that runs the editor supports: compiled, ?. calls a helper
+        // on line 1 with a loop of its own, which the loop guard would guard
+        // too, so a trip in it would be reported at line 1
+        disableESTransforms: true,
         jsxRuntime: 'automatic',
         production: true,
         transforms: ['typescript', 'jsx', 'imports'],
