@@ -9,12 +9,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { build, type Rolldown } from 'vite';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createOptimizer } from '../../../vite-plugin-svg-react/src/optimize.js';
 import svgReactBrowser from '../../scripts/svg-react-browser.mjs';
 import { CORPUS } from './corpus.js';
-import { optimize, type OptimizeResult } from './optimizer.js';
+import type { optimize as Optimize, OptimizeResult } from './optimizer.js';
 
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -41,8 +41,11 @@ class BuiltWorker extends EventTarget {
             addEventListener: (type: string, listener: Listener) => {
                 if (type === 'message') this.#listener = listener;
             },
+            // in a task of its own, as a real worker’s message arrives
             postMessage: (data: unknown) =>
-                this.dispatchEvent(new MessageEvent('message', { data })),
+                setTimeout(() =>
+                    this.dispatchEvent(new MessageEvent('message', { data })),
+                ),
         });
         const directory = join(outDir, `worker-${workerCount++}`);
         this.#loading = cp(join(outDir, 'build'), directory, {
@@ -95,6 +98,14 @@ beforeAll(async () => {
     vi.stubGlobal('Worker', BuiltWorker);
 }, 60_000);
 
+// the client, fresh for each test: no worker yet, and so none left over
+// from the test before, whose answers would go to this test’s `self`
+let optimize: typeof Optimize;
+beforeEach(async () => {
+    vi.resetModules();
+    ({ optimize } = await import('./optimizer.js'));
+});
+
 afterAll(async () => {
     vi.unstubAllGlobals();
     await rm(outDir, { force: true, recursive: true });
@@ -122,6 +133,19 @@ describe('the SVG playground’s optimizer', () => {
         expect(await optimize(svg, 'offline.svg')).toEqual({
             optimized: '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1"/></svg>',
         });
+    });
+
+    it('keeps a failed worker’s late answers from failing its replacement', async () => {
+        // both requests reach a worker that fails, so its second failure
+        // arrives after the first has already replaced it
+        isOnline = false;
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+        const failures = [optimize(svg, 'a.svg'), optimize(svg, 'b.svg')];
+        await failures[0];
+        isOnline = true;
+        const retry = optimize(svg, 'c.svg');
+        await Promise.all(failures);
+        expect(await retry).toEqual({ optimized: svg });
     });
 
     it('gives the plugin’s output on napi, errors included', async () => {
