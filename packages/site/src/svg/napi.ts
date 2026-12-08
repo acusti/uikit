@@ -30,9 +30,9 @@
 //      optional, where the WASM build fills in the default.
 //    - Patterns (removeComments.preservePatterns, removeAttrs.attrs) are
 //      Rust regexes in napi and JavaScript RegExps in the WASM build, so
-//      one can match differently or compile on one side only. One the WASM
-//      build can’t compile throws a SyntaxError from inside the wasm, and
-//      leaves a RefCell borrowed, so every call after it panics.
+//      one can match differently or compile on one side only. A pattern
+//      the WASM build can’t compile throws a SyntaxError from inside the
+//      wasm, and leaves a RefCell borrowed, so every call after it panics.
 //    - The WASM build traps where napi doesn’t: on about 450 levels of
 //      nesting, which breaks the instance for every call after it, and
 //      after a closepath followed by numbers (`Z 2 2`), where it grows its
