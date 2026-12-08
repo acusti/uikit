@@ -15,12 +15,31 @@ describe('getSVGTraits', () => {
         expect(getSVGTraits('<svg viewbox="0 0 1 1"/>').hasViewBox).toBe(false);
     });
 
-    it('finds currentColor wherever CSS would read it, in any case', () => {
-        const uses = (svg: string) => getSVGTraits(svg).usesCurrentColor;
+    const uses = (svg: string) => getSVGTraits(svg).usesCurrentColor;
+
+    it('finds currentColor wherever it paints, in any case', () => {
         expect(uses('<svg><path fill="currentColor"/></svg>')).toBe(true);
+        expect(uses('<svg><path stop-color=" CurrentColor "/></svg>')).toBe(true);
         expect(uses('<svg><path style="stroke: currentcolor"/></svg>')).toBe(true);
         expect(uses('<svg><style>.a{fill:CURRENTCOLOR}</style></svg>')).toBe(true);
+        expect(uses('<svg><style><![CDATA[.a{fill:currentColor}]]></style></svg>')).toBe(
+            true,
+        );
         expect(uses('<svg><path fill="#000"/></svg>')).toBe(false);
+    });
+
+    it('ignores currentColor where it doesn’t paint', () => {
+        // a comment, text, and an attribute that only mentions it
+        expect(uses('<svg><!-- currentColor --><path fill="#000"/></svg>')).toBe(false);
+        expect(uses('<svg><title>currentColor</title></svg>')).toBe(false);
+        expect(uses('<svg><path aria-label="fill with currentColor"/></svg>')).toBe(
+            false,
+        );
+        // CSS that only has it in a comment, or in a longer name
+        expect(uses('<svg><style>/* currentColor */ .a{fill:red}</style></svg>')).toBe(
+            false,
+        );
+        expect(uses('<svg><path style="--currentcolor-ish: red"/></svg>')).toBe(false);
     });
 
     it('reads a document with a prolog, as the plugin’s parser does', () => {
