@@ -218,7 +218,8 @@ write, and don’t restyle code you aren’t otherwise touching.
 ## Dependency upgrades
 
 To pick up the latest in-range versions, regenerate `bun.lock` (delete it
-and run `bun install`), then split the result into one commit per direct
+and run `bun install --lockfile-only`, which leaves `node_modules` and the
+git hooks alone), then split the result into one commit per direct
 dependency (plus the transitive entries only it pulls in):
 
 ```bash
@@ -249,9 +250,9 @@ bun run lockfile:commits --commit   # creates the commits
   committing unless the result is byte-identical to the regenerated
   lockfile. It also reorders commits to avoid intermediate dependency
   mismatches and warns if it can't.
-- Afterwards run the full validation above. Major version jumps (e.g. a
-  `vitest` or `vite` major) deserve the full test run, not just
-  `bun install --frozen-lockfile`.
+- Afterwards install the new lockfile with `bun install --frozen-lockfile`
+  and run the full validation above. Major version jumps (e.g. a `vitest`
+  or `vite` major) deserve the full test run, not just the install.
 - In a sandboxed agent shell, committing writes `.git`, so the script needs
   an unsandboxed terminal. Use `git -c color.ui=never` when filtering diff
   output with `grep`/`sed`, since color codes break line-prefix matches.

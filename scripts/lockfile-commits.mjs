@@ -3,19 +3,23 @@
 // transitive entries that only it pulls in), so `git blame`/`git revert` stay useful.
 //
 // Workflow:
-//   rm bun.lock && bun install           # regenerate with the latest in-range versions
-//   bun scripts/lockfile-commits.mjs     # print the plan (dry run, changes nothing)
+//   rm bun.lock && bun install --lockfile-only   # regenerate with the latest in-range versions
+//   bun scripts/lockfile-commits.mjs             # print the plan (dry run, changes nothing)
 //   bun scripts/lockfile-commits.mjs --commit
+//
+// This script and bun-lock.mjs live in acusti/uikit, and outlyne/outlyne keeps
+// a byte-identical copy. Change them in uikit, copy them over whole, and keep
+// both free of anything only one of the two repos has.
 //
 // How it works: bun.lock (lockfileVersion 1 or 2) is one line per package, so the diff
 // against HEAD is a set of changed package keys. Each key is attributed to a changed
-// direct dependency (an "anchor") that reaches it through the dependency graph
+// direct dependency (an “anchor”) that reaches it through the dependency graph
 // (dependencies and optionalDependencies, plus peerDependencies that changed, in the
 // old or new lockfile; see `reach`).
-// Anchors that are connected and moved between the same two versions (e.g. the
-// storybook packages) are merged. Changed keys with no changed ancestor become their
+// Anchors that are connected and moved between the same two versions (e.g. packages a
+// framework releases together) are merged. Changed keys with no changed ancestor become their
 // own groups, and keys whose only change is in METADATA_FIELDS share one. The groups
-// are replayed on top of HEAD's lockfile one at a time, with the dependency graph
+// are replayed on top of HEAD’s lockfile one at a time, with the dependency graph
 // checked after every step; the final state must be byte-identical to the
 // regenerated lockfile or nothing is committed.
 import { execFileSync } from 'node:child_process';
@@ -113,7 +117,7 @@ const parseLockfile = (text, label) => {
         head: lines.slice(0, first),
         tail: lines.slice(last + 1),
     };
-    // guards against a lockfile layout change we don't understand
+    // guards against a lockfile layout change we don’t understand
     if (serialize(lockfile) !== text) {
         fail(`${label} has an unrecognized layout (expected one line per package)`);
     }
@@ -179,7 +183,7 @@ const readNode = (line) => {
     return node;
 };
 
-// an entry's line as it would read without METADATA_FIELDS
+// an entry’s line as it would read without METADATA_FIELDS
 const withoutMetadata = (line) => {
     const tuple = readTuple(line);
     if (tuple[2] && typeof tuple[2] === 'object') {
@@ -215,7 +219,7 @@ const buildGraph = (entries) => {
                     continue;
                 }
                 if (field !== 'peerDependencies') node.edges.push(target);
-                // an optional peer is not installed *by* this package, so it doesn't own it
+                // an optional peer is not installed *by* this package, so it doesn’t own it
                 else if (!optionalPeers.has(dependency)) node.peerEdges.push(target);
                 const { version } = nodes.get(target);
                 if (
@@ -239,7 +243,7 @@ const buildGraph = (entries) => {
 // Everything reachable from `start` through dependencies and optionalDependencies.
 // Peer dependencies are followed only when the peer itself changed: that attributes an
 // auto-installed peer (eslint for eslint-plugin-perfectionist) without making every
-// package that peer-depends on an unchanged `vite` appear to own all of vite's tree.
+// package that peer-depends on an unchanged `vite` appear to own all of vite’s tree.
 const reachCache = new WeakMap();
 const reach = (graph, start) => {
     let perGraph = reachCache.get(graph);
@@ -307,7 +311,7 @@ const newIndex = new Map(newOrder.map((key, index) => [key, index]));
 const allChanged = [...new Set([...oldLines.keys(), ...newLines.keys()])].filter(
     (key) => oldLines.get(key) !== newLines.get(key),
 );
-// the METADATA_FIELDS whose values differ between an entry's two lines
+// the METADATA_FIELDS whose values differ between an entry’s two lines
 const changedMetadataOf = (key) => {
     const before = readNode(oldLines.get(key)).meta;
     const after = readNode(newLines.get(key)).meta;
@@ -316,7 +320,7 @@ const changedMetadataOf = (key) => {
     );
 };
 // entries that changed in METADATA_FIELDS and nothing else: one of those
-// fields has to differ, since the comparison below can't see spacing
+// fields has to differ, since the comparison below can’t see spacing
 const metadataOnly = allChanged.filter(
     (key) =>
         oldLines.has(key) &&
@@ -536,7 +540,7 @@ if (grouped !== allChanged.length || allChanged.some((key) => !groupOfKey.has(ke
 // Commit titles
 // ---------------------------------------------------------------------------
 
-// false for a version Bun.semver can't order (a git or tarball source)
+// false for a version Bun.semver can’t order (a git or tarball source)
 const isLower = (version, than) => {
     try {
         return Bun.semver.order(version, than) < 0;
@@ -571,7 +575,7 @@ const metadataTitleOf = (group) => {
 };
 const titleOf = (group) => {
     // A metadata entry changed no version, so it never names a bump. When
-    // --merge or --assign put a bump with metadata entries, the bump's entries
+    // --merge or --assign put a bump with metadata entries, the bump’s entries
     // name the commit, whether they lead their group or joined it as members.
     const isBump = (key) => !metadataSet.has(key);
     let leaders = group.leaders.filter(isBump);
@@ -602,7 +606,7 @@ const titleOf = (group) => {
 };
 
 // ---------------------------------------------------------------------------
-// Replay the groups on top of HEAD's lockfile
+// Replay the groups on top of HEAD’s lockfile
 // ---------------------------------------------------------------------------
 
 const applyGroup = (entries, group) => {
@@ -633,7 +637,7 @@ const applyGroup = (entries, group) => {
 };
 
 // Prefer an order in which no step introduces a new dependency mismatch. A
-// mismatch the regenerated lockfile already has doesn't count: no order avoids
+// mismatch the regenerated lockfile already has doesn’t count: no order avoids
 // it, and the closing note lists it.
 const steps = [];
 let current = oldLock.entries;
@@ -756,5 +760,5 @@ try {
     writeFileSync(LOCKFILE, newText);
 }
 console.log(
-    '\nDone. Before pushing, run: bun install --frozen-lockfile && bun run build && bun run test && bun run lint && bun run tsc',
+    '\nDone. Before pushing, install the new lockfile and run the checks AGENTS.md lists under “Dependency upgrades”.',
 );
