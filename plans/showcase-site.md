@@ -477,34 +477,43 @@ Featured demos on the home page are marked ★.
       as `pasted.svg` and an upload keeps its file name. The plugin derives
       the component’s name (`SvgPasted`) and the per-file id prefix from
       that path.
-    - **What runs where**: `generate.ts` needs no WASM, so it runs in the
-      browser for whichever options the visitor picks. Only the optimized
-      SVG needs OXVG. For the examples, it is built ahead of time with the
-      plugin’s `createOptimizer` on napi, as the Compiled tab’s examples
-      are (see “2. Live code editing”). So browsing the examples and
-      changing their options never loads OXVG. Its WASM loads the first
-      time a paste or upload is optimized, and never with `optimize` off.
+    - **What runs where**: for the examples, the build makes every variant
+      of the options ahead of time (`src/svg/examples.build.ts`), as the
+      Compiled tab’s examples are compiled (see “2. Live code editing”):
+      each optimized with the plugin’s `createOptimizer` on napi, each
+      variant’s TSX from `generate.ts`, and each variant’s component as the
+      plugin builds it, imported from a module of its own. So browsing the
+      examples and changing their options runs none of the plugin’s code in
+      the browser. The demo is a lazy chunk (about 7 KB gzip), kept out of
+      the entry every page loads, and hydration keeps its prerendered HTML
+      until the chunk arrives. For a paste or upload, `generate.ts` runs in
+      the browser, and OXVG’s WASM loads the first time one is optimized,
+      never with `optimize` off.
     - **Options**: `optimize` on or off, and the `svg` options `icon` and
-      `dimensions`. Custom `jobs` and `svgProps` are out of scope. The
-      props panel already sets the root `<svg>`’s props at runtime, and
-      `jobs` would need an editor for OXVG’s job schema.
+      `dimensions` (on keeps the root’s width and height, off removes them
+      and makes `icon` do nothing). The playground starts with `optimize`
+      on and the rest at the plugin’s defaults. Custom `jobs` and
+      `svgProps` are out of scope. The props panel already sets the root
+      `<svg>`’s props at runtime, and `jobs` would need an editor for
+      OXVG’s job schema.
     - **Three panes**, or a parse error with its line and column in place
       of the panes it stops:
-        - **Original**: an `<img>` of a blob URL, so its scripts never run.
-          Markup copied from a page’s inline `<svg>` often has no `xmlns`,
-          so the `<img>` copy gets one added, since without it the image
-          breaks.
+        - **Original**: the SVG drawn in the page, above its markup, so
+          `currentColor` takes the page’s colour as it would inlined (an
+          `<img>` would draw it black, unseen on ink), and markup copied
+          from a page’s inline `<svg>` without an `xmlns` still draws.
         - **Optimized**: the SVG, with both byte sizes and the saving.
         - **Component**: the module. Its TSX isn’t what an app ships, so it
           gets no size to compare.
-    - **The component, live**: compiled and rendered through W4’s runtime,
-      with W3’s props panel and JSX view. A generated component takes the
-      same props whatever the SVG, so one controls schema covers it. The
-      props don’t have the same effect on every SVG, though. Colour only
-      changes an SVG that paints with `currentColor`. Size scales an SVG
-      with a `viewBox`, and only crops or pads one without. The panel says
-      when a control does nothing for the current SVG (“this SVG doesn’t
-      use `currentColor`”), or crops instead of scaling.
+    - **The component, live**: an example’s is the plugin’s own build of
+      it, and a visitor’s is compiled and rendered through W4’s runtime,
+      both with W3’s props panel and JSX view. A generated component takes
+      the same props whatever the SVG, so one controls schema covers it.
+      The props don’t have the same effect on every SVG, though. Colour
+      only changes an SVG that paints with `currentColor`. Size scales an
+      SVG with a `viewBox`, and only crops or pads one without. The panel
+      says when a control does nothing for the current SVG (“this SVG
+      doesn’t use `currentColor`”), or crops instead of scaling.
     - **Rendered in the page, unisolated** (the maintainer’s decision, as
       for code typed in the editor): a pasted SVG’s `<script>`, an iframe
       in its `<foreignObject>` and its `<style>` rules all reach the page,
