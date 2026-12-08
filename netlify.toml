@@ -22,6 +22,10 @@ to = "/storybook/iframe.html"
 status = 301
 force = true
 
+# The site’s Content-Security-Policy isn’t here: the site build writes it to
+# a _headers file beside the pages, with hashes of the inline scripts React
+# prerenders (packages/site/scripts/csp.mjs)
+
 # Vite names everything under /assets/ by its content hash, so a cached copy
 # never goes stale: the 1 MB React Compiler wasm, above all, is downloaded once
 [[headers]]

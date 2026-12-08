@@ -10,6 +10,7 @@ import { defineConfig, runnerImport } from 'vite';
 
 import { assertInstallMatchesLockfile } from '../../scripts/assert-install-matches-lockfile.mjs';
 import { compilerOptions } from '../../vite.config.base.js';
+import { getContentSecurityPolicy, getHeadersFile } from './scripts/csp.mjs';
 import siteBuild from './scripts/site-build.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -95,15 +96,24 @@ async function prerenderRoutes() {
         pathToFileURL(join(serverDirectory, 'entry-server.js')).href
     );
 
+    const pages = [];
+    const pagePaths = [];
     for (const routePath of [...getRoutePaths(), NOT_FOUND_PATH]) {
         const html = await render(routePath, { bootstrapModules, preloads });
+        pages.push(html);
         const file =
             routePath === NOT_FOUND_PATH
                 ? join(clientDirectory, '404.html')
                 : join(clientDirectory, routePath, 'index.html');
+        pagePaths.push(routePath === NOT_FOUND_PATH ? '/404.html' : routePath);
         await mkdir(dirname(file), { recursive: true });
         await writeFile(file, html);
     }
+    // Netlify reads _headers from the published directory (see scripts/csp.mjs)
+    await writeFile(
+        join(clientDirectory, '_headers'),
+        getHeadersFile(pagePaths, getContentSecurityPolicy(pages)),
+    );
     // the server build exists only to prerender; nothing serves it
     await rm(serverDirectory, { force: true, recursive: true });
 }

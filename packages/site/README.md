@@ -53,6 +53,11 @@ bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify do
   Playground (`playground/kit-theme.css`). Most take their toggles from the
   Playground’s `PropsPanel` and the registry’s controls; the
   css-value-input scenario’s panel is its own row of CSSValueInputs.
+- **Content Security Policy**: `scripts/csp.mjs` builds it, and the build
+  writes it to `dist/client/_headers` for each route, with a hash for each
+  inline script React’s prerender emitted. `bun run preview` sends those
+  headers too, so a violation shows up locally. Its header comment lists
+  what each directive allows and why.
 - **The build’s own numbers** come from `scripts/site-build.mjs`. The
   client build writes `dist/client/site-stats.json` (public, at
   `/site-stats.json`): each stripped sheet’s size and whether its text is
