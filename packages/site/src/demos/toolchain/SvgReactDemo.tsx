@@ -106,6 +106,9 @@ function getWidthNote({ hasViewBox, renderedHeight }: Built) {
         : 'This SVG has no viewBox, so width crops or pads it instead of scaling it.';
 }
 
+const getText = (segments: Built['highlighted']) =>
+    segments.map(([text]) => text).join('');
+
 /** bytes saved, as a share of the original */
 const formatSaving = (original: number, optimized: number) =>
     `${Math.round((1 - optimized / original) * 100)}%`;
@@ -117,8 +120,11 @@ export default function SvgReactDemo() {
     const example = examples[exampleIndex]!;
     const built = example.variants[getVariantKey(variant)]!;
     const { optimized, original } = example;
-    // dimensions only keeps or removes what the root has
-    const hasDimensions = built.width != null || built.height != null;
+    // whether flipping dimensions changes the module, read from the build’s
+    // output rather than mirroring the plugin’s rules
+    const flipped =
+        example.variants[getVariantKey({ ...variant, dimensions: !variant.dimensions })]!;
+    const hasDimensions = getText(flipped.highlighted) !== getText(built.highlighted);
     return (
         <>
             <Playground
@@ -167,8 +173,8 @@ export default function SvgReactDemo() {
                     ))}
                     {hasDimensions ? null : (
                         <p className="toolchain-svg-note">
-                            This SVG has no width or height, so dimensions changes
-                            nothing.
+                            This SVG has no width or height, so dimensions changes nothing
+                            unless icon adds them.
                         </p>
                     )}
                 </fieldset>
