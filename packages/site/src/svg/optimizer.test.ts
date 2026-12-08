@@ -158,19 +158,27 @@ describe('the SVG playground’s optimizer', () => {
         expect(await retry).toEqual({ optimized: svg });
     });
 
-    it('replaces a worker whose OXVG trapped, with the requests it held', async () => {
-        // nesting deep enough to overflow the WASM build’s stack, which napi
-        // optimizes; an instance that trapped fails every call after it
-        const deep = `<svg xmlns="http://www.w3.org/2000/svg">${'<g>'.repeat(500)}<path d="M0 0h1"/>${'</g>'.repeat(500)}</svg>`;
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
-        const [crashed, queued] = await Promise.all([
-            optimize(deep, 'deep.svg'),
-            optimize(svg, 'queued.svg'),
-        ]);
-        expect(crashed).toEqual({ crashed: expect.stringContaining('RuntimeError') });
-        expect(queued).toEqual({ optimized: svg });
-        expect(await optimize(svg, 'next.svg')).toEqual({ optimized: svg });
-    });
+    // each nests deep enough to trap the WASM build, in each of the two
+    // ways it can: past its shadow stack in the wasm (a RuntimeError), and
+    // past the JS stack (a RangeError); napi optimizes the first and
+    // segfaults on the second, so neither belongs in the parity corpus
+    it.each([
+        { depth: 500, kind: 'RuntimeError' },
+        { depth: 20_000, kind: 'RangeError' },
+    ])(
+        'replaces a worker whose OXVG trapped with a $kind, with the requests it held',
+        async ({ depth, kind }) => {
+            const deep = `<svg xmlns="http://www.w3.org/2000/svg">${'<g>'.repeat(depth)}<path d="M0 0h1"/>${'</g>'.repeat(depth)}</svg>`;
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+            const [crashed, queued] = await Promise.all([
+                optimize(deep, 'deep.svg'),
+                optimize(svg, 'queued.svg'),
+            ]);
+            expect(crashed).toEqual({ crashed: expect.stringContaining(kind) });
+            expect(queued).toEqual({ optimized: svg });
+            expect(await optimize(svg, 'next.svg')).toEqual({ optimized: svg });
+        },
+    );
 
     it('gives the plugin’s output on napi, errors included', async () => {
         // the plugin’s own source, run in Node, where it loads @oxvg/napi,
