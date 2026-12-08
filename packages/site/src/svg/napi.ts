@@ -17,6 +17,9 @@
 //    - removeEditorsNSData.additionalNamespaces, as extend returns it: a
 //      Set vs an array (either binding takes either)
 //    - errors: napi throws an Error, the WASM build its message as a string
+//      (or, for a config it can’t read, a plain Error). The stand-in throws
+//      these as an OXVGRejection, which lets the optimizer’s worker tell
+//      OXVG rejecting its input from anything else.
 // 2. Values outside napi’s spellings pass through as is. A value neither
 //    binding knows fails in both, with each binding’s own message, and one
 //    already in the WASM spelling works here, where napi would reject it.
@@ -25,15 +28,22 @@
 //      it. The plugin blanks an SVG’s prolog first, so it never passes one.
 //    - napi refuses a job missing a parameter its types don’t mark
 //      optional, where the WASM build fills in the default.
-//    - the WASM build traps where napi doesn’t: on about 450 levels of
-//      nesting, and after a closepath followed by numbers (`Z 2 2`), where
-//      it grows its memory past 2 GB first (and napi aborts the process).
-//      An instance that has trapped can’t be trusted again, so the
-//      optimizer’s worker reports it and is replaced (optimizer.ts).
+//    - Patterns (removeComments.preservePatterns, removeAttrs.attrs) are
+//      Rust regexes in napi and JavaScript RegExps in the WASM build, so
+//      one can match differently or compile on one side only. One the WASM
+//      build can’t compile throws a SyntaxError from inside the wasm, and
+//      leaves a RefCell borrowed, so every call after it panics.
+//    - The WASM build traps where napi doesn’t: on about 450 levels of
+//      nesting, which breaks the instance for every call after it, and
+//      after a closepath followed by numbers (`Z 2 2`), where it grows its
+//      memory past 2 GB first (and napi aborts the process).
+//    - So an instance that threw anything but a rejection can’t be trusted
+//      again, and the optimizer’s worker reports it and is replaced
+//      (optimizer.ts).
 //
 // The parity tests (napi.test.ts, optimizer.test.ts) run the same configs
 // and SVGs through both bindings, so a release that changes any of this
-// fails there.
+// but the closepath trap, which no test can run, fails there.
 import type * as OXVGWASM from '@oxvg/wasm';
 
 export type Extends = 'Default' | 'None' | 'Safe';
@@ -151,9 +161,20 @@ function withField(
     return { ...jobs, [job]: { ...params, [field]: translate(params[field]) } };
 }
 
-// napi throws an Error; the WASM build throws the message alone
+/** OXVG rejecting what it was given, the one way it fails cleanly */
+export class OXVGRejection extends Error {
+    override name = 'OXVGRejection';
+}
+
+// OXVG’s own rejections come back as a string, or as a plain Error for a
+// config it can’t read; anything else (a SyntaxError, a RangeError, a
+// trap’s RuntimeError) unwound through the wasm, and stays as it is
 function rethrow(error: unknown): never {
-    throw error instanceof Error ? error : new Error(String(error));
+    if (typeof error === 'string') throw new OXVGRejection(error);
+    if (error instanceof Error && error.constructor === Error) {
+        throw new OXVGRejection(error.message, { cause: error });
+    }
+    throw error;
 }
 
 /** @oxvg/napi’s extend and optimise, run by a WASM build of OXVG */
