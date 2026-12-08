@@ -1,0 +1,97 @@
+// The stand-in’s translation against napi itself, for every value whose
+// spelling differs between the bindings. The playground only ever sends
+// `optimize: true`’s config, which optimizer.test.ts covers end to end;
+// this covers the rest of what the stand-in claims to be: @oxvg/napi.
+import * as napi from '@oxvg/napi';
+import * as wasm from '@oxvg/wasm/server';
+import { describe, expect, it } from 'vitest';
+
+import { CORPUS } from './corpus.js';
+import { createNapiStandIn, type Extends } from './napi.js';
+
+const standIn = createNapiStandIn(wasm);
+
+// napi refuses a DTD and the WASM build doesn’t (see napi.ts), so these
+// compare on SVGs without one, and the difference has its own test
+const hasDTD = (svg: string) => svg.includes('<!DOCTYPE');
+const NO_DTD_CORPUS = CORPUS.filter(({ svg }) => !hasDTD(svg));
+
+const PRESETS: Array<Extends> = ['Default', 'None', 'Safe'];
+
+// each value of each job parameter the bindings spell differently
+const VARIANTS: Array<object> = [
+    { convertColors: { method: 'CurrentColor' } },
+    { convertColors: { method: 'Lightning' } },
+    ...['False', 'True', 'Force'].map((usage) => ({ minifyStyles: { usage } })),
+    ...[{ type: 'Default' }, { type: 'None' }, { prefix: 'p', type: 'Prefix' }].map(
+        (prefix) => ({
+            prefixIds: { delim: '_', prefix, prefixClassNames: true, prefixIds: true },
+        }),
+    ),
+    ...['Alphabetical', 'Front'].map((xmlnsOrder) => ({
+        sortAttrs: { order: ['id', 'xmlns'], xmlnsOrder },
+    })),
+    { removeEditorsNSData: { additionalNamespaces: new Set(['http://example.com/ns']) } },
+];
+
+const outcome = (run: () => unknown) => {
+    try {
+        return { result: run() };
+    } catch (error) {
+        return { error: error instanceof Error ? error.message : error };
+    }
+};
+
+describe('the @oxvg/napi stand-in', () => {
+    it('extends each preset as napi does, with and without a config', () => {
+        for (const preset of PRESETS) {
+            for (const config of [undefined, null, ...VARIANTS]) {
+                expect({
+                    config,
+                    preset,
+                    ...outcome(() => standIn.extend(preset, config)),
+                }).toEqual({
+                    config,
+                    preset,
+                    ...outcome(() => napi.extend(preset, config as napi.Jobs)),
+                });
+            }
+        }
+    });
+
+    it('optimises with each spelling as napi does', () => {
+        const configs = [
+            undefined,
+            null,
+            ...PRESETS.map((preset) => napi.extend(preset)),
+            ...VARIANTS,
+            // each variant inside the preset, as a customized one would be
+            ...VARIANTS.map((variant) => ({ ...napi.extend('Default'), ...variant })),
+        ];
+        for (const { name, svg } of NO_DTD_CORPUS) {
+            for (const config of configs) {
+                expect({
+                    config,
+                    name,
+                    ...outcome(() => standIn.optimise(svg, config)),
+                }).toEqual({
+                    config,
+                    name,
+                    ...outcome(() => napi.optimise(svg, config as napi.Jobs)),
+                });
+            }
+        }
+    });
+
+    it('optimises a DTD that napi refuses', () => {
+        // when this fails, OXVG’s bindings agree on DTDs: drop the
+        // difference from napi.ts and compare the whole corpus above
+        const svg = CORPUS.find((entry) => hasDTD(entry.svg))!.svg;
+        expect(() => napi.optimise(svg)).toThrow('XML with DTD detected');
+        expect(standIn.optimise(svg)).toMatch(/^<svg /);
+    });
+
+    it('throws an Error, as napi does', () => {
+        expect(() => standIn.optimise('<svg', {})).toThrow(Error);
+    });
+});
