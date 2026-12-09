@@ -487,8 +487,11 @@ Featured demos on the home page are marked ★.
       the browser. The demo is a lazy chunk (about 7 KB gzip), kept out of
       the entry every page loads, and hydration keeps its prerendered HTML
       until the chunk arrives. For a paste or upload, `generate.ts` runs in
-      the browser, and OXVG’s WASM loads the first time one is optimized,
-      never with `optimize` off.
+      the browser, in a chunk (`src/svg/visitor.ts`) loaded when the
+      visitor points at or picks “Your SVG”. With `optimize` on, that
+      intent also prefetches OXVG’s WASM at idle priority; the worker
+      instantiates it the first time an SVG is optimized, and never with
+      `optimize` off.
     - **Options**: `optimize` on or off, and the `svg` options `icon` and
       `dimensions` (on keeps the root’s width and height, off removes them
       and makes `icon` do nothing). The playground starts with `optimize`
@@ -506,12 +509,19 @@ Featured demos on the home page are marked ★.
         - **Component**: the module. Its TSX isn’t what an app ships, so it
           gets no size to compare.
     - **The component, live**: for an example, the plugin’s own build of
-      it; for a visitor’s SVG, the generated module compiled and rendered
-      through W4’s runtime. Both come with W3’s props panel and JSX view. A
-      generated component takes the same props whatever the SVG, so one
-      controls schema covers it. The props don’t have the same effect on
-      every SVG, though, and the panel’s notes say how they act on the
-      current one (`src/svg/traits.ts`):
+      it; for a visitor’s SVG, the generated module compiled with W4’s
+      transform (`src/live/transform.ts`) and run with a `require` that has
+      only `react/jsx-runtime`, the one import a generated module has. Both
+      come with W3’s props panel and JSX view. The transform runs in the
+      optimizer’s worker, because sucrase is CommonJS. Bundled for the page
+      beside the live editor’s copy, it makes Rolldown split React and its
+      own runtime out of the entry chunk, which the build refuses. The
+      worker starts with the first visitor’s SVG that parses, whatever the
+      options, but instantiates OXVG’s WASM only to optimize. A generated
+      component takes the same props whatever the SVG, so one controls
+      schema covers it. The props don’t have the same effect on every SVG,
+      though, and the panel’s notes say how they act on the current one
+      (`src/svg/traits.ts`):
         - **Colour** only changes an SVG that paints with `currentColor`,
           read from the parsed tree: a token in an attribute value, or CSS.
         - **Width** scales an SVG with a `viewBox` unless the component
