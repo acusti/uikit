@@ -50,6 +50,18 @@ describe('how this site is built', () => {
         expect(text).toContain('wordmark.svg');
     });
 
+    it('links each figure to the package page of the plugin behind it', () => {
+        render(<SiteBuild />);
+        const links = [...document.querySelectorAll('figcaption')].map((caption) =>
+            [...caption.querySelectorAll('a')].map((link) => link.getAttribute('href')),
+        );
+        expect(links).toEqual([
+            ['/packages/styling/'],
+            ['/packages/vite-plugin-react-compiler/'],
+            ['/packages/vite-plugin-svg-react/'],
+        ]);
+    });
+
     it('carries the id the styling demo links to', () => {
         render(<SiteBuild />);
         expect(document.getElementById(SITE_BUILD_ID)).not.toBeNull();
