@@ -28,10 +28,10 @@ bun run format:check
 - `bun run build` builds workspaces in dependency order and excludes
   `@acusti/uikit-docs` and `@acusti/uikit-site`
 - `bun run buildall` includes both
-- CI doesn’t build the site; Netlify does, for deploy previews and
-  production. After changing `packages/site`, build it with
-  `bun run --filter '@acusti/uikit-site' build`, which needs the other
-  packages built first
+- Netlify builds the site for deploy previews and production. CI builds it
+  only to run its axe check (`test:e2e`). After changing `packages/site`,
+  build it with `bun run --filter '@acusti/uikit-site' build`, which needs
+  the other packages built first
 - `bun run dev` starts Storybook for `@acusti/uikit-docs`
 - For a single workspace, use `bun run --filter '@acusti/<pkg>' <script>`
 - `gh pr create`, `gh pr edit` and `gh pr comment` take `--attach` (gh
