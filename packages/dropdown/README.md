@@ -786,6 +786,19 @@ function SearchableDropdown() {
 }
 ```
 
+Picking an item, with the keyboard or the mouse, puts its label in the
+input and keeps the focus there with the label selected, as a combobox
+does: Tab moves on from the field, typing replaces the label and reopens
+the list on the text typed, and ↑/↓ or Enter reopen it. The same goes for a
+custom trigger that holds a text input.
+
+A pick by touch or stylus puts the label in the input but leaves it
+unfocused, since a focused input brings an on-screen keyboard back up. A
+controlled input in a custom trigger shows the label only if `onSubmitItem`
+sets its value to it, since the next render writes your value back. Typing
+reaches the dropdown through an `onChange` on its root, so an input whose
+`onChange` stops propagation keeps typing from opening the list.
+
 ### Custom Values with Data Attributes
 
 ```tsx

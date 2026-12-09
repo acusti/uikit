@@ -4389,6 +4389,24 @@ describe('@acusti/dropdown', () => {
                     true,
                 );
             });
+
+            it('replaces the picked label with the character typed after a pick', async () => {
+                const handleChange = vi.fn<(value: string) => void>();
+                const user = userEvent.setup();
+                render(<ControlledSearch onChange={handleChange} />);
+
+                const input = screen.getByRole<HTMLInputElement>('combobox');
+                await user.click(input);
+                await user.keyboard('{ArrowDown}{Enter}');
+                await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+                expect(document.activeElement).toBe(input);
+                await user.keyboard('c');
+                expect(input.value).toBe('c');
+                expect(handleChange).toHaveBeenLastCalledWith('c');
+                expect(screen.getByText('Cyan').hasAttribute('data-ukt-active')).toBe(
+                    true,
+                );
+            });
         });
     });
 
@@ -5231,13 +5249,18 @@ describe('@acusti/dropdown', () => {
             await user.click(input);
             await user.keyboard('kiwi');
             fireEvent.keyDown(input, { key: 'Enter' });
-            // submitting blurs the input, so the second press is on the page
-            fireEvent.keyDown(document.body, { key: 'Enter' });
+            // the input keeps the focus after a submit, so the second press
+            // lands on it while the listbox is still closing
+            expect(document.activeElement).toBe(input);
+            fireEvent.keyDown(input, { key: 'Enter' });
 
             expect(handleSubmitItem).toHaveBeenCalledTimes(1);
             expect(handleSubmitItem).toHaveBeenCalledWith(
                 expect.objectContaining({ element: null, value: 'kiwi' }),
             );
+            // nor does it reopen the listbox the first press is closing
+            await waitPastCloseDelay();
+            expect(screen.queryByRole('listbox')).toBeNull();
         });
 
         it('clicks the button in an item once for two presses of Enter inside the close delay', async () => {
@@ -6265,6 +6288,353 @@ describe('@acusti/dropdown', () => {
             fireEvent.mouseDown(trigger);
             fireEvent.mouseUp(trigger);
             expect(screen.getByTestId('dropdown-list')).toBeTruthy();
+        });
+    });
+
+    describe('a searchable dropdown after a pick', () => {
+        const renderInks = (props: Partial<Props> = {}) =>
+            render(
+                <div>
+                    <button type="button">Before</button>
+                    <Dropdown isSearchable label="Ink" {...props}>
+                        <ul>
+                            <li>Cyan</li>
+                            <li>Magenta</li>
+                            <li>Yellow</li>
+                        </ul>
+                    </Dropdown>
+                    <button type="button">After</button>
+                </div>,
+            );
+
+        // once the listbox has closed: the input’s value, how much of it is
+        // selected, and whether the input kept the focus
+        const getPickedState = async (input: HTMLInputElement) => {
+            await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+            return {
+                isFocused: document.activeElement === input,
+                selection: [input.selectionStart, input.selectionEnd],
+                value: input.value,
+            };
+        };
+
+        // the label of the picked item, fully selected in the focused input
+        const picked = (label: string) => ({
+            isFocused: true,
+            selection: [0, label.length],
+            value: label,
+        });
+
+        const pickWithKeyboard = async (user: ReturnType<typeof userEvent.setup>) => {
+            const input = screen.getByRole<HTMLInputElement>('combobox');
+            await user.click(input);
+            await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+            expect(await getPickedState(input)).toEqual(picked('Magenta'));
+            return input;
+        };
+
+        it('keeps focus on the input with the value selected after a keyboard pick', async () => {
+            const handleSubmitItem = vi.fn<(payload: Item) => void>();
+            const user = userEvent.setup();
+            renderInks({ onSubmitItem: handleSubmitItem });
+
+            await pickWithKeyboard(user);
+            expect(handleSubmitItem).toHaveBeenCalledTimes(1);
+            expect(handleSubmitItem).toHaveBeenCalledWith(
+                expect.objectContaining({ value: 'Magenta' }),
+            );
+        });
+
+        it('returns focus to the input with the value selected after a click on an item', async () => {
+            const user = userEvent.setup();
+            renderInks();
+
+            const input = screen.getByRole<HTMLInputElement>('combobox');
+            await user.click(input);
+            // the press on the item takes the focus off the input, as it
+            // does in a browser
+            await user.click(screen.getByText('Yellow'));
+            expect(await getPickedState(input)).toEqual(picked('Yellow'));
+        });
+
+        // on a phone, a focused input brings the on-screen keyboard back up
+        it('leaves the input unfocused after a tap on an item, with its label', async () => {
+            const user = userEvent.setup();
+            renderInks();
+
+            const input = screen.getByRole<HTMLInputElement>('combobox');
+            await user.pointer({ keys: '[TouchA]', target: input });
+            await user.pointer({ keys: '[TouchA]', target: screen.getByText('Yellow') });
+            expect(input.value).toBe('Yellow');
+            expect(document.activeElement).not.toBe(input);
+        });
+
+        // the tap that opened it says nothing about how the item was picked
+        // a tap on content that can’t take the focus can leave it in the
+        // input, as iOS Safari does, and a stylus can bring up an on-screen
+        // keyboard too
+        it.each(['touch', 'pen'])(
+            'takes the focus out of the input after a %s pick that left it there',
+            async (pointerType) => {
+                const user = userEvent.setup();
+                renderInks();
+
+                const input = screen.getByRole<HTMLInputElement>('combobox');
+                await user.click(input);
+                const item = screen.getByText('Yellow');
+                fireEvent.pointerDown(item, { pointerType });
+                fireEvent.mouseDown(item);
+                fireEvent.mouseUp(item);
+                fireEvent.click(item);
+                await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+                expect(input.value).toBe('Yellow');
+                expect(document.activeElement).not.toBe(input);
+            },
+        );
+
+        it('takes the focus out of the input after a tap on an item that stops its pointerdown', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown isSearchable label="Ink">
+                    <ul>
+                        <li onPointerDown={(event) => event.stopPropagation()}>Cyan</li>
+                    </ul>
+                </Dropdown>,
+            );
+
+            const input = screen.getByRole<HTMLInputElement>('combobox');
+            await user.click(input);
+            const item = screen.getByText('Cyan');
+            fireEvent.pointerDown(item, { pointerType: 'touch' });
+            fireEvent.mouseDown(item);
+            fireEvent.mouseUp(item);
+            fireEvent.click(item);
+            await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+            expect(document.activeElement).not.toBe(input);
+        });
+
+        // a tap focuses a button, and closing hands the focus from the body
+        // back to the input unless the pick takes it out of the body first
+        it.each([
+            [
+                'a button item',
+                <button data-ukt-value="magenta" key="item" type="button">
+                    Magenta button
+                </button>,
+            ],
+            [
+                'a button inside an item',
+                <li data-ukt-value="magenta" key="item">
+                    <button type="button">Magenta button</button>
+                </li>,
+            ],
+        ])('leaves the input unfocused after a tap on %s', async (_, item) => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown isSearchable label="Ink">
+                    <ul>
+                        <li>Cyan</li>
+                        {item}
+                    </ul>
+                </Dropdown>,
+            );
+
+            const input = screen.getByRole<HTMLInputElement>('combobox');
+            await user.pointer({ keys: '[TouchA]', target: input });
+            await user.pointer({
+                keys: '[TouchA]',
+                target: screen.getByRole('button', { name: 'Magenta button' }),
+            });
+            await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+            expect(input.value).toBe('Magenta button');
+            expect(document.activeElement).not.toBe(input);
+        });
+
+        it('keeps the focus in the input for a keyboard pick after a tap opened it', async () => {
+            const user = userEvent.setup();
+            renderInks();
+
+            const input = screen.getByRole<HTMLInputElement>('combobox');
+            await user.pointer({ keys: '[TouchA]', target: input });
+            await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+            expect(await getPickedState(input)).toEqual(picked('Magenta'));
+        });
+
+        it('returns focus to the input from a focusable ancestor that a click on an item focused', async () => {
+            const user = userEvent.setup();
+            // a skip link’s target, say: a press on anything inside it that
+            // can’t take the focus itself gives the focus to it
+            render(
+                <main tabIndex={-1}>
+                    <Dropdown isSearchable label="Ink">
+                        <ul>
+                            <li>Cyan</li>
+                            <li>Magenta</li>
+                        </ul>
+                    </Dropdown>
+                </main>,
+            );
+
+            const input = screen.getByRole<HTMLInputElement>('combobox');
+            await user.click(input);
+            await user.click(screen.getByText('Magenta'));
+            expect(await getPickedState(input)).toEqual(picked('Magenta'));
+        });
+
+        it('returns focus to the input after a click on a button in an item', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown isSearchable label="Ink">
+                    <ul>
+                        <li data-ukt-item data-ukt-value="cyan">
+                            <button type="button">Cyan</button>
+                        </li>
+                    </ul>
+                </Dropdown>,
+            );
+
+            const input = screen.getByRole<HTMLInputElement>('combobox');
+            await user.click(input);
+            // the button takes the focus, and then unmounts with the body
+            await user.click(screen.getByRole('button', { name: 'Cyan' }));
+            expect(await getPickedState(input)).toEqual(picked('Cyan'));
+        });
+
+        it('leaves the focus where it is when it was outside the dropdown', async () => {
+            const handleSubmitItem = vi.fn<(payload: Item) => void>();
+            const user = userEvent.setup();
+            renderInks({ onSubmitItem: handleSubmitItem, openOnHover: true });
+
+            const after = screen.getByRole('button', { name: 'After' });
+            after.focus();
+            // hovering opens the listbox and highlights the item under the
+            // pointer, and Enter picks it with the focus still on the button
+            await user.hover(screen.getByRole('combobox'));
+            await user.hover(screen.getByText('Cyan'));
+            await user.keyboard('{Enter}');
+
+            expect(handleSubmitItem).toHaveBeenCalledWith(
+                expect.objectContaining({ value: 'Cyan' }),
+            );
+            expect(document.activeElement).toBe(after);
+        });
+
+        it('leaves the focus on a custom trigger’s button beside its input', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown label="Ink">
+                    <div>
+                        <input type="text" />
+                        <button type="button">Show inks</button>
+                    </div>
+                    <ul>
+                        <li>Cyan</li>
+                        <li>Magenta</li>
+                    </ul>
+                </Dropdown>,
+            );
+
+            const button = screen.getByText('Show inks');
+            button.focus();
+            await user.keyboard(' {ArrowDown}{Enter}');
+            await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+            expect(document.activeElement).toBe(button);
+            expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Cyan');
+        });
+
+        it('keeps the focus on the input with the label selected when the list stays open', async () => {
+            const user = userEvent.setup();
+            renderInks({ keepOpenOnSubmit: true });
+
+            const input = screen.getByRole<HTMLInputElement>('combobox');
+            await user.click(input);
+            await user.click(screen.getByText('Yellow'));
+            await waitPastCloseDelay();
+            expect(screen.getByRole('listbox')).toBeTruthy();
+            expect(document.activeElement).toBe(input);
+            expect([input.value, input.selectionStart, input.selectionEnd]).toEqual([
+                'Yellow',
+                0,
+                6,
+            ]);
+        });
+
+        it('leaves the focus where an onSubmitItem handler moves it', async () => {
+            const user = userEvent.setup();
+            renderInks({
+                onSubmitItem: () => screen.getByRole('button', { name: 'After' }).focus(),
+            });
+
+            await user.click(screen.getByRole('combobox'));
+            await user.keyboard('{ArrowDown}{Enter}');
+            await waitPastCloseDelay();
+            expect(document.activeElement).toBe(
+                screen.getByRole('button', { name: 'After' }),
+            );
+        });
+
+        it('tabs on from the input after a pick', async () => {
+            const user = userEvent.setup();
+            renderInks();
+
+            await pickWithKeyboard(user);
+            await user.tab();
+            expect(document.activeElement).toBe(
+                screen.getByRole('button', { name: 'After' }),
+            );
+        });
+
+        it('shift-tabs back from the input after a pick', async () => {
+            const user = userEvent.setup();
+            renderInks();
+
+            await pickWithKeyboard(user);
+            await user.tab({ shift: true });
+            expect(document.activeElement).toBe(
+                screen.getByRole('button', { name: 'Before' }),
+            );
+        });
+
+        it.each(['{ArrowDown}', '{ArrowUp}', '{Enter}'])(
+            'reopens the listbox for %s after a pick',
+            async (key) => {
+                const user = userEvent.setup();
+                renderInks();
+
+                const input = await pickWithKeyboard(user);
+                await user.keyboard(key);
+                expect(screen.getByRole('listbox')).toBeTruthy();
+                expect(document.activeElement).toBe(input);
+            },
+        );
+
+        it('replaces the picked value with typed text and reopens on it', async () => {
+            const user = userEvent.setup();
+            renderInks();
+
+            const input = await pickWithKeyboard(user);
+            await user.keyboard('y');
+            expect(input.value).toBe('y');
+            expect(screen.getByRole('listbox')).toBeTruthy();
+            expect(screen.getByText('Yellow').hasAttribute('data-ukt-active')).toBe(true);
+        });
+
+        it('selects the picked value in a custom trigger’s input', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown label="Ink">
+                    <input type="text" />
+                    <ul>
+                        <li>Cyan</li>
+                        <li>Magenta</li>
+                    </ul>
+                </Dropdown>,
+            );
+
+            const input = screen.getByRole<HTMLInputElement>('textbox');
+            await user.click(input);
+            await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+            expect(await getPickedState(input)).toEqual(picked('Magenta'));
         });
     });
 });

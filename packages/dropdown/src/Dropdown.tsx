@@ -12,6 +12,7 @@ import {
     Fragment,
     isValidElement,
     type MouseEvent as ReactMouseEvent,
+    type PointerEvent as ReactPointerEvent,
     type ReactElement,
     type ReactNode,
     type SyntheticEvent,
@@ -457,6 +458,11 @@ function RootDropdown({
     const isOpeningRef = useRef(false);
     const isOpeningTimerRef = useRef<null | TimeoutID>(null);
     const currentInputMethodRef = useRef<'keyboard' | 'mouse'>('mouse');
+    // the pointer type of the latest press in the dropdown, read in the capture
+    // phase so an item can’t hide it, so a pick by touch or stylus can leave the
+    // input unfocused (see handleSubmitItem); a key the dropdown handles
+    // clears it
+    const pressPointerTypeRef = useRef('');
     const clearEnteredCharactersTimerRef = useRef<null | TimeoutID>(null);
     const enteredCharactersRef = useRef<string>('');
     const mouseDownPositionRef = useRef<MousePosition | null>(null);
@@ -972,18 +978,48 @@ function RootDropdown({
         }
 
         let itemLabel = element?.innerText ?? '';
-        if (inputElementRef.current) {
+        const inputElement = inputElementRef.current;
+        if (inputElement) {
             if (!element) {
-                itemLabel = inputElementRef.current.value;
+                itemLabel = inputElement.value;
             } else {
-                inputElementRef.current.value = itemLabel;
+                inputElement.value = itemLabel;
             }
 
-            if (
-                inputElementRef.current ===
-                inputElementRef.current.ownerDocument.activeElement
-            ) {
-                inputElementRef.current.blur();
+            // Keep the focus in the input with the submitted value selected,
+            // so that it reads as committed, typing replaces it, ↑/↓/Enter
+            // reopen the dropdown, and Tab moves on from the field. A press on
+            // an item takes the focus first: to a button in the item, or to
+            // the closest focusable ancestor (the page, or a container with a
+            // tabindex). Bring it back from those, but not from another
+            // control, in the trigger or elsewhere on the page. This runs
+            // before onSubmitItem, so focus that a handler moves stays moved.
+            const { activeElement } = inputElement.ownerDocument;
+            const isFocusOnPickPath =
+                activeElement == null ||
+                activeElement === inputElement ||
+                activeElement.contains(dropdownElement) ||
+                isInOwnBody(dropdownElement, activeElement);
+            const pressPointerType = pressPointerTypeRef.current;
+            if (pressPointerType === 'touch' || pressPointerType === 'pen') {
+                // A focused input brings an on-screen keyboard back up, so a
+                // pick by touch or stylus leaves it unfocused, where Tab order
+                // matters little. Two cases put the focus where it would end
+                // up back in the input:
+                // 1. In the input: a tap on content that can’t take the focus
+                //    can leave it there (iOS Safari does).
+                // 2. In the body: a tap focuses a button item or a button in
+                //    an item, and closing hands the focus from the body back
+                //    to the trigger.
+                if (
+                    activeElement === inputElement ||
+                    (activeElement != null && isInOwnBody(dropdownElement, activeElement))
+                ) {
+                    (activeElement as HTMLElement).blur();
+                }
+            } else if (isFocusOnPickPath) {
+                inputElement.focus();
+                inputElement.select();
             }
         }
 
@@ -1076,6 +1112,10 @@ function RootDropdown({
             ownerDocument.removeEventListener('click', submit, true);
             clearTimeout(timer);
         };
+    };
+
+    const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+        pressPointerTypeRef.current = event.pointerType;
     };
 
     const handleMouseMove = (event: ReactMouseEvent<HTMLElement>) => {
@@ -1289,6 +1329,7 @@ function RootDropdown({
             event.stopPropagation();
             event.preventDefault();
             currentInputMethodRef.current = 'keyboard';
+            pressPointerTypeRef.current = '';
             if (isOpenRef.current) focusPopupForKeyboard();
         };
 
@@ -1933,6 +1974,7 @@ function RootDropdown({
                 role={isMenubarMember ? 'none' : undefined}
                 onChange={handleChange}
                 onMouseDown={handleMouseDown}
+                onPointerDownCapture={handlePointerDown}
                 onMouseEnter={handleDropdownMouseEnter}
                 onMouseLeave={handleDropdownMouseLeave}
                 onMouseMove={handleMouseMove}
