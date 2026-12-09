@@ -119,6 +119,19 @@ describe('@acusti/date-picker', () => {
                 ).toEqual(new Date(Date.UTC(100, 11, 1)));
             });
 
+            // the Date constructor and Date.UTC read years 0–99 as 1900–1999, and
+            // year 0 has a February 29 where 1900 has none
+            it('keeps a year from 0 to 99 as it is', () => {
+                const expected = new Date(0);
+                expected.setFullYear(0, 1, 29);
+                expected.setHours(0, 0, 0, 0);
+                const month = getMonthFromDate(expected);
+                expect(getDateFromMonthAndDay(month, 29)).toEqual(expected);
+                const expectedUTC = new Date(0);
+                expectedUTC.setUTCFullYear(0, 1, 29);
+                expect(getDateFromMonthAndDay(month, 29, true)).toEqual(expectedUTC);
+            });
+
             it('returns an invalid date if given NaN (e.g. if dealing with an Invalid Date)', () => {
                 expect(getDateFromMonthAndDay(getMonthFromDate(INVALID_DATE), 1)).toEqual(
                     INVALID_DATE,
