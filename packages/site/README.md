@@ -19,7 +19,17 @@ since the site imports their builds.
 bun run --filter '@acusti/uikit-site' dev      # dev server with server rendering
 bun run --filter '@acusti/uikit-site' build    # prerender every route to dist/client
 bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify does
+bun run --filter '@acusti/uikit-site' test:e2e # axe on every page of the build, popups and editors open
 ```
+
+`test:e2e` (`e2e/a11y.e2e.ts`) runs axe-core with Playwright on every
+prerendered route and the 404, at 1280 and 390 px: as each page loads, with
+each popup in `main` open, and with each live editor open, on each of its
+tabs. It tests `dist/client` as last built, so run the site’s `build`
+first. A finding it reports fails unless the test accepts it, with its
+reason, as a false positive or as pending a fix in review. A pending one
+has its own test that fails once the finding stops reproducing, so its fix
+has to delete it. CI runs the check after building the site.
 
 ## How it’s put together
 

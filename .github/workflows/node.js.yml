@@ -58,3 +58,15 @@ jobs:
               if: matrix.node-version == '24.x'
               run: bun run test:e2e
               working-directory: packages/styling
+
+            - name: 🛠️ Build the site
+              if: matrix.node-version == '24.x'
+              run: bun run --filter '@acusti/uikit-site' build
+
+            # axe on every page of the build, popups and live editors open, in
+            # the Chromium installed for styling above (both packages resolve
+            # the same @playwright/test)
+            - name: ♿ Accessibility check the site
+              if: matrix.node-version == '24.x'
+              run: bun run test:e2e
+              working-directory: packages/site
