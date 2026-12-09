@@ -207,6 +207,28 @@ write, and don’t restyle code you aren’t otherwise touching.
   lets Claude Code run that and `git commit --amend …` without a prompt;
   any other form of either still goes through the permission check.
 
+## Stacked pull requests
+
+- When a change builds on another open PR, or touches files it touches,
+  branch from that PR’s branch instead of `main` and open the new PR with
+  that branch as its base. Say in each PR’s body which PR it sits on, and
+  that it merges after it.
+- The maintainer links stacked PRs into a GitHub stack. Once they’re
+  linked, GitHub retargets each PR when the one below it merges, and
+  rebases it onto its new base, so after a merge don’t retarget or rebase a
+  linked PR by hand.
+- GitHub’s rebase can stop on a conflict with something else that has
+  landed on `main`. Then rebase the branch yourself with
+  `git rebase --onto origin/main <old base SHA>`, where the old base SHA is
+  the lower PR’s head when it merged. `--onto` drops the lower PR’s
+  commits, which a squash merge would otherwise replay. Force-push as
+  above.
+- After you change a lower PR, rebase the PRs above it onto it:
+  `git rebase --update-refs --onto <lower branch> <its old head SHA> <top branch>`.
+  `--update-refs` moves the branches between the two as well, except one
+  checked out in another worktree, which you rebase from that worktree.
+  Then force-push each branch that moved, one at a time, as above.
+
 ## Changesets
 
 - A changeset answers two questions for someone reading the changelog:
