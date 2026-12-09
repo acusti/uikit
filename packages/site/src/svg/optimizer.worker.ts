@@ -1,13 +1,21 @@
-// runs vite-plugin-svg-react’s optimizer, its own source with OXVG’s WASM
-// build in place of napi (scripts/svg-react-browser.mjs), off the main
-// thread: the wasm is large to compile, and a big SVG takes a while to
-// optimize
+// The SVG playground’s work off the main thread (optimizer.ts says why):
+// vite-plugin-svg-react’s optimizer, its own source with OXVG’s WASM build
+// in place of napi (scripts/svg-react-browser.mjs), loaded only for the
+// first SVG to optimize; and the live editor’s transform, for a visitor’s
+// generated component.
 import {
     createOptimizer,
     type Optimizer,
 } from '../../../vite-plugin-svg-react/src/optimize.js';
 import { OXVGRejection } from './napi.js';
-import type { OptimizeRequest, OptimizeResponse } from './optimizer.js';
+import { transformModule } from '../live/transform.js';
+import type {
+    CompileRequest,
+    CompileResult,
+    OptimizeRequest,
+    OptimizeResponse,
+    WorkerRequest,
+} from './optimizer.js';
 
 // the root the plugin hashes a file’s path against for its id prefix: a
 // visitor’s file sits directly under it, so the hash is of its name
@@ -15,9 +23,24 @@ const ROOT = '/';
 
 let optimizer: Promise<Optimizer> | undefined;
 
-self.addEventListener('message', ({ data }: MessageEvent<OptimizeRequest>) => {
+self.addEventListener('message', ({ data }: MessageEvent<WorkerRequest>) => {
+    if ('code' in data) {
+        self.postMessage(compile(data));
+        return;
+    }
     void respond(data).then((response) => self.postMessage(response));
 });
+
+function compile({ code, id }: CompileRequest): CompileResult & { id: number } {
+    try {
+        return { compiled: transformModule(code), id };
+    } catch (error) {
+        return {
+            compileError: error instanceof Error ? error.message : String(error),
+            id,
+        };
+    }
+}
 
 async function respond({
     filePath,

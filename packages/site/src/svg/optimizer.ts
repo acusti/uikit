@@ -1,8 +1,18 @@
-// the SVG playground’s optimizer: what vite-plugin-svg-react’s `optimize:
-// true` makes of an SVG, run in a worker on OXVG’s WASM build, which
-// downloads about 1.2 MB (brotli) the first time
+// The SVG playground’s worker, from the page’s side. It optimizes an SVG as
+// vite-plugin-svg-react’s `optimize: true` does, on OXVG’s WASM build, which
+// downloads about 1.2 MB (brotli) the first time it’s needed. And it compiles
+// a generated component’s TSX, with the live editor’s transform: sucrase is
+// CommonJS, and bundled for the page beside the editor’s copy, it would split
+// shared modules out of the entry chunk.
 import wasmURL from '@oxvg/wasm/dist/node/oxvg_wasm_bg.wasm?url';
 
+/** a generated component module to compile, as the live editor compiles code */
+export type CompileRequest = { code: string; id: number };
+export type CompileResult =
+    | { compiled: string }
+    | { compileError: string }
+    /** the worker couldn’t be started (a CSP), or failed to load */
+    | { failedToStart: string };
 export type OptimizeRequest = {
     /** the SVG’s path, which names it in errors and feeds its id prefix */
     filePath: string;
@@ -21,6 +31,10 @@ export type OptimizeResult =
     /** the optimizer couldn’t be loaded or started (offline, a CSP) */
     | { failedToStart: string }
     | { optimized: string };
+export type WorkerRequest = CompileRequest | OptimizeRequest;
+
+// what the worker can answer with
+type WorkerResult = CompileResult | OptimizeResult;
 
 let isPrefetched = false;
 
@@ -39,7 +53,7 @@ let nextId = 0;
 // each request the worker hasn’t answered, kept so a replacement can take it
 const pending = new Map<
     number,
-    { request: OptimizeRequest; resolve: (result: OptimizeResult) => void }
+    { request: WorkerRequest; resolve: (result: WorkerResult) => void }
 >();
 
 function getWorker() {
@@ -49,20 +63,23 @@ function getWorker() {
         type: 'module',
     });
     worker = current;
-    current.addEventListener('message', ({ data }: MessageEvent<OptimizeResponse>) => {
-        // a worker already replaced can still have answers on their way,
-        // which mustn’t settle or replace its successor
-        if (current !== worker) return;
-        const { id, ...result } = data;
-        pending.get(id)?.resolve(result);
-        pending.delete(id);
-        // its OXVG failed to load, and would stay failed: the next request
-        // starts a fresh worker
-        if ('failedToStart' in result) settleAll(result);
-        // its OXVG trapped, and can’t be trusted with another SVG: a fresh
-        // worker takes the requests it still holds
-        if ('crashed' in result) replaceWorker();
-    });
+    current.addEventListener(
+        'message',
+        ({ data }: MessageEvent<WorkerResult & { id: number }>) => {
+            // a worker already replaced can still have answers on their way,
+            // which mustn’t settle or replace its successor
+            if (current !== worker) return;
+            const { id, ...result } = data;
+            pending.get(id)?.resolve(result);
+            pending.delete(id);
+            // its OXVG failed to load, and would stay failed: the next request
+            // starts a fresh worker
+            if ('failedToStart' in result) settleAll(result);
+            // its OXVG trapped, and can’t be trusted with another SVG: a fresh
+            // worker takes the requests it still holds
+            if ('crashed' in result) replaceWorker();
+        },
+    );
     // a worker that fails to load at all never answers: settle everything
     current.addEventListener('error', (event) => {
         event.preventDefault();
@@ -80,25 +97,35 @@ function replaceWorker() {
     for (const { request } of pending.values()) getWorker().postMessage(request);
 }
 
-function settleAll(result: OptimizeResult) {
+function send<Result extends WorkerResult>(request: WorkerRequest): Promise<Result> {
+    return new Promise((resolve) => {
+        pending.set(request.id, {
+            request,
+            resolve: resolve as (result: WorkerResult) => void,
+        });
+        try {
+            getWorker().postMessage(request);
+        } catch (error) {
+            // a worker that can’t even be constructed (a CSP, say)
+            pending.delete(request.id);
+            resolve({ failedToStart: String(error) } as Result);
+        }
+    });
+}
+
+function settleAll(result: { failedToStart: string }) {
     for (const { resolve } of pending.values()) resolve(result);
     pending.clear();
     worker?.terminate();
     worker = undefined;
 }
 
+/** compiles a generated component’s TSX, as the live editor compiles code */
+export function compile(code: string): Promise<CompileResult> {
+    return send({ code, id: nextId++ });
+}
+
 /** optimizes an SVG as the plugin’s `optimize: true` does */
 export function optimize(svg: string, filePath: string): Promise<OptimizeResult> {
-    const id = nextId++;
-    return new Promise((resolve) => {
-        const request: OptimizeRequest = { filePath, id, svg };
-        pending.set(id, { request, resolve });
-        try {
-            getWorker().postMessage(request);
-        } catch (error) {
-            // a worker that can’t even be constructed (a CSP, say)
-            pending.delete(id);
-            resolve({ failedToStart: String(error) });
-        }
-    });
+    return send({ filePath, id: nextId++, svg });
 }
