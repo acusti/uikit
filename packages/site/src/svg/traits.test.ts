@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { getSVGTraits } from './traits.js';
+import { generateComponentModule } from '../../../vite-plugin-svg-react/src/generate.js';
+import { getRenderedHeight, getSVGTraits } from './traits.js';
 
 describe('getSVGTraits', () => {
     it('finds a viewBox on the root only', () => {
@@ -69,5 +70,43 @@ describe('getSVGTraits', () => {
 
     it('throws on a document with no root, as the plugin’s parser does', () => {
         expect(() => getSVGTraits('')).toThrow('no root element');
+    });
+});
+
+describe('getRenderedHeight', () => {
+    // the root’s height in the module, written as a string or a number
+    const HEIGHT = /^const \w+ = .*?<svg\b[^>]*?\sheight=(?:"([^"]*)"|\{([^}]*)\})/m;
+
+    it('gives the height the component renders, as the plugin generates it', () => {
+        // a number, a unit the plugin keeps as a string, a percentage, and none
+        const svgs = [
+            '<svg width="96" height="64"/>',
+            '<svg width="6em" height="4em"/>',
+            '<svg width="100%" height="50%"/>',
+            '<svg viewBox="0 0 1 1"/>',
+        ];
+        for (const svg of svgs) {
+            for (const dimensions of [false, true]) {
+                for (const icon of [false, true]) {
+                    const match = HEIGHT.exec(
+                        generateComponentModule(svg, 'a.svg', { dimensions, icon }),
+                    );
+                    expect({
+                        dimensions,
+                        height: getRenderedHeight(
+                            { dimensions, icon },
+                            getSVGTraits(svg).height,
+                        ),
+                        icon,
+                        svg,
+                    }).toEqual({
+                        dimensions,
+                        height: match == null ? null : (match[1] ?? match[2]),
+                        icon,
+                        svg,
+                    });
+                }
+            }
+        }
     });
 });
