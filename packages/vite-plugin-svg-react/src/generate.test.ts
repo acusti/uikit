@@ -375,11 +375,37 @@ describe('generateComponentModule', () => {
         );
         expect(code).toContain('inkscape:connector-curvature={0}');
         expect(code).toContain('sodipodi:nodetypes="cc"');
-        // an underscore, which is part of an identifier but not a dash
+        // an underscore, which XML and JS identifiers both allow
         expect(code).toContain('my_attr={1}');
         // non-ASCII letters, which XML and JSX both allow in names
         expect(code).toContain('data-café="x"');
         expect(code).toContain('aé="y"');
+    });
+
+    it('treats names that match Object.prototype members as ordinary names', () => {
+        // the mapping tables are plain objects, so these names are on their
+        // prototype chain
+        expect(generate('<svg constructor="x"/>')).toContain(
+            '<svg constructor="x" {...props} />',
+        );
+        expect(generate('<svg><constructor/></svg>')).toContain('<constructor />');
+        // as the element name keying the per-element table, whose own
+        // `name` would otherwise be read as an attribute mapping
+        expect(generate('<svg><constructor name="x"/></svg>')).toContain(
+            '<constructor name="x" />',
+        );
+        // and as an attribute on an element that has a per-element table
+        expect(generate('<svg><input constructor="x"/></svg>')).toContain(
+            '<input constructor="x" />',
+        );
+    });
+
+    it('rejects an attribute named __proto__', () => {
+        // the props object compiled from the JSX would read it as the
+        // prototype setter and drop the attribute without a word
+        expect(() => generate('<svg __proto__="y"/>')).toThrow(
+            /in \/x\/icon\.svg: "__proto__" isn’t a valid attribute name/,
+        );
     });
 
     it('reads a minimized attribute as an empty value rather than throwing', () => {

@@ -218,6 +218,15 @@ const isNumericValue = (value: string) => {
 const kebabCase = (name: string) =>
     name.replace(KEBAB_REGEX, (match) => `-${match.toLowerCase()}`);
 
+// names come from the SVG, so the mapping tables are searched by own keys
+// only: `constructor` and `__proto__` would otherwise resolve to inherited
+// Object members
+const lookup = <Value>(
+    table: Record<string, undefined | Value> | undefined,
+    key: string,
+): undefined | Value =>
+    table != null && Object.hasOwn(table, key) ? table[key] : undefined;
+
 // Convert an SVG attribute name to its React prop name: mapped names (e.g.
 // stroke-width → strokeWidth, class → className, xlink:href → xlinkHref) come
 // from the reference tables, aria-*/data-* attributes pass through in
@@ -225,8 +234,8 @@ const kebabCase = (name: string) =>
 const toPropName = (name: string, elementName: string) => {
     const lowerCaseName = name.toLowerCase();
     const mappedName =
-        ELEMENT_ATTRIBUTE_MAPPINGS[elementName]?.[lowerCaseName] ??
-        ATTRIBUTE_MAPPINGS[lowerCaseName];
+        lookup(lookup(ELEMENT_ATTRIBUTE_MAPPINGS, elementName), lowerCaseName) ??
+        lookup(ATTRIBUTE_MAPPINGS, lowerCaseName);
     if (mappedName != null) return mappedName;
     const kebabName = kebabCase(name);
     if (kebabName.startsWith('aria-')) {
@@ -320,8 +329,11 @@ const toStyleObject = (style: string) => {
 
 const toJSXAttribute = (name: string, value: string, elementName: string) => {
     const propName = toPropName(name, elementName);
-    // the parser reads names more loosely than JSX does (`a{...(code)}b`)
-    if (!JSX_ATTRIBUTE_NAME_REGEX.test(propName)) {
+    // The parser reads names more loosely than JSX does (`a{...(code)}b`).
+    // `__proto__` is valid JSX, but as a key of the props object literal the
+    // JSX compiles to, it sets the prototype instead of a prop, so the
+    // attribute would vanish.
+    if (propName === '__proto__' || !JSX_ATTRIBUTE_NAME_REGEX.test(propName)) {
         throw new Error(`${JSON.stringify(name)} isn’t a valid attribute name`);
     }
     if (propName === 'style') return `style={${toStyleObject(value)}}`;
@@ -343,7 +355,7 @@ const toJSXElement = (
 ): string => {
     // like the reference, tag names are looked up as written (attribute
     // names, by contrast, are lowercased before their table lookup)
-    const name = TAG_NAME_MAPPINGS[element.name] ?? element.name;
+    const name = lookup(TAG_NAME_MAPPINGS, element.name) ?? element.name;
     // namespaced names compile to string tags, but React renders them as
     // unknown elements (an svg:rect is not a rect), so reject them with an
     // accurate message instead of emitting markup that renders wrong
