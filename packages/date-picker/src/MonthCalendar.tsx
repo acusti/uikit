@@ -51,6 +51,36 @@ const getISOStringFromDayKey = (key: string) => {
 };
 const ROOT_CLASS_NAME = 'uktmonthcalendar';
 
+// A day button shows only its number, which says nothing about the month to
+// a screen reader, so its accessible name is the full date, in English like
+// the weekday headings. The formatters work in UTC on the calendar date the
+// button shows: one made without a time zone keeps the zone it was made in,
+// which needn’t be the zone the calendar renders in (a test that stubs TZ,
+// or a browser after the OS zone changes), and would then name the day
+// before or after.
+const DAY_LABEL_OPTIONS = {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+    weekday: 'long',
+    year: 'numeric',
+} as const;
+const dayLabelFormat = new Intl.DateTimeFormat('en-US', DAY_LABEL_OPTIONS);
+// without its era, year -1 (2 BC) would read as the year 2
+const dayLabelWithEraFormat = new Intl.DateTimeFormat('en-US', {
+    ...DAY_LABEL_OPTIONS,
+    era: 'short',
+});
+
+const getDayLabel = (date: Date) => {
+    const calendarDate = new Date(0);
+    // setUTCFullYear, unlike Date.UTC, keeps years 0–99 as they are
+    calendarDate.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+    return date.getFullYear() < 1
+        ? dayLabelWithEraFormat.format(calendarDate)
+        : dayLabelFormat.format(calendarDate);
+};
+
 // The current date is external state: reading it with useSyncExternalStore
 // keeps render pure and lets server and hydration renders agree (no “today”
 // until the client takes over) instead of mismatching on clock or timezone.
@@ -219,6 +249,7 @@ export default function MonthCalendar({
                                                         dayNumber === dateRangeStartDay,
                                                 },
                                             )}
+                                            aria-label={getDayLabel(date)}
                                             data-date={getDayKey(date)}
                                             key={`MonthDayItem-${dayNumber}`}
                                             onClick={handleClickDay}
