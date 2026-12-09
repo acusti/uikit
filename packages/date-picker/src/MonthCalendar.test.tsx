@@ -134,6 +134,33 @@ describe('MonthCalendar.tsx', () => {
             ).toBe('2027-03-20');
         });
 
+        // the Azores’ epoch is 23:00 local, and on June 17, 1916 their clocks
+        // went from 23:00 straight to midnight
+        it('names and marks each day for itself where the clocks skipped an hour', () => {
+            vi.stubEnv('TZ', 'Atlantic/Azores');
+            render(
+                <MonthCalendar
+                    month={getMonthFromDate(new Date(1916, 5, 1))}
+                    onChange={noop}
+                />,
+            );
+            expect(
+                screen.getByRole('button', { name: 'Saturday, June 17, 1916' }).dataset
+                    .date,
+            ).toBe('1916-06-17');
+        });
+
+        // the year 0 has a February 29, where 1900 has none
+        it('names and marks a day in a year from 0 to 99 by that year', () => {
+            const date = new Date(0);
+            date.setFullYear(0, 1, 29);
+            render(<MonthCalendar month={getMonthFromDate(date)} onChange={noop} />);
+            const day = screen.getByRole('button', {
+                name: 'Tuesday, February 29, 1 BC',
+            });
+            expect(day.dataset.date).toBe('0000-02-29');
+        });
+
         it('reports the day that was clicked, after hydrating server markup', async () => {
             // prerendered on a server in UTC, then hydrated west of UTC, where
             // midnight UTC is the evening before

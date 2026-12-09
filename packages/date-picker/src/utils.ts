@@ -42,9 +42,19 @@ export const getMonthAbbreviationFromMonth = (month: number) => {
 export const getDateFromMonthAndDay = (month: number, day: number, asUTC?: boolean) => {
     const monthIn12 = month < 0 ? (12 - Math.abs(month % 12)) % 12 : month % 12;
     const year = getYearFromMonth(month);
-    return asUTC
-        ? new Date(Date.UTC(year, monthIn12, day))
-        : new Date(year, monthIn12, day);
+    // setFullYear, unlike the Date constructor and Date.UTC, keeps years
+    // 0–99 as they are rather than reading them as 1900–1999
+    const date = new Date(0);
+    if (asUTC) {
+        date.setUTCFullYear(year, monthIn12, day);
+    } else {
+        // setFullYear keeps the time of day, so set midnight first: at the
+        // epoch’s local hour (23:00 in the Azores), a day whose clocks skipped
+        // that hour would roll over into the next one
+        date.setHours(0, 0, 0, 0);
+        date.setFullYear(year, monthIn12, day);
+    }
+    return date;
 };
 
 export const getLastDateFromMonth = (month: number, asUTC?: boolean) => {
