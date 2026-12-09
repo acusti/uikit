@@ -242,11 +242,19 @@ panel and a code view.
   with `Highlighted`, so a demo that shows compiled code (W7’s before/after
   examples) adds its sources to `getShippedSources()` rather than compiling
   them itself.
-- **Infinite loops (W8)**: the visitor’s code runs on the main thread, so a
-  loop that never ends (often a half-typed one) freezes the tab, and the
-  reload that ends it loses their code. W8 handles it: a loop guard that
-  gives each loop an iteration budget, or each fork’s code kept in
-  `sessionStorage` so a reload brings it back.
+- **Infinite loops**: the visitor’s code runs on the main thread, so a loop
+  that never ends (often a half-typed one) would freeze the tab, and the
+  reload that ends it would lose their code. A loop guard stops it instead
+  (`src/live/loopGuard.ts`): after sucrase, `@lezer/javascript` (already in
+  the editor’s chunk) finds every loop and a guard call goes at the head of
+  its body, on the same line. Each evaluated version gets a guard of its
+  own. Once its loops have run for a second without the browser running a
+  task in between (turns of a loop that awaits a settled value add up,
+  since they resume in microtasks), the guard throws, and the error shows
+  at the loop’s line like any other. A loop that waits on a timer or an
+  event each turn never trips it. The code isn’t kept in `sessionStorage`:
+  what freezes the tab without a loop to guard (a regex that backtracks
+  catastrophically, say) would freeze the reload that restored it too.
 - **Sharing**: code the visitor typed runs in their own page, which is
   fine. Share links carry only declarative documents (specs and Stage
   logs), never free-form code. That alone doesn’t stop a link from running
