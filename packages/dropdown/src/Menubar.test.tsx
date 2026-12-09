@@ -1,5 +1,13 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, Profiler, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -676,13 +684,73 @@ describe('@acusti/dropdown Menubar', () => {
         await user.keyboard('{ArrowRight}');
         expect(screen.queryByTestId('file-menu')).toBe(null);
         expect(screen.getByTestId('edit-menu')).toBeTruthy();
-        expect(document.activeElement).toBe(
-            screen.getByRole('menuitem', { name: 'Edit' }),
-        );
+        // the focus follows the open menu
+        expect(document.activeElement).toBe(screen.getByRole('menu', { name: 'Edit' }));
 
         await user.keyboard('{ArrowLeft}');
         expect(screen.queryByTestId('edit-menu')).toBe(null);
         expect(screen.getByTestId('file-menu')).toBeTruthy();
+    });
+
+    it('moves the focus into the menu a hover switches to when the focus is in the bar', async () => {
+        const user = userEvent.setup();
+        renderMenubar();
+
+        await user.click(screen.getByRole('menuitem', { name: 'File' }));
+        await user.hover(screen.getByRole('menuitem', { name: 'Edit' }));
+
+        expect(screen.getByTestId('edit-menu')).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByRole('menu', { name: 'Edit' }));
+    });
+
+    it('leaves the focus outside the bar when a hover switches menus', async () => {
+        const user = userEvent.setup();
+        render(
+            <div>
+                <input aria-label="Search" type="text" />
+                <Menubar>
+                    <Dropdown>
+                        File
+                        <ul data-testid="file-menu">
+                            <li data-ukt-item>New</li>
+                        </ul>
+                    </Dropdown>
+                    <Dropdown>
+                        Edit
+                        <ul data-testid="edit-menu">
+                            <li data-ukt-item>Undo</li>
+                        </ul>
+                    </Dropdown>
+                </Menubar>
+            </div>,
+        );
+
+        // focusing outside closes the open menu but leaves the bar engaged
+        await user.click(screen.getByRole('menuitem', { name: 'File' }));
+        const search = screen.getByRole('textbox', { name: 'Search' });
+        act(() => search.focus());
+        await user.hover(screen.getByRole('menuitem', { name: 'Edit' }));
+
+        expect(screen.getByTestId('edit-menu')).toBeTruthy();
+        expect(document.activeElement).toBe(search);
+    });
+
+    it('moves the focus into the open menu, which carries aria-activedescendant in place of its menubar item', async () => {
+        const user = userEvent.setup();
+        renderMenubar();
+
+        const fileTrigger = screen.getByRole('menuitem', { name: 'File' });
+        await user.click(fileTrigger);
+        const fileMenu = screen.getByRole('menu', { name: 'File' });
+        expect(document.activeElement).toBe(fileMenu);
+
+        await user.keyboard('{ArrowDown}');
+        const firstItem = within(screen.getByTestId('file-menu')).getAllByRole(
+            'menuitem',
+        )[0];
+        expect(fileMenu.getAttribute('aria-activedescendant')).toBe(firstItem.id);
+        // aria-activedescendant isn’t supported on a menuitem
+        expect(fileTrigger.hasAttribute('aria-activedescendant')).toBe(false);
     });
 
     it('slides to the previous menu with ← wrapping to the last menu', async () => {

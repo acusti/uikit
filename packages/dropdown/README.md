@@ -878,10 +878,15 @@ function HoverMenu() {
 ```
 
 Click and keyboard opening (Enter/Space while focused) still work —
-hovering is an additional way in, not a replacement. This makes the most
-sense for a dropdown whose body is inspectable at a glance (a short menu, a
-preview card); for anything the user needs to click into, keep the default
-click-to-open behavior so a stray hover doesn’t pop it open.
+hovering is an additional way in, not a replacement. Opening on hover
+leaves focus where it is, while a click or a key moves it into the menu;
+after a hover, the first key the menu handles brings focus in from the
+trigger (see
+[Focus and `aria-activedescendant`](#focus-and-aria-activedescendant)).
+This makes the most sense for a dropdown whose body is inspectable at a
+glance (a short menu, a preview card); for anything the user needs to click
+into, keep the default click-to-open behavior so a stray hover doesn’t pop
+it open.
 
 ### Dropdown with Interactive Content
 
@@ -1548,6 +1553,8 @@ highlight into it.
 - **Escape**: Close the dropdown entirely — including any open submenus —
   and return focus to the trigger (macOS-style; use ← to back out one level
   at a time)
+- **Tab/Shift+Tab**: With focus in a menu, close it; Tab moves on past the
+  dropdown, and Shift+Tab returns focus to the trigger
 - **Arrow Up/Down**: Navigate between items in the current level; with ⌥ or
   ⌘ held, jump to the first/last item of that level
 - **Arrow Right**: Open the highlighted parent item’s submenu (if not
@@ -1660,13 +1667,44 @@ textarea trigger still counts as a text input for naming, so it can’t name
 the popup either.) As always, a `role` or `aria-autocomplete` you set
 yourself wins.
 
-### The active item and `aria-activedescendant`
+### Focus and `aria-activedescendant`
 
-DOM focus stays on the trigger for as long as the dropdown is open — the
-highlight moves via a `data-ukt-active` attribute rather than by moving
-focus. On its own that would make navigation silent to a screen reader, so
-the trigger carries `aria-activedescendant` pointing at the highlighted
-item, and it is kept in sync however the highlight moves: arrow keys,
+The highlighted item is never focused itself: the highlight moves via a
+`data-ukt-active` attribute, and the element that holds focus carries
+`aria-activedescendant` pointing at the highlighted item, so a screen
+reader announces each one. Which element that is depends on the trigger,
+following the APG
+[menu button example that uses `aria-activedescendant`](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-actions-active-descendant/):
+
+- **A trigger with a text input** (a searchable dropdown’s combobox, or a
+  custom trigger that is or contains a text input) keeps focus for as long
+  as the dropdown is open, since typing goes there, and carries
+  `aria-activedescendant` itself.
+- **Any other trigger** (the generated button, a custom trigger without a
+  text input, or a `Menubar` item) hands focus to the popup when a click or
+  a key opens it. The popup gets `tabindex="-1"` and carries
+  `aria-activedescendant`, which ARIA doesn’t support on a `button` or a
+  `menuitem`. A submenu’s items are descendants of the popup, so the popup
+  points at them too. A `Menubar` that switches menus (←/→, or hovering
+  another trigger) moves focus into the new menu only when focus is already
+  in the bar.
+- **Opening on mount (`isOpenOnMount`) or on hover (`openOnHover`)** leaves
+  focus where it is. The keys still work, since the dropdown listens for
+  them on the document, and the first one the menu handles (an arrow,
+  Home/End, typeahead, Enter or Space) moves focus into the popup if focus
+  is on the trigger or nowhere at all. A text field elsewhere that has
+  focus keeps it.
+
+Whichever element holds focus, closing the dropdown with focus inside it
+(Escape, selecting an item, Tab, or a press released outside it) returns
+focus to the trigger. Tab from the popup moves on past the dropdown, and
+Shift+Tab stays on the trigger; from a control inside the popup, Tab moves
+between controls as usual. When an item’s own action moves focus elsewhere,
+such as into a dialog it opens, focus stays there. A `hasItems={false}`
+dropdown’s popup is a dialog with no items to point at, so it never gets
+`aria-activedescendant`, and opening it leaves focus on the trigger.
+
+The reference is kept in sync however the highlight moves: arrow keys,
 Home/End, typeahead, hover, diving into and out of submenus, and the
 reveal-on-open above. It’s removed when nothing is highlighted and when the
 dropdown closes, so it never dangles at an item that has unmounted.
