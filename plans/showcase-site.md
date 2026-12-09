@@ -215,9 +215,11 @@ panel and a code view.
       for SVG markup) through `@lezer/highlight`’s `highlightCode`, and
       ships as spans, so the browser runs no parser or highlighter for it.
     - **Output for the visitor’s own code** (the live Compiled tab, a
-      pasted SVG’s panes) uses the same Lezer highlighter in the browser:
-      the JavaScript parser is in the chunk the editor already loaded, and
-      the XML parser loads with W9’s optimizer.
+      pasted SVG’s panes) uses the same Lezer highlighter in the browser.
+      Lezer’s core and its JavaScript parser are a chunk of their own
+      (`lezer`), which the code editor and W9’s visitor chunk both import,
+      so a pasted SVG doesn’t load CodeMirror; the XML and CSS parsers are
+      in the visitor chunk, the only one that uses them.
     - **Not microlighter or the CSS Custom Highlight API**: both colour
       only once JS has run, which gives up the prerender for the panes
       every visitor sees, and the lexer and the editor already cover the

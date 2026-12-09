@@ -12,15 +12,22 @@ import { assertInstallMatchesLockfile } from '../../scripts/assert-install-match
 import { compilerOptions } from '../../vite.config.base.js';
 import { enforceBudget } from './scripts/budget.mjs';
 import { getChunkFiles, getModulePreloads } from './scripts/manifest.mjs';
-import siteBuild, { CODE_EDITOR_CHUNK } from './scripts/site-build.mjs';
+import siteBuild, { CODE_EDITOR_CHUNK, LEZER_CHUNK } from './scripts/site-build.mjs';
 import svgReactBrowser from './scripts/svg-react-browser.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
-// the modules only the code editors load: none may be one the entry imports,
-// or every page would load the editor’s chunk
+// The modules only the code editors load: none may be one the entry imports,
+// or every page would load the editor’s chunk. Lezer’s XML and CSS parsers
+// are left to the SVG playground’s visitor chunk, the one that uses them.
 const CODE_EDITOR_MODULES =
-    /(?:^|[\\/:])(?:node_modules[\\/](?:@codemirror|@lezer|@marijn|@oxc-transform-react|crelt|style-mod|w3c-keyname)[\\/]|src[\\/]live[\\/](?:CodeEditor\.tsx|compiler\.ts|highlight\.ts|live\.css|useCompiled\.ts))/;
+    /(?:^|[\\/:])(?:node_modules[\\/](?:@codemirror|@lezer[\\/](?!css[\\/]|xml[\\/])[^\\/]+|@marijn|@oxc-transform-react|crelt|style-mod|w3c-keyname)[\\/]|src[\\/]live[\\/](?:CodeEditor\.tsx|compiler\.ts|live\.css|useCompiled\.ts))/;
+
+// what the code editors share with the SVG playground’s visitor chunk, which
+// highlights a generated module as the editors highlight code: in a chunk
+// of its own, so that neither loads the other
+const LEZER_MODULES =
+    /(?:^|[\\/:])(?:node_modules[\\/]@lezer[\\/](?:common|highlight|javascript|lr)[\\/]|src[\\/]live[\\/]highlight\.ts)/;
 
 // as vite.config.base.js does for every other package: a test run against an
 // install that lags bun.lock stops here
@@ -210,11 +217,20 @@ export default defineConfig({
                     input: CLIENT_ENTRY,
                     output: {
                         // what the live Playground and the compiler demo’s
-                        // editor share (CodeMirror, Lezer and the code
-                        // editor, and the compiler’s client), in a chunk named for what it holds
+                        // editor share (CodeMirror, the code editor and the
+                        // compiler’s client), in a chunk named for what it
+                        // holds, and the Lezer modules they share with the
+                        // SVG playground, in one of their own
                         codeSplitting: {
                             groups: [
-                                { name: CODE_EDITOR_CHUNK, test: CODE_EDITOR_MODULES },
+                                // the higher priority, so the modules it
+                                // shares with the editors leave theirs
+                                { name: LEZER_CHUNK, priority: 2, test: LEZER_MODULES },
+                                {
+                                    name: CODE_EDITOR_CHUNK,
+                                    priority: 1,
+                                    test: CODE_EDITOR_MODULES,
+                                },
                             ],
                             // only those modules: React and the rest the
                             // entry loads stay where they were

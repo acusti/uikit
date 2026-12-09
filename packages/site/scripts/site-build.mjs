@@ -20,6 +20,11 @@ export const STATS_FILE = 'site-stats.json';
 
 /** the name of the chunk group that holds the code editors (vite.config.js) */
 export const CODE_EDITOR_CHUNK = 'code-editor';
+/**
+ * the name of the chunk group that holds what the code editors share with
+ * the SVG playground’s visitor chunk (vite.config.js)
+ */
+export const LEZER_CHUNK = 'lezer';
 
 const SITE_STATS = 'virtual:site-stats';
 const SVG_REACT_EXAMPLES = 'virtual:svg-react-examples';
@@ -261,9 +266,9 @@ export default function siteBuild({ root }) {
                 );
                 const initial = getInitialChunks(chunks);
                 for (const chunk of initial) {
-                    if (chunk.name === CODE_EDITOR_CHUNK) {
+                    if (chunk.name === CODE_EDITOR_CHUNK || chunk.name === LEZER_CHUNK) {
                         this.error(
-                            `${chunk.fileName} loads with the entry, so every page loads it: keep the ${CODE_EDITOR_CHUNK} group to modules only the editors import`,
+                            `${chunk.fileName} loads with the entry, so every page loads it: keep the ${chunk.name} group to modules that only on-demand chunks import`,
                         );
                     }
                 }
