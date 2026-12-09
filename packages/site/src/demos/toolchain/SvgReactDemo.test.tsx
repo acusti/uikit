@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import examples from 'virtual:svg-react-examples';
 
 import { createRegistry, validateProps } from '../../playground/registry.js';
+import { createInlineWorker } from '../../svg/inlineWorker.js';
 import { getVariantKey, VARIANTS } from '../../svg/variants.js';
 import SvgReactDemo, { createEntry } from './SvgReactDemo.js';
 
@@ -117,5 +118,167 @@ describe('the SVG playground', () => {
         expect(document.body.textContent).toContain(
             'This SVG has no viewBox, so width crops or pads it instead of scaling it.',
         );
+    });
+
+    describe('with your own SVG', () => {
+        // The worker can’t start here, so it runs in this thread, without
+        // OXVG: useYourSVG turns optimize off, and a test that leaves it on
+        // says what OXVG answers. src/svg/optimizer.test.ts runs the real worker.
+        beforeEach(() => {
+            vi.stubGlobal('Worker', createInlineWorker());
+            // a fresh pipeline, loaded by the demo, so its worker is made
+            // from this test’s stub: the client keeps the one it started
+            vi.resetModules();
+        });
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        const useYourSVG = () => {
+            render(<SvgReactDemo />);
+            fireEvent.click(screen.getByRole('button', { name: 'Your SVG' }));
+            fireEvent.click(screen.getByRole('checkbox', { name: /^optimize/ }));
+        };
+        const paste = (svg: string) =>
+            fireEvent.change(screen.getByRole('textbox', { name: 'Paste an SVG' }), {
+                target: { value: svg },
+            });
+
+        it('asks for one until there is one', () => {
+            useYourSVG();
+            expect(document.body.textContent).toContain('Paste an SVG or upload one');
+            expect(screen.queryByRole('img', { name: 'Example' })).toBe(null);
+        });
+
+        it('shows what the plugin makes of a paste, live in the Playground', async () => {
+            useYourSVG();
+            paste(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4" width="40" height="40"><rect width="4" height="4" fill="currentColor"/></svg>',
+            );
+            expect(
+                (await screen.findByRole('generic', { name: 'pasted.svg?react' }))
+                    .textContent,
+            ).toContain('export default SvgPasted');
+            const image = await screen.findByRole('img', { name: 'Example' });
+            expect(image.querySelector('rect')).not.toBe(null);
+            expect(image.getAttribute('height')).toBe('40');
+            expect(document.body.textContent).toContain('The component sets height="40"');
+            expect(document.body.textContent).toContain(
+                'This SVG paints with currentColor, so color sets it.',
+            );
+        });
+
+        it('says where an invalid paste goes wrong, in place of the panes it stops', async () => {
+            useYourSVG();
+            paste('<svg>\n<g></path></svg>');
+            expect((await screen.findByRole('alert')).textContent).toMatch(
+                /^Line 2, column \d+: expected <\/g> but found <\/path>$/,
+            );
+            expect(screen.queryByRole('generic', { name: 'pasted.svg?react' })).toBe(
+                null,
+            );
+        });
+
+        it('says when OXVG makes an SVG larger, rather than smaller', async () => {
+            vi.stubGlobal(
+                'Worker',
+                createInlineWorker(({ svg }) => ({
+                    optimized: `${svg}<!--${'x'.repeat(46)}-->`,
+                })),
+            );
+            render(<SvgReactDemo />);
+            fireEvent.click(screen.getByRole('button', { name: 'Your SVG' }));
+            paste('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>');
+            expect(
+                (await screen.findByRole('heading', { name: /^Optimized/ })).textContent,
+            ).toBe('Optimized · 112 bytes, 90% larger');
+        });
+
+        it('starts a pasted SVG from the example props, but keeps them while it’s edited', async () => {
+            useYourSVG();
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>';
+            const textbox = screen.getByRole('textbox', { name: 'Paste an SVG' });
+            fireEvent.paste(textbox);
+            paste(svg);
+            await screen.findByRole('img', { name: 'Example' });
+            const color = () => screen.getByRole('textbox', { name: 'color' });
+            fireEvent.change(color(), { target: { value: 'red' } });
+            // typing into the paste is the same SVG, changed
+            paste(svg.replace('1 1', '2 2'));
+            await screen.findByText(/viewBox="0 0 2 2"/);
+            expect(color()).toHaveProperty('value', 'red');
+            // a paste is a new one
+            fireEvent.paste(textbox);
+            paste(svg.replace('1 1', '3 3'));
+            await screen.findByText(/viewBox="0 0 3 3"/);
+            expect(color()).toHaveProperty('value', '#ffe600');
+        });
+
+        it('builds the file picked last, however long each takes to read', async () => {
+            useYourSVG();
+            const reads: Array<(text: string) => void> = [];
+            const pick = (name: string) => {
+                const file = new File([], name, { type: 'image/svg+xml' });
+                file.text = () => new Promise((resolve) => reads.push(resolve));
+                fireEvent.change(screen.getByLabelText('or upload one'), {
+                    target: { files: [file] },
+                });
+            };
+            pick('first.svg');
+            pick('second.svg');
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>';
+            reads[1]!(svg);
+            await screen.findByRole('generic', { name: 'second.svg?react' });
+            reads[0]!(svg);
+            // long enough for the first file to be built, if it were
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            expect(screen.queryByRole('generic', { name: 'first.svg?react' })).toBe(null);
+            expect(
+                screen.getByRole('generic', { name: 'second.svg?react' }),
+            ).toBeTruthy();
+        });
+
+        it('names the component after an uploaded file', async () => {
+            useYourSVG();
+            const file = new File(
+                ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'],
+                'arrow-left.svg',
+                { type: 'image/svg+xml' },
+            );
+            fireEvent.change(screen.getByLabelText('or upload one'), {
+                target: { files: [file] },
+            });
+            expect(
+                (await screen.findByRole('generic', { name: 'arrow-left.svg?react' }))
+                    .textContent,
+            ).toContain('export default SvgArrowLeft');
+        });
+    });
+    it('says when the visitor’s pipeline doesn’t load, and only once they use it', async () => {
+        // the chunk, as a deploy that replaced it or a lost connection leaves it
+        vi.resetModules();
+        vi.doMock('../../svg/visitor.js', () => {
+            throw new Error('Failed to fetch dynamically imported module');
+        });
+        const { default: Demo } = await import('./SvgReactDemo.js');
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => undefined);
+        render(<Demo />);
+        const button = screen.getByRole('button', { name: 'Your SVG' });
+        // the prefetch fails without a word: nothing has been asked of it yet
+        fireEvent.pointerEnter(button);
+        fireEvent.focus(button);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(screen.queryByRole('alert')).toBe(null);
+        fireEvent.click(button);
+        fireEvent.change(screen.getByRole('textbox', { name: 'Paste an SVG' }), {
+            target: { value: '<svg/>' },
+        });
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'The playground’s code didn’t load. Reload the page to try again.',
+        );
+        consoleError.mockRestore();
+        vi.doUnmock('../../svg/visitor.js');
     });
 });
