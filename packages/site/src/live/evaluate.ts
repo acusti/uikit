@@ -4,7 +4,6 @@
 // was, and so does the loop guard, so a runtime error’s line in the stack is
 // its line in the editor.
 import { type ComponentType, isValidElement } from 'react';
-import { transform } from 'sucrase';
 
 import {
     createLoopGuard,
@@ -13,6 +12,7 @@ import {
     LoopLimitError,
 } from './loopGuard.js';
 import { ImportError, requireModule } from './scope.js';
+import { transformModule } from './transform.js';
 
 export type Evaluation =
     | { Component: ComponentType; ok: true }
@@ -40,7 +40,7 @@ let lineOffset: number | undefined;
 export function evaluate(source: string, moduleName = DEFAULT_MODULE_NAME): Evaluation {
     let code: string;
     try {
-        code = guardLoops(transformCode(source));
+        code = guardLoops(transformModule(source));
     } catch (error) {
         // sucrase’s position is just past the token it couldn’t parse, so as a
         // 1-based column it’s that token’s last character
@@ -118,20 +118,6 @@ function getErrorLine(error: unknown, moduleName: string) {
     if (match == null) return undefined;
     const line = Number(match[1]) - getLineOffset();
     return line >= 1 ? line : undefined;
-}
-
-function transformCode(source: string) {
-    return transform(source, {
-        filePath: 'Example.tsx',
-        // keeps ?., ??, class fields and the like as written, which every
-        // browser that runs the editor supports: compiled, ?. calls a helper
-        // on line 1 with a loop of its own, which the loop guard would guard
-        // too, so a trip in it would be reported at line 1
-        disableESTransforms: true,
-        jsxRuntime: 'automatic',
-        production: true,
-        transforms: ['typescript', 'jsx', 'imports'],
-    }).code;
 }
 
 // the lines the engine puts before a new Function’s body (two in V8, none in
