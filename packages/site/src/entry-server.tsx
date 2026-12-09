@@ -2,6 +2,7 @@ import { prerender } from 'react-dom/static';
 
 import App from './App.js';
 
+export { getOGImages } from './og.js';
 export { getRoutePaths, matchRoute, NOT_FOUND_PATH } from './router.js';
 
 type Options = {

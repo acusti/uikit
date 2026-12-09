@@ -70,6 +70,13 @@ bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify do
   Playground (`playground/kit-theme.css`). Most take their toggles from the
   Playground’s `PropsPanel` and the registry’s controls; the
   css-value-input scenario’s panel is its own row of CSSValueInputs.
+- **Link previews**: `App.tsx` renders each page’s `og:` and `twitter:`
+  meta tags from `src/og.ts`, which describes each page’s preview card and
+  its alt text. The build draws those cards as 1200×630 PNGs in
+  `dist/client/og/` with `scripts/og.mjs` (SVG rasterized by resvg), set in
+  static instances of Jost from `scripts/og-fonts/`, with the home card’s
+  title drawn from `src/wordmark.svg`. On a Netlify deploy preview the tags
+  name the preview’s own URL.
 - **The build’s own numbers** come from `scripts/site-build.mjs`. The
   client build writes `dist/client/site-stats.json` (public, at
   `/site-stats.json`): each stripped sheet’s size and whether its text is
