@@ -44,6 +44,22 @@ export const BUDGET = {
             kB: 1650,
             name: 'compiler binary',
         },
+        // the SVG playground’s pipeline for a visitor’s own SVG, with the
+        // Lezer chunk it shares with the editors
+        { kB: 75, module: 'src/svg/visitor.ts', name: 'SVG playground pipeline' },
+        // its worker, with sucrase and the chunks of OXVG’s glue it loads to
+        // optimize (`server` is the glue’s own name for its node build)
+        {
+            files: /^assets\/(?:optimizer\.worker|oxvg|_virtual_oxvg-wasm-bytes|napi|server)-[\w-]+\.js$/,
+            kB: 60,
+            name: 'SVG playground worker',
+        },
+        // OXVG, the first time a visitor’s SVG is optimized
+        {
+            files: /^assets\/oxvg_wasm_bg-[\w-]+\.wasm$/,
+            kB: 2200,
+            name: 'SVG optimizer binary',
+        },
     ],
     page: 140,
 };
