@@ -7,15 +7,9 @@ import {
     createOptimizer,
     type Optimizer,
 } from '../../../vite-plugin-svg-react/src/optimize.js';
+import { compileModule } from './compile.js';
 import { OXVGRejection } from './napi.js';
-import { transformModule } from '../live/transform.js';
-import type {
-    CompileRequest,
-    CompileResult,
-    OptimizeRequest,
-    OptimizeResponse,
-    WorkerRequest,
-} from './optimizer.js';
+import type { OptimizeRequest, OptimizeResponse, WorkerRequest } from './optimizer.js';
 
 // the root the plugin hashes a file’s path against for its id prefix: a
 // visitor’s file sits directly under it, so the hash is of its name
@@ -25,22 +19,11 @@ let optimizer: Promise<Optimizer> | undefined;
 
 self.addEventListener('message', ({ data }: MessageEvent<WorkerRequest>) => {
     if ('code' in data) {
-        self.postMessage(compile(data));
+        self.postMessage({ ...compileModule(data.code), id: data.id });
         return;
     }
     void respond(data).then((response) => self.postMessage(response));
 });
-
-function compile({ code, id }: CompileRequest): CompileResult & { id: number } {
-    try {
-        return { compiled: transformModule(code), id };
-    } catch (error) {
-        return {
-            compileError: error instanceof Error ? error.message : String(error),
-            id,
-        };
-    }
-}
 
 async function respond({
     filePath,

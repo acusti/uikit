@@ -18,3 +18,10 @@ export function transformModule(source: string) {
         transforms: ['typescript', 'jsx', 'imports'],
     }).code;
 }
+
+/** a transform error’s message without the file name and position, which are shown on their own */
+export function getTransformErrorMessage(error: unknown) {
+    return (error instanceof Error ? error.message : String(error))
+        .replace(/^Error transforming [^:]+: /, '')
+        .replace(/ \(\d+:\d+\)$/, '');
+}

@@ -12,7 +12,7 @@ import {
     LoopLimitError,
 } from './loopGuard.js';
 import { ImportError, requireModule } from './scope.js';
-import { transformModule } from './transform.js';
+import { getTransformErrorMessage, transformModule } from './transform.js';
 
 export type Evaluation =
     | { Component: ComponentType; ok: true }
@@ -50,10 +50,7 @@ export function evaluate(source: string, moduleName = DEFAULT_MODULE_NAME): Eval
                 column: loc == null || loc.column === 0 ? undefined : loc.column,
                 kind: 'transform',
                 line: loc?.line,
-                // without the file name and location, which are shown on their own
-                message: (error instanceof Error ? error.message : String(error))
-                    .replace(/^Error transforming [^:]+: /, '')
-                    .replace(/ \(\d+:\d+\)$/, ''),
+                message: getTransformErrorMessage(error),
             },
             ok: false,
         };
