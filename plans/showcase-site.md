@@ -490,10 +490,13 @@ Featured demos on the home page are marked ★.
       the entry every page loads, and hydration keeps its prerendered HTML
       until the chunk arrives. For a paste or upload, `generate.ts` runs in
       the browser, in a chunk (`src/svg/visitor.ts`) loaded when the
-      visitor points at or picks “Your SVG”. With `optimize` on, that
-      intent also prefetches OXVG’s WASM at idle priority; the worker
-      instantiates it the first time an SVG is optimized, and never with
-      `optimize` off.
+      visitor points at or picks “Your SVG”. OXVG’s WASM is megabytes, so
+      with `optimize` on it’s prefetched at idle priority only once they
+      pick “Your SVG” or focus the paste box; the worker instantiates it
+      the first time an SVG is optimized, and never with `optimize` off.
+      While the visitor’s SVG is empty, half typed or invalid, the
+      Playground keeps the last component that built, so the page doesn’t
+      jump and its props survive a typo.
     - **Options**: `optimize` on or off, and the `svg` options `icon` and
       `dimensions` (on keeps the root’s width and height, off removes them
       and makes `icon` do nothing). The playground starts with `optimize`
