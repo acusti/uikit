@@ -135,7 +135,9 @@ describe('buildVisitorSVG', () => {
             },
             VARIANT,
         );
-        expect(renderComponent(build)).toContain('<title>A &amp; B</title>');
+        const markup = renderComponent(build);
+        expect(markup).toContain('<title>A &amp; B</title>');
+        expect(markup).toContain('<text>&amp;nope;</text>');
     });
 
     it('says whether dimensions and width do anything for the SVG', async () => {

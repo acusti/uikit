@@ -112,11 +112,14 @@ export async function buildVisitorSVG(
     const generate = (source: string, dimensions: boolean) =>
         generateComponentModule(source, name, { dimensions, icon: variant.icon });
 
-    // the plugin reads the SVG before it optimizes, so a malformed one stops
-    // here, with its position, whatever the options
+    // The plugin optimizes first and reads OXVG’s output, so a malformed SVG
+    // fails there with OXVG’s message, which isn’t split into a line and
+    // column. This reads the SVG first, so that it fails with its line and
+    // column, whatever the options.
     let source = svg;
+    let code: string;
     try {
-        generate(svg, variant.dimensions);
+        code = generate(svg, variant.dimensions);
     } catch (error) {
         return { ...base, failure: toParseFailure(error, name), optimized: null };
     }
@@ -129,13 +132,11 @@ export async function buildVisitorSVG(
         }
         source = result.optimized;
         optimized = toMarkup(source);
-    }
-
-    let code: string;
-    try {
-        code = generate(source, variant.dimensions);
-    } catch (error) {
-        return { ...base, failure: toParseFailure(error, name), optimized };
+        try {
+            code = generate(source, variant.dimensions);
+        } catch (error) {
+            return { ...base, failure: toParseFailure(error, name), optimized };
+        }
     }
     const compiled = await compile(code);
     if (!('compiled' in compiled)) {
