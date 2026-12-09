@@ -176,7 +176,8 @@
 /*
  * on a narrow screen, a demo’s actions take a ruled row of their own under
  * its title and lede, which would otherwise be squeezed beside them (a
- * Playground’s header has no lede, so it doesn’t need this)
+ * Playground’s header has no lede, so its actions wrap only when its name
+ * leaves them no room: see playground.css)
  */
 @media (max-width: 24rem) {
     .demo > .playground-header {
