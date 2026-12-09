@@ -122,7 +122,8 @@ const getText = (segments: Segments) => segments.map(([text]) => text).join('');
 /** the optimized size against the original’s, as a share of it */
 function formatSaving(original: number, optimized: number) {
     const change = Math.round((1 - optimized / original) * 100);
-    // OXVG can grow a small SVG, by spelling out what it shortened ids to
+    // the plugin prefixes each id with one derived from the file’s path, so
+    // ids stay unique on a page, which can make a small SVG larger
     return change < 0 ? `${-change}% larger` : `${change}% smaller`;
 }
 
@@ -132,43 +133,64 @@ const loadVisitor = () => import('../../svg/visitor.js');
 
 // how long typing pauses before a paste is rebuilt
 const DEBOUNCE_MS = 150;
+// how long a build runs before it says so: most finish sooner, and OXVG’s
+// first load doesn’t
+const SLOW_BUILD_MS = 400;
 
 const VISITOR = 'visitor';
 const PASTED_NAME = 'pasted.svg';
 
+/** the visitor’s SVG, and which paste or upload it came from */
+type VisitorInput = VisitorSVG & { revision: number };
+
 type VisitorResult =
-    | { build: VisitorBuild; source: VisitorSVG; variant: Variant }
+    | { build: VisitorBuild; source: VisitorInput; variant: Variant }
     /** the pipeline’s chunk didn’t load (offline, or replaced by a deploy) */
-    | { loadError: string; source: VisitorSVG; variant: Variant };
+    | { loadError: string; source: VisitorInput; variant: Variant };
+
+/** what the Playground renders: a component, and when to start it afresh */
+type PlaygroundState = { key: string; live: Live; named: Named };
 
 export default function SvgReactDemo() {
     const id = useId();
     const [selected, setSelected] = useState<number | typeof VISITOR>(0);
     const [variant, setVariant] = useState(INITIAL_VARIANT);
-    const [visitorSVG, setVisitorSVG] = useState<VisitorSVG>({
+    // revision counts new SVGs, a paste that replaces the box or an upload,
+    // as against edits to the one in the box
+    const [visitorSVG, setVisitorSVG] = useState<VisitorInput>({
         name: PASTED_NAME,
+        revision: 0,
         svg: '',
     });
-    // a new paste or upload, as against an edit to the one in the textarea
-    const [revision, setRevision] = useState(0);
     // the input picked last, which a slower read of an earlier file mustn’t replace
     const latestInput = useRef(0);
+    // why the file picked last couldn’t be read, until the next input
+    const [readError, setReadError] = useState<null | string>(null);
+    // whether the paste on its way replaces everything in the box
+    const isReplacingPaste = useRef(false);
     const isVisitor = selected === VISITOR;
     const visitorResult = useVisitorBuild(isVisitor ? visitorSVG : null, variant);
 
     let shown: null | Shown = null;
+    let current: null | PlaygroundState = null;
     // whether flipping dimensions changes the module
     let hasDimensions = true;
     if (isVisitor) {
         if (visitorResult != null && 'build' in visitorResult) {
-            shown = fromVisitor(visitorResult.build);
-            const { build } = visitorResult;
+            const { build, source } = visitorResult;
+            shown = fromVisitor(build);
             hasDimensions = 'failure' in build || build.hasDimensions;
+            if ('live' in shown.module && shown.module.live != null) {
+                // a new SVG starts from the example props
+                const key = `${VISITOR}:${source.revision}`;
+                current = { key, live: shown.module.live, named: shown };
+            }
         }
     } else {
         const example = examples[selected]!;
         const built = example.variants[getVariantKey(variant)]!;
         shown = fromExample(example, built, variant);
+        current = { key: example.name, live: built, named: example };
         // read from the build’s output rather than mirroring the plugin’s rules
         const flipped =
             example.variants[
@@ -176,33 +198,62 @@ export default function SvgReactDemo() {
             ]!;
         hasDimensions = getText(flipped.highlighted) !== getText(built.highlighted);
     }
+
+    // the Playground keeps the last component that built while the
+    // visitor’s SVG is empty, half typed or invalid, so the page doesn’t jump
+    // and its props survive a typo; the panes say what’s wrong
+    const [lastPlayground, setLastPlayground] = useState(current);
+    if (
+        current != null &&
+        (current.key !== lastPlayground?.key ||
+            current.live.Component !== lastPlayground.live.Component)
+    ) {
+        setLastPlayground(current);
+    }
+    const playground = current ?? lastPlayground;
+
     const isPending =
         isVisitor &&
         visitorSVG.svg !== '' &&
         (visitorResult == null ||
             visitorResult.source !== visitorSVG ||
             visitorResult.variant !== variant);
-    const prefetch = () => {
+    const isSlow = useIsLasting(isPending, SLOW_BUILD_MS);
+    const loadError =
+        visitorResult != null && 'loadError' in visitorResult
+            ? visitorResult.loadError
+            : null;
+    const failure =
+        shown != null && 'failure' in shown.module ? shown.module.failure : null;
+    // the paste box uses a build’s failure only when it matches what’s in it,
+    // not while an edit rebuilds
+    const boxFailure = isPending ? null : failure;
+    const isInvalid = boxFailure?.stage === 'parse' || boxFailure?.stage === 'optimize';
+
+    // the chunk is small, so pointing at “Your SVG” loads it
+    const prefetchPipeline = () => {
+        // a build loads it again, and says if it can’t
+        loadVisitor().catch(() => undefined);
+    };
+    // OXVG’s WASM is megabytes, so it waits for the visitor to pick “Your
+    // SVG” or reach for the paste box
+    const prefetchOXVG = (isOptimizing: boolean) => {
         loadVisitor().then(
             ({ prefetchOptimizer }) => {
-                if (variant.optimize) prefetchOptimizer();
+                if (isOptimizing) prefetchOptimizer();
             },
-            // a build loads it again, and says if it can’t
             () => undefined,
         );
     };
-    const { module } = shown ?? {};
-    const live = module != null && 'Component' in module ? (module as Live) : null;
 
     return (
         <>
-            {shown != null && live != null ? (
+            {playground == null ? null : (
                 <Playground
-                    entry={createEntry(shown, live)}
-                    // a new SVG starts from the example props
-                    key={isVisitor ? `${VISITOR}:${revision}` : shown.name}
+                    entry={createEntry(playground.named, playground.live)}
+                    key={playground.key}
                 />
-            ) : null}
+            )}
             <DemoFrame
                 lede="Pick an SVG, or bring your own, and the plugin’s options: the file as written, what OXVG makes of it, and the module the plugin generates, which the Playground above renders."
                 title="What the plugin generates"
@@ -223,9 +274,12 @@ export default function SvgReactDemo() {
                     <button
                         aria-pressed={isVisitor}
                         className="demo-option"
-                        onClick={() => setSelected(VISITOR)}
-                        onFocus={prefetch}
-                        onPointerEnter={prefetch}
+                        onClick={() => {
+                            setSelected(VISITOR);
+                            prefetchOXVG(variant.optimize);
+                        }}
+                        onFocus={prefetchPipeline}
+                        onPointerEnter={prefetchPipeline}
                         type="button"
                     >
                         Your SVG
@@ -236,14 +290,49 @@ export default function SvgReactDemo() {
                         <label className="demo-field">
                             <span className="demo-field-label">Paste an SVG</span>
                             <textarea
+                                aria-describedby={
+                                    boxFailure == null ? undefined : `${id}-failure`
+                                }
+                                aria-invalid={isInvalid}
                                 onChange={(event) => {
+                                    const svg = event.currentTarget.value;
+                                    const isNew = isReplacingPaste.current;
+                                    isReplacingPaste.current = false;
                                     latestInput.current += 1;
-                                    setVisitorSVG({
-                                        name: PASTED_NAME,
-                                        svg: event.currentTarget.value,
+                                    setReadError(null);
+                                    setVisitorSVG((last) =>
+                                        isNew
+                                            ? {
+                                                  name: PASTED_NAME,
+                                                  revision: last.revision + 1,
+                                                  svg,
+                                              }
+                                            : {
+                                                  // an edit keeps an upload’s name
+                                                  // until the box is emptied
+                                                  name:
+                                                      svg === ''
+                                                          ? PASTED_NAME
+                                                          : last.name,
+                                                  revision: last.revision,
+                                                  svg,
+                                              },
+                                    );
+                                }}
+                                onFocus={() => prefetchOXVG(variant.optimize)}
+                                onPaste={(event) => {
+                                    const { selectionEnd, selectionStart, value } =
+                                        event.currentTarget;
+                                    isReplacingPaste.current =
+                                        selectionStart === 0 &&
+                                        selectionEnd === value.length;
+                                    // only for this paste: one that changes nothing
+                                    // fires no change, and mustn’t make the next
+                                    // edit a new SVG
+                                    setTimeout(() => {
+                                        isReplacingPaste.current = false;
                                     });
                                 }}
-                                onPaste={() => setRevision((current) => current + 1)}
                                 placeholder='<svg xmlns="http://www.w3.org/2000/svg" …'
                                 rows={6}
                                 spellCheck={false}
@@ -255,18 +344,52 @@ export default function SvgReactDemo() {
                             <input
                                 accept=".svg,image/svg+xml"
                                 onChange={(event) => {
-                                    const file = event.currentTarget.files?.[0];
+                                    const input = event.currentTarget;
+                                    const file = input.files?.[0];
+                                    // so picking the same file again starts it over
+                                    input.value = '';
                                     if (file == null) return;
-                                    const input = ++latestInput.current;
-                                    void file.text().then((svg) => {
-                                        if (input !== latestInput.current) return;
-                                        setRevision((current) => current + 1);
-                                        setVisitorSVG({ name: file.name, svg });
-                                    });
+                                    const order = ++latestInput.current;
+                                    setReadError(null);
+                                    file.text().then(
+                                        (svg) => {
+                                            if (order !== latestInput.current) return;
+                                            setVisitorSVG((last) => ({
+                                                name: file.name,
+                                                revision: last.revision + 1,
+                                                svg,
+                                            }));
+                                        },
+                                        // moved, deleted or unreadable since it was picked
+                                        (error: unknown) => {
+                                            if (order !== latestInput.current) return;
+                                            const reason =
+                                                error instanceof Error
+                                                    ? error.message
+                                                    : String(error);
+                                            setReadError(
+                                                `${file.name} couldn’t be read: ${reason}`,
+                                            );
+                                        },
+                                    );
                                 }}
                                 type="file"
                             />
                         </label>
+                        {readError == null ? null : (
+                            <p className="toolchain-svg-note" role="alert">
+                                {readError}
+                            </p>
+                        )}
+                        <p className="toolchain-svg-status" role="status">
+                            {isSlow ? (
+                                'Generating…'
+                            ) : (
+                                <span className="visually-hidden">
+                                    {describeOutcome(shown, isPending)}
+                                </span>
+                            )}
+                        </p>
                     </div>
                 ) : null}
                 <fieldset className="toolchain-svg-options">
@@ -278,10 +401,10 @@ export default function SvgReactDemo() {
                                 onChange={(event) => {
                                     const { checked } = event.currentTarget;
                                     if (name === 'optimize' && checked && isVisitor) {
-                                        prefetch();
+                                        prefetchOXVG(true);
                                     }
-                                    setVariant((current) => ({
-                                        ...current,
+                                    setVariant((last) => ({
+                                        ...last,
                                         [name]: checked,
                                     }));
                                 }}
@@ -300,30 +423,39 @@ export default function SvgReactDemo() {
                         </p>
                     )}
                 </fieldset>
-                {isPending ? (
-                    <p className="demo-body toolchain-svg-status" role="status">
-                        Generating…
-                    </p>
-                ) : null}
                 {isVisitor && visitorSVG.svg === '' ? (
                     <p className="demo-body demo-empty">
                         Paste an SVG or upload one to see what the plugin makes of it. It
                         renders in this page, scripts and styles included.
                     </p>
                 ) : null}
-                {visitorResult != null && 'loadError' in visitorResult ? (
+                {loadError == null ? null : (
                     <p className="demo-body" role="alert">
                         The playground’s code didn’t load. Reload the page to try again.
                     </p>
-                ) : null}
+                )}
                 {shown == null ? null : <Panes id={id} shown={shown} />}
             </DemoFrame>
         </>
     );
 }
 
+/** whether a condition has held for at least a given time */
+function useIsLasting(condition: boolean, ms: number) {
+    const [isLasting, setIsLasting] = useState(false);
+    useEffect(() => {
+        if (!condition) return;
+        const timer = setTimeout(() => setIsLasting(true), ms);
+        return () => {
+            clearTimeout(timer);
+            setIsLasting(false);
+        };
+    }, [condition, ms]);
+    return condition && isLasting;
+}
+
 /** the visitor’s SVG built with a variant, rebuilt as either changes */
-function useVisitorBuild(source: null | VisitorSVG, variant: Variant) {
+function useVisitorBuild(source: null | VisitorInput, variant: Variant) {
     const [result, setResult] = useState<null | VisitorResult>(null);
     useEffect(() => {
         if (source == null || source.svg === '') return;
@@ -357,7 +489,12 @@ function useVisitorBuild(source: null | VisitorSVG, variant: Variant) {
 type Shown = Named & {
     module:
         | { failure: BuildFailure }
-        | ({ evaluationError?: string; highlighted: Segments } & Partial<Live>);
+        | {
+              /** why the module didn’t run, when it didn’t */
+              evaluationError: null | string;
+              highlighted: Segments;
+              live: Live | null;
+          };
     optimized: null | { bytes: number; highlighted: Segments };
     original: { bytes: number; highlighted: Segments; markup: string };
 };
@@ -365,7 +502,7 @@ type Shown = Named & {
 function fromExample(example: Example, built: Built, variant: Variant): Shown {
     return {
         componentName: example.componentName,
-        module: built,
+        module: { evaluationError: null, highlighted: built.highlighted, live: built },
         name: example.name,
         optimized: variant.optimize ? example.optimized : null,
         original: example.original,
@@ -377,16 +514,41 @@ function fromVisitor(build: VisitorBuild): Shown {
     if ('failure' in build) {
         return { componentName, module: build, name, optimized, original };
     }
-    const { evaluation, ...module } = build;
+    const { evaluation, hasViewBox, highlighted, renderedHeight, usesCurrentColor } =
+        build;
     return {
         componentName,
         module: evaluation.ok
-            ? { ...module, Component: evaluation.Component as Live['Component'] }
-            : { ...module, evaluationError: evaluation.error.message },
+            ? {
+                  evaluationError: null,
+                  highlighted,
+                  live: {
+                      Component: evaluation.Component as Live['Component'],
+                      hasViewBox,
+                      renderedHeight,
+                      usesCurrentColor,
+                  },
+              }
+            : { evaluationError: evaluation.error.message, highlighted, live: null },
         name,
         optimized,
         original,
     };
+}
+
+/** what the status region reads out once a build of the visitor’s SVG settles */
+function describeOutcome(shown: null | Shown, isPending: boolean) {
+    if (shown == null || isPending) return '';
+    const { module } = shown;
+    if ('failure' in module) {
+        const description = describeFailure(module.failure);
+        return module.failure.stage === 'parse'
+            ? `Invalid SVG. ${description}`
+            : `No module. ${description}`;
+    }
+    return module.evaluationError == null
+        ? `Generated ${shown.componentName}.`
+        : `The module didn’t run: ${module.evaluationError}`;
 }
 
 /** why a visitor’s SVG has no module, in words for the pane it replaces */
@@ -408,7 +570,6 @@ function describeFailure({ column, line, message, stage }: BuildFailure) {
 
 function Panes({ id, shown }: { id: string; shown: Shown }) {
     const { module, optimized, original } = shown;
-    const failure = 'failure' in module ? module.failure : null;
     return (
         <div className="demo-cells toolchain-svg-cells">
             <div className="demo-cell">
@@ -433,7 +594,17 @@ function Panes({ id, shown }: { id: string; shown: Shown }) {
                     segments={original.highlighted}
                 />
             </div>
-            {failure == null ? (
+            {'failure' in module ? (
+                <div className="demo-cell toolchain-svg-failure">
+                    <h4 className="playground-label">
+                        {module.failure.stage === 'parse' ? 'Invalid SVG' : 'No module'}
+                    </h4>
+                    {/* the status region announces it, and the paste box points here */}
+                    <p className="demo-body" id={`${id}-failure`}>
+                        {describeFailure(module.failure)}
+                    </p>
+                </div>
+            ) : (
                 <>
                     <div className="demo-cell">
                         {optimized == null ? (
@@ -465,24 +636,15 @@ function Panes({ id, shown }: { id: string; shown: Shown }) {
                         <Highlighted
                             aria-labelledby={`${id}-component`}
                             className="demo-code demo-code-ink toolchain-svg-code"
-                            segments={'highlighted' in module ? module.highlighted : []}
+                            segments={module.highlighted}
                         />
-                        {'evaluationError' in module && module.evaluationError != null ? (
-                            <p className="demo-body" role="alert">
+                        {module.evaluationError == null ? null : (
+                            <p className="demo-body">
                                 The module didn’t run: {module.evaluationError}
                             </p>
-                        ) : null}
+                        )}
                     </div>
                 </>
-            ) : (
-                <div className="demo-cell">
-                    <h4 className="playground-label">
-                        {failure.stage === 'parse' ? 'Invalid SVG' : 'No module'}
-                    </h4>
-                    <p className="demo-body" role="alert">
-                        {describeFailure(failure)}
-                    </p>
-                </div>
             )}
         </div>
     );

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import examples from 'virtual:svg-react-examples';
 
@@ -132,6 +132,8 @@ describe('the SVG playground', () => {
         });
         afterEach(() => {
             vi.unstubAllGlobals();
+            // the optimizer adds it to the page’s head, which outlives a render
+            document.head.querySelector('link[rel="prefetch"]')?.remove();
         });
 
         const useYourSVG = () => {
@@ -139,15 +141,77 @@ describe('the SVG playground', () => {
             fireEvent.click(screen.getByRole('button', { name: 'Your SVG' }));
             fireEvent.click(screen.getByRole('checkbox', { name: /^optimize/ }));
         };
+        const getPasteBox = () =>
+            screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Paste an SVG' });
+        // an edit to what’s in the box, as typing makes
         const paste = (svg: string) =>
-            fireEvent.change(screen.getByRole('textbox', { name: 'Paste an SVG' }), {
-                target: { value: svg },
-            });
+            fireEvent.change(getPasteBox(), { target: { value: svg } });
+        // a paste over everything in the box: a new SVG
+        const pasteNew = (svg: string) => {
+            const box = getPasteBox();
+            box.setSelectionRange(0, box.value.length);
+            fireEvent.paste(box);
+            paste(svg);
+        };
+        const SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>';
 
-        it('asks for one until there is one', () => {
-            useYourSVG();
+        it('asks for one until there is one, keeping the example in the Playground', () => {
+            render(<SvgReactDemo />);
+            const example = getImage();
+            fireEvent.click(screen.getByRole('button', { name: 'Your SVG' }));
             expect(document.body.textContent).toContain('Paste an SVG or upload one');
-            expect(screen.queryByRole('img', { name: 'Example' })).toBe(null);
+            // the same element: nothing above the options moved
+            expect(getImage()).toBe(example);
+        });
+
+        it('keeps the last component and its props while the SVG is invalid', async () => {
+            useYourSVG();
+            pasteNew(SQUARE);
+            await screen.findByRole('generic', { name: 'pasted.svg?react' });
+            const image = getImage();
+            const color = () => screen.getByRole('textbox', { name: 'color' });
+            fireEvent.change(color(), { target: { value: 'red' } });
+            // half typed
+            paste(SQUARE.replace('/>', ''));
+            await screen.findByRole('heading', { name: 'Invalid SVG' });
+            expect(getImage()).toBe(image);
+            expect(color()).toHaveProperty('value', 'red');
+            paste(SQUARE.replace('1 1', '2 2'));
+            await waitFor(() =>
+                expect(getImage().getAttribute('viewBox')).toBe('0 0 2 2'),
+            );
+            expect(color()).toHaveProperty('value', 'red');
+        });
+
+        it('says it’s generating only once a build runs long', async () => {
+            // a worker that never answers, as OXVG’s first load can take a while
+            vi.stubGlobal(
+                'Worker',
+                class extends EventTarget {
+                    postMessage = () => undefined;
+                    terminate = () => undefined;
+                },
+            );
+            render(<SvgReactDemo />);
+            fireEvent.click(screen.getByRole('button', { name: 'Your SVG' }));
+            pasteNew(SQUARE);
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            expect(screen.getByRole('status').textContent).not.toContain('Generating');
+            await waitFor(() =>
+                expect(screen.getByRole('status').textContent).toBe('Generating…'),
+            );
+        });
+
+        it('prefetches OXVG’s wasm once the visitor picks “Your SVG”, not on hover', async () => {
+            render(<SvgReactDemo />);
+            const button = screen.getByRole('button', { name: 'Your SVG' });
+            const getPrefetch = () => document.head.querySelector('link[rel="prefetch"]');
+            fireEvent.pointerEnter(button);
+            fireEvent.focus(button);
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            expect(getPrefetch()).toBe(null);
+            fireEvent.click(button);
+            await waitFor(() => expect(getPrefetch()).not.toBe(null));
         });
 
         it('shows what the plugin makes of a paste, live in the Playground', async () => {
@@ -170,13 +234,26 @@ describe('the SVG playground', () => {
 
         it('says where an invalid paste goes wrong, in place of the panes it stops', async () => {
             useYourSVG();
-            paste('<svg>\n<g></path></svg>');
-            expect((await screen.findByRole('alert')).textContent).toMatch(
-                /^Line 2, column \d+: expected <\/g> but found <\/path>$/,
-            );
+            pasteNew('<svg>\n<g></path></svg>');
+            await screen.findByRole('heading', { name: 'Invalid SVG' });
+            const message = /Line 2, column \d+: expected <\/g> but found <\/path>$/;
+            // read politely, once the build settles, rather than as an alert
+            // at every pause in typing
+            expect(screen.queryByRole('alert')).toBe(null);
+            expect(screen.getByRole('status').textContent).toMatch(message);
+            const box = getPasteBox();
+            expect(box.getAttribute('aria-invalid')).toBe('true');
+            expect(
+                document.getElementById(box.getAttribute('aria-describedby')!)!
+                    .textContent,
+            ).toMatch(message);
             expect(screen.queryByRole('generic', { name: 'pasted.svg?react' })).toBe(
                 null,
             );
+            // an edit isn’t marked with the last build’s error while it rebuilds
+            paste(SQUARE);
+            expect(box.getAttribute('aria-invalid')).not.toBe('true');
+            expect(box.getAttribute('aria-describedby')).toBe(null);
         });
 
         it('says when OXVG didn’t load, and that the module needs it only to optimize', async () => {
@@ -212,21 +289,53 @@ describe('the SVG playground', () => {
         it('starts a pasted SVG from the example props, but keeps them while it’s edited', async () => {
             useYourSVG();
             const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>';
-            const textbox = screen.getByRole('textbox', { name: 'Paste an SVG' });
-            fireEvent.paste(textbox);
-            paste(svg);
-            await screen.findByRole('img', { name: 'Example' });
+            pasteNew(svg);
+            await screen.findByRole('generic', { name: 'pasted.svg?react' });
             const color = () => screen.getByRole('textbox', { name: 'color' });
             fireEvent.change(color(), { target: { value: 'red' } });
             // typing into the paste is the same SVG, changed
             paste(svg.replace('1 1', '2 2'));
-            await screen.findByText(/viewBox="0 0 2 2"/);
+            await waitFor(() =>
+                expect(getImage().getAttribute('viewBox')).toBe('0 0 2 2'),
+            );
             expect(color()).toHaveProperty('value', 'red');
-            // a paste is a new one
-            fireEvent.paste(textbox);
-            paste(svg.replace('1 1', '3 3'));
-            await screen.findByText(/viewBox="0 0 3 3"/);
+            // a fragment pasted into it is an edit too
+            const box = getPasteBox();
+            box.setSelectionRange(5, 5);
+            fireEvent.paste(box);
+            paste(svg.replace('<svg ', '<svg id="a" ').replace('2 2', '1 1'));
+            await waitFor(() => expect(getImage().getAttribute('id')).toBe('a'));
+            expect(color()).toHaveProperty('value', 'red');
+            // a paste over it that changes nothing (the same text, or no
+            // text at all) fires no change, and the next edit is still an edit
+            box.setSelectionRange(0, box.value.length);
+            fireEvent.paste(box);
+            await new Promise((resolve) => setTimeout(resolve));
+            paste(svg.replace('<svg ', '<svg id="b" '));
+            await waitFor(() => expect(getImage().getAttribute('id')).toBe('b'));
+            expect(color()).toHaveProperty('value', 'red');
+            // a paste over it is a new one
+            pasteNew(svg.replace('1 1', '3 3'));
+            await waitFor(() =>
+                expect(getImage().getAttribute('viewBox')).toBe('0 0 3 3'),
+            );
             expect(color()).toHaveProperty('value', '#ffe600');
+        });
+
+        it('says when a file can’t be read, and keeps the SVG it had', async () => {
+            useYourSVG();
+            pasteNew(SQUARE);
+            await screen.findByRole('generic', { name: 'pasted.svg?react' });
+            const file = new File([], 'gone.svg', { type: 'image/svg+xml' });
+            file.text = () =>
+                Promise.reject(new DOMException('File was moved', 'NotReadableError'));
+            fireEvent.change(screen.getByLabelText('or upload one'), {
+                target: { files: [file] },
+            });
+            expect(
+                await screen.findByText('gone.svg couldn’t be read: File was moved'),
+            ).toBeTruthy();
+            expect(getPasteBox().value).toBe(SQUARE);
         });
 
         it('builds the file picked last, however long each takes to read', async () => {
@@ -266,6 +375,18 @@ describe('the SVG playground', () => {
             expect(
                 (await screen.findByRole('generic', { name: 'arrow-left.svg?react' }))
                     .textContent,
+            ).toContain('export default SvgArrowLeft');
+            // cleared, so picking the same file again starts it over
+            expect(screen.getByLabelText<HTMLInputElement>('or upload one').value).toBe(
+                '',
+            );
+            // an edit is still that file
+            paste(SQUARE.replace('1 1', '2 2'));
+            await waitFor(() =>
+                expect(getImage().getAttribute('viewBox')).toBe('0 0 2 2'),
+            );
+            expect(
+                screen.getByRole('generic', { name: 'arrow-left.svg?react' }).textContent,
             ).toContain('export default SvgArrowLeft');
         });
     });

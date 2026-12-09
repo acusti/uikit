@@ -287,6 +287,7 @@
 
 /* the visitor’s own SVG: a paste box, and a file to upload */
 .toolchain-svg-input {
+    position: relative;
     border-top: var(--rule) solid var(--ink);
 }
 
@@ -295,6 +296,23 @@
     font-variant-ligatures: none;
 }
 
+/*
+ * in the paste box’s label row, set as the label is, so it comes and goes
+ * without moving anything
+ */
 .toolchain-svg-status {
-    border-top: var(--rule) solid var(--ink);
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+    pointer-events: none;
+}
+
+/* a message, not code: the paper of the page rather than a code pane’s ink */
+.toolchain-svg-cells .toolchain-svg-failure {
+    background: var(--paper);
 }
