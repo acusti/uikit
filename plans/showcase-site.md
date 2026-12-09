@@ -696,6 +696,11 @@ style: upright and italic) and one `--font-sans` token, never name the font
 anywhere else, and don’t depend on Jost-only features (variable weights
 between the standard steps, Jost-specific OpenType alternates).
 
+The one exception is the link-preview images (`scripts/og.mjs`): resvg
+reads neither WOFF2 nor a variable font’s weights, so they’re set in static
+instances cut from the site’s font file, in `scripts/og-fonts/`. A swap
+replaces those three files too (the README there says how).
+
 Code: a monospace with geometric character so code blocks don’t clash. For
 example JetBrains Mono, or the system monospace stack to save bytes.
 
