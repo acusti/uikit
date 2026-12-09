@@ -79,18 +79,18 @@ function toOptimizeFailure(result: Exclude<OptimizeResult, { optimized: string }
     return { message: result.failedToStart, stage: 'failedToStart' } as const;
 }
 
-function toParseFailure(error: unknown): BuildFailure {
-    const message = error instanceof Error ? error.message : String(error);
+function toParseFailure(error: unknown, name: string): BuildFailure {
+    const raw = error instanceof Error ? error.message : String(error);
+    // the pane is headed as an invalid SVG, and names the file
+    const prefix = `Invalid SVG in ${name}: `;
+    const message = raw.startsWith(prefix) ? raw.slice(prefix.length) : raw;
     const position = POSITION.exec(message);
     return position == null
         ? { message, stage: 'parse' }
         : {
               column: Number(position[2]),
               line: Number(position[1]),
-              // the pane is headed as an invalid SVG, and names the file
-              message: message
-                  .slice(0, position.index)
-                  .replace(/^Invalid SVG in [^:]+: /, ''),
+              message: message.slice(0, position.index),
               stage: 'parse',
           };
 }
@@ -115,7 +115,7 @@ export async function buildVisitorSVG(
     try {
         generate(svg, variant.dimensions);
     } catch (error) {
-        return { ...base, failure: toParseFailure(error), optimized: null };
+        return { ...base, failure: toParseFailure(error, name), optimized: null };
     }
 
     let optimized: Markup | null = null;
@@ -132,7 +132,7 @@ export async function buildVisitorSVG(
     try {
         code = generate(source, variant.dimensions);
     } catch (error) {
-        return { ...base, failure: toParseFailure(error), optimized };
+        return { ...base, failure: toParseFailure(error, name), optimized };
     }
     const compiled = await compile(code);
     if (!('compiled' in compiled)) {

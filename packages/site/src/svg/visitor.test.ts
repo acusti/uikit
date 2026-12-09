@@ -106,6 +106,26 @@ describe('buildVisitorSVG', () => {
         expect('failure' in build && build.failure.message).not.toMatch(/\(\d+:\d+\)$/);
     });
 
+    it('says what’s wrong without the plugin’s prefix, which names the file', async () => {
+        // an error with no position, from a file name with a colon in it,
+        // which macOS allows
+        const build = await buildVisitorSVG(
+            { name: 'a: b.svg', svg: '<svg a{b}c="x"/>' },
+            VARIANT,
+        );
+        expect('failure' in build && build.failure).toEqual({
+            message: '"a{b}c" isn’t a valid attribute name',
+            stage: 'parse',
+        });
+        const positioned = await buildVisitorSVG(
+            { name: 'a: b.svg', svg: '<svg>\n<g></path></svg>' },
+            VARIANT,
+        );
+        expect('failure' in positioned && positioned.failure.message).toBe(
+            'expected </g> but found </path>',
+        );
+    });
+
     it('reads a quoted > and entities as the plugin does, without failing', async () => {
         // an unknown entity included: the plugin’s parser keeps it as text
         const build = await buildVisitorSVG(
