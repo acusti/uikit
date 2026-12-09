@@ -146,9 +146,8 @@ describe('the SVG playground’s optimizer', () => {
             'export default SvgA;',
         ].join('\n');
         expect(await compile(code)).toEqual({ compiled: transformModule(code) });
-        expect(await compile('const = ;')).toEqual({
-            compileError: expect.stringContaining('Unexpected token'),
-        });
+        // without sucrase’s file name and position, as the live editor shows it
+        expect(await compile('const = ;')).toEqual({ compileError: 'Unexpected token' });
     });
 
     it('compiles without loading OXVG', async () => {
