@@ -166,6 +166,12 @@ const IDENTIFIER_REGEX = /^[A-Za-z_$][\w$]*$/;
 // string tags; dashes and underscores are allowed after the first character
 // (custom elements inside <foreignObject>, generated XML names)
 const INTRINSIC_TAG_REGEX = /^[a-z][\w-]*$/;
+// What a JSX attribute name can be: identifier characters and dashes, with
+// an optional namespace prefix (data-*, aria-*, inkscape:label). Attribute
+// names are emitted verbatim, so anything outside this set could close the
+// tag or start an expression and would become code in the generated module.
+const JSX_ATTRIBUTE_NAME_REGEX =
+    /^[\p{ID_Start}_$][\p{ID_Continue}$-]*(?::[\p{ID_Start}_$][\p{ID_Continue}$-]*)?$/u;
 const KEBAB_REGEX = /[A-ZÀ-ÖØ-Þ]/g;
 const MS_PREFIX_REGEX = /^-ms-/;
 // tabs, newlines, and exotic line separators collapse to a single space in
@@ -314,6 +320,10 @@ const toStyleObject = (style: string) => {
 
 const toJSXAttribute = (name: string, value: string, elementName: string) => {
     const propName = toPropName(name, elementName);
+    // the parser reads names more loosely than JSX does (`a{...(code)}b`)
+    if (!JSX_ATTRIBUTE_NAME_REGEX.test(propName)) {
+        throw new Error(`${JSON.stringify(name)} isn’t a valid attribute name`);
+    }
     if (propName === 'style') return `style={${toStyleObject(value)}}`;
     const isBooleanProp = BOOLEAN_PROP_NAMES.has(propName);
     if (isBooleanProp && value === '') return `${propName}={true}`;

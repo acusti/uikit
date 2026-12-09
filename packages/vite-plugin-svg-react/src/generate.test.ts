@@ -340,6 +340,48 @@ describe('generateComponentModule', () => {
         );
     });
 
+    it('rejects attribute names that would inject code into the module', () => {
+        // the parser accepts braces and parentheses inside a name; emitted
+        // verbatim, this one is a valueless `a`, a spread that runs code, and
+        // `b="x"`
+        const crafted =
+            '<svg xmlns="http://www.w3.org/2000/svg" a{...(Object.assign(globalThis,{pwned:1}),{})}b="x"><rect width="1" height="1"/></svg>';
+        expect(() => generate(crafted)).toThrow(
+            /^Invalid SVG in \/x\/icon\.svg: "a\{\.\.\.\(Object\.assign.*\}b" isn’t a valid attribute name$/,
+        );
+        // also on nested elements, and with valueless attributes
+        expect(() => generate('<svg><g><path a(b)="x"/></g></svg>')).toThrow(
+            /"a\(b\)" isn’t a valid attribute name/,
+        );
+        expect(() => generate('<svg a,b/>')).toThrow(/"a,b" isn’t a valid/);
+        expect(() => generate('<svg a.b="x"/>')).toThrow(/"a\.b" isn’t a valid/);
+        expect(() => generate('<svg a:b:c="x"/>')).toThrow(/"a:b:c" isn’t a valid/);
+        expect(() => generate('<svg :a="x"/>')).toThrow(/":a" isn’t a valid/);
+        expect(() => generate('<svg a:="x"/>')).toThrow(/"a:" isn’t a valid/);
+    });
+
+    it('passes unmapped attribute names through unchanged', () => {
+        // mapped names (stroke-width, xlink:href, xml:space) are camelCased
+        // before the validity check ever sees them; these are the names it
+        // gates, and a regex that’s too tight would break files that
+        // build today
+        const code = generate(
+            '<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:connector-curvature="0" sodipodi:nodetypes="cc" my_attr="1" data-café="x" aé="y"/>',
+        );
+        // a namespace prefix on both the declaration and the attributes, as
+        // Inkscape, Illustrator and Sketch export
+        expect(code).toContain(
+            'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"',
+        );
+        expect(code).toContain('inkscape:connector-curvature={0}');
+        expect(code).toContain('sodipodi:nodetypes="cc"');
+        // an underscore, which is part of an identifier but not a dash
+        expect(code).toContain('my_attr={1}');
+        // non-ASCII letters, which XML and JSX both allow in names
+        expect(code).toContain('data-café="x"');
+        expect(code).toContain('aé="y"');
+    });
+
     it('reads a minimized attribute as an empty value rather than throwing', () => {
         // the parser's one deliberate leniency: XML requires a value, but the
         // same markup is legal inline in HTML, so it reaches real files
