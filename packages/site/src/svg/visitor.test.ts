@@ -175,10 +175,8 @@ describe('buildVisitorSVG', () => {
                 'optimize',
             ],
             [{ crashed: 'RuntimeError: unreachable' }, 'crashed'],
-            [
-                { failedToStart: 'Error: OXVG’s wasm failed to load: 503' },
-                'failedToStart',
-            ],
+            [{ unavailable: 'TypeError: Failed to fetch' }, 'unavailable'],
+            [{ failedToStart: 'Error: blocked by a CSP' }, 'failedToStart'],
         ] as const) {
             vi.resetModules();
             stubWorker(() => answer);

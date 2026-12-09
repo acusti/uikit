@@ -40,7 +40,7 @@ async function respond({
         // failed. A failed module stays failed in this worker, so the client
         // starts another for the next request.
         const cause = error instanceof Error && error.cause != null ? error.cause : error;
-        return { failedToStart: String(cause), id };
+        return { id, unavailable: String(cause) };
     }
     try {
         return { id, optimized: optimize(svg, `${ROOT}${filePath}`) };

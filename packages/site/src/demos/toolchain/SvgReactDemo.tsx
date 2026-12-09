@@ -400,6 +400,9 @@ function describeFailure({ column, line, message, stage }: BuildFailure) {
     if (stage === 'failedToStart')
         return `The playground’s worker didn’t load: ${message}`;
     if (stage === 'compile') return `The module didn’t compile: ${message}`;
+    if (stage === 'unavailable') {
+        return `OXVG didn’t load (${message}), so this SVG can’t be optimized here. Turn optimize off to see the module generated from the SVG as written.`;
+    }
     return message;
 }
 

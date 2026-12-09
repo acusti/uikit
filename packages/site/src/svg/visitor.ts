@@ -33,10 +33,10 @@ export type BuildFailure = {
     line?: number;
     message: string;
     /**
-     * what failed: reading the SVG, OXVG rejecting or crashing on it,
-     * compiling the module, or the worker not starting
+     * what failed: reading the SVG, OXVG rejecting it, crashing on it or not
+     * loading, compiling the module, or the worker not starting
      */
-    stage: 'compile' | 'crashed' | 'failedToStart' | 'optimize' | 'parse';
+    stage: 'compile' | 'crashed' | 'failedToStart' | 'optimize' | 'parse' | 'unavailable';
 };
 
 export type VisitorBuild = {
@@ -76,6 +76,9 @@ function toOptimizeFailure(result: Exclude<OptimizeResult, { optimized: string }
     if ('error' in result) return { message: result.error, stage: 'optimize' } as const;
     if ('crashed' in result)
         return { message: result.crashed, stage: 'crashed' } as const;
+    if ('unavailable' in result) {
+        return { message: result.unavailable, stage: 'unavailable' } as const;
+    }
     return { message: result.failedToStart, stage: 'failedToStart' } as const;
 }
 

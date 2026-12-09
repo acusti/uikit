@@ -28,9 +28,14 @@ export type OptimizeResult =
     | { crashed: string }
     /** OXVG rejected the SVG, with the plugin’s message */
     | { error: string }
-    /** the optimizer couldn’t be loaded or started (offline, a CSP) */
+    /** the worker couldn’t be started (a CSP), or failed to load */
     | { failedToStart: string }
-    | { optimized: string };
+    | { optimized: string }
+    /**
+     * OXVG’s WASM didn’t load (offline, or its request blocked) in a worker
+     * that runs, and compiles without it
+     */
+    | { unavailable: string };
 export type WorkerRequest = CompileRequest | OptimizeRequest;
 
 // what the worker can answer with
@@ -72,12 +77,10 @@ function getWorker() {
             const { id, ...result } = data;
             pending.get(id)?.resolve(result);
             pending.delete(id);
-            // its OXVG failed to load, and would stay failed: the next request
-            // starts a fresh worker
-            if ('failedToStart' in result) settleAll(result);
-            // its OXVG trapped, and can’t be trusted with another SVG: a fresh
-            // worker takes the requests it still holds
-            if ('crashed' in result) replaceWorker();
+            // Its OXVG either failed to load, and would stay failed, or
+            // trapped, and can’t be trusted with another SVG. A fresh worker takes the
+            // requests it still holds, compiles among them.
+            if ('unavailable' in result || 'crashed' in result) replaceWorker();
         },
     );
     // a worker that fails to load at all never answers: settle everything
