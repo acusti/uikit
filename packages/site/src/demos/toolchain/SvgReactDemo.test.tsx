@@ -179,6 +179,21 @@ describe('the SVG playground', () => {
             );
         });
 
+        it('says when OXVG didn’t load, and that the module needs it only to optimize', async () => {
+            vi.stubGlobal(
+                'Worker',
+                createInlineWorker(() => ({ unavailable: 'TypeError: Failed to fetch' })),
+            );
+            render(<SvgReactDemo />);
+            fireEvent.click(screen.getByRole('button', { name: 'Your SVG' }));
+            paste('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>');
+            expect(
+                await screen.findByText(
+                    'OXVG didn’t load (TypeError: Failed to fetch), so this SVG can’t be optimized here. Turn optimize off to see the module generated from the SVG as written.',
+                ),
+            ).toBeTruthy();
+        });
+
         it('says when OXVG makes an SVG larger, rather than smaller', async () => {
             vi.stubGlobal(
                 'Worker',

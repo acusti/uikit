@@ -29,6 +29,8 @@ let workerFileName: string;
 let workerCount = 0;
 // what the worker’s fetch gets: the site serving the build’s files, or not
 let isOnline = true;
+// called as the worker posts each answer, before the page receives it
+let onAnswer: ((data: unknown) => void) | undefined;
 
 // A Worker that runs the built worker in this thread. Each starts from its
 // own copy of the build’s scripts, since a module that failed stays failed,
@@ -47,10 +49,12 @@ class BuiltWorker extends EventTarget {
                 if (type === 'message') this.#listener = listener;
             },
             // in a task of its own, as a real worker’s message arrives
-            postMessage: (data: unknown) =>
+            postMessage: (data: unknown) => {
+                onAnswer?.(data);
                 setTimeout(() =>
                     this.dispatchEvent(new MessageEvent('message', { data })),
-                ),
+                );
+            },
         });
         const directory = join(outDir, `worker-${workerCount++}`);
         this.#loading = cp(join(outDir, 'build'), directory, {
@@ -160,13 +164,31 @@ describe('the SVG playground’s optimizer', () => {
     it('says why OXVG didn’t load, and loads it on the next try', async () => {
         isOnline = false;
         const svg = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1"/></svg>';
+        // the worker itself started: only OXVG is missing
         expect(await optimize(svg, 'offline.svg')).toEqual({
-            failedToStart: expect.stringContaining('OXVG’s wasm failed to load: 503'),
+            unavailable: expect.stringContaining('OXVG’s wasm failed to load: 503'),
         });
         isOnline = true;
         expect(await optimize(svg, 'offline.svg')).toEqual({
             optimized: '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1"/></svg>',
         });
+    });
+
+    it('compiles what the worker holds when its OXVG fails to load', async () => {
+        // a compile sent as the failure is on its way to the page, as when a
+        // visitor turns optimize off while the wasm is failing to load
+        isOnline = false;
+        let compiled: Promise<unknown> | undefined;
+        onAnswer = (data) => {
+            if (typeof data === 'object' && data != null && 'unavailable' in data) {
+                onAnswer = undefined;
+                compiled = compile('export default 1;');
+            }
+        };
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+        expect(await optimize(svg, 'offline.svg')).toHaveProperty('unavailable');
+        isOnline = true;
+        expect(await compiled).toHaveProperty('compiled');
     });
 
     it('keeps a failed worker’s late answers from failing its replacement', async () => {
