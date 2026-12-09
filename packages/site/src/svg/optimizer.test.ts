@@ -14,7 +14,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createOptimizer } from '../../../vite-plugin-svg-react/src/optimize.js';
 import svgReactBrowser from '../../scripts/svg-react-browser.mjs';
 import { CORPUS } from './corpus.js';
-import type { optimize as Optimize, OptimizeResult } from './optimizer.js';
+import type {
+    compile as Compile,
+    optimize as Optimize,
+    OptimizeResult,
+} from './optimizer.js';
+import { transformModule } from '../live/transform.js';
 
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -106,10 +111,11 @@ beforeAll(async () => {
 
 // the client, fresh for each test: no worker yet, and so none left over
 // from the test before, whose answers would go to this test’s `self`
+let compile: typeof Compile;
 let optimize: typeof Optimize;
 beforeEach(async () => {
     vi.resetModules();
-    ({ optimize } = await import('./optimizer.js'));
+    ({ compile, optimize } = await import('./optimizer.js'));
 });
 
 afterAll(async () => {
@@ -131,6 +137,25 @@ describe('the SVG playground’s optimizer', () => {
                 join(dirname(require.resolve('@oxvg/wasm/server')), '../../package.json'),
             ),
         ).toBe(read(pluginRequire.resolve('@oxvg/napi/package.json')));
+    });
+
+    it('compiles a component module as the live editor does', async () => {
+        const code = [
+            "import type { SVGProps } from 'react';",
+            'const SvgA = (props: SVGProps<SVGSVGElement>) => <svg {...props}><path d="M0 0" /></svg>;',
+            'export default SvgA;',
+        ].join('\n');
+        expect(await compile(code)).toEqual({ compiled: transformModule(code) });
+        expect(await compile('const = ;')).toEqual({
+            compileError: expect.stringContaining('Unexpected token'),
+        });
+    });
+
+    it('compiles without loading OXVG', async () => {
+        // offline, a compile still works: OXVG loads only to optimize
+        isOnline = false;
+        expect(await compile('export default 1;')).toHaveProperty('compiled');
+        isOnline = true;
     });
 
     it('says why OXVG didn’t load, and loads it on the next try', async () => {
