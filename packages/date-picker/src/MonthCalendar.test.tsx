@@ -25,11 +25,28 @@ describe('MonthCalendar.tsx', () => {
     // cells before the 1st and two after the 28th, which aren’t days to pick
     it('gives each day in the month a button named for it, and no others', () => {
         render(<MonthCalendar month={181} onChange={noop} />);
+        const weekdays = [
+            'Friday',
+            'Saturday',
+            'Sunday',
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+        ];
         expect(screen.getAllByRole('button')).toEqual(
             Array.from({ length: 28 }, (_, index) =>
-                screen.getByRole('button', { name: String(index + 1) }),
+                screen.getByRole('button', {
+                    name: `${weekdays[index % 7]}, February ${index + 1}, 1985`,
+                }),
             ),
         );
+    });
+
+    it('names a day by its full date, and still shows only its number', () => {
+        render(<MonthCalendar month={181} onChange={noop} />);
+        const day = screen.getByRole('button', { name: 'Tuesday, February 12, 1985' });
+        expect(day.textContent).toBe('12');
     });
 
     it('applies is-today class to current day when showing current month', () => {
@@ -40,7 +57,9 @@ describe('MonthCalendar.tsx', () => {
         render(<MonthCalendar month={currentMonth} onChange={noop} />);
 
         // Find the button with today's date and verify it has the is-today class
-        const todayButton = screen.getByRole('button', { name: todayDay.toString() });
+        const todayButton = screen.getByRole('button', {
+            name: new RegExp(` ${todayDay}, ${today.getFullYear()}$`),
+        });
         expect(todayButton).toBeDefined();
         expect(todayButton.classList.contains('is-today')).toBe(true);
     });
@@ -67,7 +86,7 @@ describe('MonthCalendar.tsx', () => {
         );
 
         const todayButton = screen.getByRole('button', {
-            name: today.getDate().toString(),
+            name: new RegExp(` ${today.getDate()}, ${today.getFullYear()}$`),
         });
         expect(todayButton.classList.contains('is-today')).toBe(true);
         expect(todayButton.classList.contains('start-date')).toBe(true);
@@ -84,9 +103,10 @@ describe('MonthCalendar.tsx', () => {
         it('marks each day with its calendar date, whatever the time zone', () => {
             vi.stubEnv('TZ', 'America/Los_Angeles');
             render(<MonthCalendar month={month} onChange={noop} />);
-            expect(screen.getByRole('button', { name: '20' }).dataset.date).toBe(
-                '2027-03-20',
-            );
+            expect(
+                screen.getByRole('button', { name: 'Saturday, March 20, 2027' }).dataset
+                    .date,
+            ).toBe('2027-03-20');
         });
 
         it('keeps the sign of a year before 1', () => {
@@ -95,10 +115,23 @@ describe('MonthCalendar.tsx', () => {
             date.setHours(0, 0, 0, 0);
             const onChange = vi.fn<(picked: string) => void>();
             render(<MonthCalendar month={getMonthFromDate(date)} onChange={onChange} />);
-            const day = screen.getByRole('button', { name: '5' });
+            // without its era, year -1 (2 BC) would read as the year 2
+            const day = screen.getByRole('button', { name: 'Tuesday, January 5, 2 BC' });
             expect(day.dataset.date).toBe('-0001-01-05');
             fireEvent.click(day);
             expect(onChange).toHaveBeenCalledWith(date.toISOString());
+        });
+
+        it('names the day it shows, whatever time zone the calendar was loaded in', async () => {
+            vi.stubEnv('TZ', 'Pacific/Honolulu');
+            vi.resetModules();
+            const { default: LoadedMonthCalendar } = await import('./MonthCalendar.js');
+            vi.stubEnv('TZ', 'UTC');
+            render(<LoadedMonthCalendar month={month} onChange={noop} />);
+            expect(
+                screen.getByRole('button', { name: 'Saturday, March 20, 2027' }).dataset
+                    .date,
+            ).toBe('2027-03-20');
         });
 
         it('reports the day that was clicked, after hydrating server markup', async () => {
