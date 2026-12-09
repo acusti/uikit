@@ -1549,7 +1549,8 @@ highlight into it.
   `hasItems={false}` dropdown, they go to
   [the control that has focus](#dropdown-with-interactive-content) instead,
   and on its open trigger, outside a text field or a checkbox, they close
-  it
+  it. In a closed dropdown’s text input trigger (a searchable dropdown’s
+  input, or one in a custom trigger), Space types a space and opens it
 - **Escape**: Close the dropdown entirely — including any open submenus —
   and return focus to the trigger (macOS-style; use ← to back out one level
   at a time)
@@ -1567,7 +1568,9 @@ highlight into it.
 - **Home/End**: Jump to first/last item in the current level. Like ←/→,
   they stand down while a text input has focus (a searchable dropdown’s own
   input, or one inside a custom trigger), where they move the caret instead
-- **Type characters**: Jump to the best-matching item in the current level
+- **Type characters**: Jump to the best-matching item in the current level.
+  Typing into the text input trigger of a closed dropdown opens it at the
+  best match for the text typed
 
 While text is being composed with an IME, in a searchable dropdown’s input
 or a text field in a custom trigger, the dropdown ignores every keydown
