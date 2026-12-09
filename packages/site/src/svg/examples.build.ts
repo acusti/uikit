@@ -18,7 +18,7 @@ import {
 import { createOptimizer } from '../../../vite-plugin-svg-react/src/optimize.js';
 import { highlight } from '../live/highlight.js';
 import { highlightXML } from './highlight.js';
-import { getSVGTraits } from './traits.js';
+import { getRenderedHeight, getSVGTraits } from './traits.js';
 import { getVariantKey, VARIANTS } from './variants.js';
 
 /** the examples, from the site root */
@@ -65,14 +65,7 @@ export const examples = await Promise.all(
                         {
                             highlighted: highlight(code),
                             ...traits,
-                            // the root’s height as the component renders it:
-                            // dimensions off removes it, and icon makes it
-                            // 1em (the plugin’s README, under svg)
-                            renderedHeight: variant.dimensions
-                                ? variant.icon
-                                    ? '1em'
-                                    : traits.height
-                                : null,
+                            renderedHeight: getRenderedHeight(variant, traits.height),
                             variant,
                         },
                     ];

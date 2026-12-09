@@ -21,6 +21,19 @@ const CSS_COMMENT = /\/\*[\s\S]*?\*\//g;
 const isLabel = (name: string) =>
     name === 'id' || name === 'class' || /^(?:aria|data)-/.test(name);
 
+/**
+ * the root’s height as the generated component renders it: dimensions off
+ * removes it, and icon makes it 1em; otherwise it’s the root’s own (the
+ * plugin’s README, under svg)
+ */
+export function getRenderedHeight(
+    { dimensions, icon }: { dimensions: boolean; icon: boolean },
+    height: null | string,
+): null | string {
+    if (!dimensions) return null;
+    return icon ? '1em' : height;
+}
+
 export function getSVGTraits(svg: string): SVGTraits {
     const root = parseSVG(svg);
     return {
