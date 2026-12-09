@@ -241,9 +241,8 @@ export const getDeepestExpandedItem = (
 export const isItemExpanded = (item: HTMLElement) =>
     item.getAttribute('aria-expanded') === 'true';
 
-// The dropdown’s focusable trigger: the root’s first child if it’s focusable
-// itself, else the first focusable element within it. This is where DOM focus
-// stays while the menu is open, so it’s what carries aria-activedescendant.
+// the dropdown’s focusable trigger: the root’s first child if it’s focusable
+// itself, else the first focusable element within it
 export const getTriggerElement = (
     dropdownElement: MaybeHTMLElement,
 ): MaybeHTMLElement => {
@@ -252,6 +251,31 @@ export const getTriggerElement = (
     return firstChild.matches(FOCUSABLE_SELECTOR)
         ? firstChild
         : (firstChild.querySelector(FOCUSABLE_SELECTOR) as MaybeHTMLElement);
+};
+
+// Whether an open dropdown holds DOM focus in its popup, which it does when it
+// has items and its trigger has no text input.
+//
+// 1. Text input: a combobox, or a textbox in a custom trigger, needs the
+//    focus for typing and supports aria-activedescendant, so it keeps both.
+// 2. Anything else: aria-activedescendant isn’t supported on a button or a
+//    menuitem, so the popup (a menu, or a listbox) takes the focus and the
+//    attribute, as in the APG “Actions Menu Button Example Using
+//    aria-activedescendant”.
+//
+// It’s marked on the open body with tabindex="-1", which makes it focusable.
+export const isPopupFocusHolder = (bodyElement: Element | null) =>
+    bodyElement?.getAttribute('tabindex') === '-1';
+
+// The element that carries aria-activedescendant while the dropdown is open:
+// the popup or the trigger (see isPopupFocusHolder). It’s also where the focus
+// is, except in a popup opened on mount or on hover, which takes the focus at
+// the first key it handles.
+export const getFocusHolder = (dropdownElement: MaybeHTMLElement): MaybeHTMLElement => {
+    const bodyElement = getBodyElement(dropdownElement);
+    return isPopupFocusHolder(bodyElement)
+        ? bodyElement
+        : getTriggerElement(dropdownElement);
 };
 
 // An id for an item, derived from its position: the body’s own id (from the
@@ -310,26 +334,27 @@ export const ensureItemId = (
 };
 
 // The highlight is one piece of state kept in two places: data-ukt-active,
-// which this engine and consumer CSS read, and the trigger’s
+// which this engine and consumer CSS read, and the focus holder’s
 // aria-activedescendant, which assistive technology reads. Everything that
 // writes the first is below and re-derives the second, so a call site can move
 // the highlight without having to remember to move the reference too.
 
-// Point the trigger’s aria-activedescendant at the deepest active item, or
-// remove it when nothing is active. DOM focus never leaves the trigger while
-// the menu is open — the highlight is a data attribute, not focus — so without
-// this every arrow key, typeahead jump, and hover is silent to a screen reader.
+// Point the focus holder’s aria-activedescendant at the deepest active item,
+// or remove it when nothing is active. DOM focus never moves onto the items —
+// the highlight is a data attribute, not focus — so without this every arrow
+// key, typeahead jump, and hover is silent to a screen reader. A submenu’s
+// items are DOM descendants of the popup, so the popup can point at them too.
 // Derived from the DOM rather than passed a target, so it stays correct
 // wherever active state is mutated.
 export const syncActiveDescendant = (dropdownElement: MaybeHTMLElement) => {
-    const trigger = getTriggerElement(dropdownElement);
-    if (!trigger) return;
+    const focusHolder = getFocusHolder(dropdownElement);
+    if (!focusHolder) return;
     const activeItem = getActiveItemElement(dropdownElement);
     if (!activeItem) {
-        trigger.removeAttribute('aria-activedescendant');
+        focusHolder.removeAttribute('aria-activedescendant');
         return;
     }
-    trigger.setAttribute(
+    focusHolder.setAttribute(
         'aria-activedescendant',
         ensureItemId(dropdownElement, activeItem),
     );

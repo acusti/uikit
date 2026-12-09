@@ -571,23 +571,40 @@ describe('@acusti/dropdown', () => {
                 </Dropdown>,
             );
 
-        it('points the trigger at the active item as the highlight moves', async () => {
+        it('points the menu at the active item as the highlight moves', async () => {
             const user = userEvent.setup();
             renderMenu();
 
             const trigger = screen.getByRole('button', { name: 'Menu' });
             await user.click(trigger);
-            expect(trigger.hasAttribute('aria-activedescendant')).toBe(false);
+            const menu = screen.getByRole('menu', { name: 'Menu' });
+            expect(menu.hasAttribute('aria-activedescendant')).toBe(false);
 
             await user.keyboard('{ArrowDown}');
             const one = screen.getByText('One');
             expect(one.id).toBeTruthy();
-            expect(trigger.getAttribute('aria-activedescendant')).toBe(one.id);
+            expect(menu.getAttribute('aria-activedescendant')).toBe(one.id);
 
             await user.keyboard('{ArrowDown}');
-            expect(trigger.getAttribute('aria-activedescendant')).toBe(
+            expect(menu.getAttribute('aria-activedescendant')).toBe(
                 screen.getByText('Two').id,
             );
+            // aria-activedescendant isn’t supported on a button
+            expect(trigger.hasAttribute('aria-activedescendant')).toBe(false);
+        });
+
+        it('points the menu at the item the pointer highlights', async () => {
+            const user = userEvent.setup();
+            renderMenu();
+
+            await user.click(screen.getByRole('button', { name: 'Menu' }));
+            await user.hover(screen.getByText('Three'));
+
+            expect(
+                screen
+                    .getByRole('menu', { name: 'Menu' })
+                    .getAttribute('aria-activedescendant'),
+            ).toBe(screen.getByText('Three').id);
         });
 
         it('derives item ids from the body id plus an index path', async () => {
@@ -636,10 +653,12 @@ describe('@acusti/dropdown', () => {
                 </Dropdown>,
             );
 
-            const trigger = screen.getByRole('button', { name: 'Format' });
-            await user.click(trigger);
+            await user.click(screen.getByRole('button', { name: 'Format' }));
+            // the top-level menu holds the focus throughout, and a submenu’s
+            // items are its descendants too
+            const menu = screen.getByRole('menu', { name: 'Format' });
             await user.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');
-            expect(trigger.getAttribute('aria-activedescendant')).toBe(
+            expect(menu.getAttribute('aria-activedescendant')).toBe(
                 screen.getByText('Left').id,
             );
 
@@ -647,23 +666,24 @@ describe('@acusti/dropdown', () => {
 
             // the parent item keeps the highlight after collapsing
             const parentItem = screen.getByText('Align').closest('li')!;
-            expect(trigger.getAttribute('aria-activedescendant')).toBe(parentItem.id);
+            expect(menu.getAttribute('aria-activedescendant')).toBe(parentItem.id);
         });
 
         it('clears the reference when the dropdown closes', async () => {
             const user = userEvent.setup();
             renderMenu();
 
-            const trigger = screen.getByRole('button', { name: 'Menu' });
-            await user.click(trigger);
+            await user.click(screen.getByRole('button', { name: 'Menu' }));
             await user.keyboard('{ArrowDown}');
-            expect(trigger.getAttribute('aria-activedescendant')).toBeTruthy();
+            expect(
+                screen.getByRole('menu').getAttribute('aria-activedescendant'),
+            ).toBeTruthy();
 
             await user.keyboard('{Escape}');
 
             // the body unmounts on close, so a stale id would dangle
             await waitFor(() =>
-                expect(trigger.hasAttribute('aria-activedescendant')).toBe(false),
+                expect(document.querySelector('[aria-activedescendant]')).toBeNull(),
             );
         });
 
@@ -671,15 +691,15 @@ describe('@acusti/dropdown', () => {
             const user = userEvent.setup();
             renderMenu({ allowCreate: true });
 
-            const trigger = screen.getByRole('button', { name: 'Menu' });
-            await user.click(trigger);
+            await user.click(screen.getByRole('button', { name: 'Menu' }));
+            const menu = screen.getByRole('menu');
             await user.keyboard('{ArrowDown}');
-            expect(trigger.getAttribute('aria-activedescendant')).toBeTruthy();
+            expect(menu.getAttribute('aria-activedescendant')).toBeTruthy();
 
             // allowCreate requires an exact prefix match, and zzz matches none
             await user.keyboard('zzz');
 
-            expect(trigger.hasAttribute('aria-activedescendant')).toBe(false);
+            expect(menu.hasAttribute('aria-activedescendant')).toBe(false);
         });
 
         it('points a searchable dropdown’s input at the active option', async () => {
@@ -700,16 +720,20 @@ describe('@acusti/dropdown', () => {
             expect(input.getAttribute('aria-activedescendant')).toBe(
                 screen.getByText('Arizona').id,
             );
+            // a combobox keeps the focus, so the listbox carries no reference
+            expect(document.activeElement).toBe(input);
+            expect(
+                screen.getByRole('listbox').hasAttribute('aria-activedescendant'),
+            ).toBe(false);
         });
 
         it('points at the revealed value when the body opens', async () => {
             const user = userEvent.setup();
             renderMenu({ value: 'two' });
 
-            const trigger = screen.getByRole('button', { name: 'Menu' });
-            await user.click(trigger);
+            await user.click(screen.getByRole('button', { name: 'Menu' }));
 
-            expect(trigger.getAttribute('aria-activedescendant')).toBe(
+            expect(screen.getByRole('menu').getAttribute('aria-activedescendant')).toBe(
                 screen.getByText('Two').id,
             );
         });
@@ -727,11 +751,12 @@ describe('@acusti/dropdown', () => {
                 </Dropdown>,
             );
 
-            const trigger = screen.getByRole('button', { name: 'Menu' });
-            await user.click(trigger);
+            await user.click(screen.getByRole('button', { name: 'Menu' }));
             await user.keyboard('{ArrowDown}');
 
-            expect(trigger.getAttribute('aria-activedescendant')).toBe('my-item');
+            expect(screen.getByRole('menu').getAttribute('aria-activedescendant')).toBe(
+                'my-item',
+            );
         });
 
         it('re-derives a generated id when the list is filtered under it', async () => {
@@ -747,7 +772,7 @@ describe('@acusti/dropdown', () => {
             );
             const { rerender } = render(<Filterable hideFirst={false} />);
 
-            const trigger = screen.getByRole('button', { name: 'Menu' });
+            const menu = screen.getByRole('menu');
             await user.keyboard('{ArrowDown}{ArrowDown}');
             const body = document.querySelector('.uktdropdown-body')!;
             expect(screen.getByText('Two').id).toBe(`${body.id}-1`);
@@ -759,7 +784,7 @@ describe('@acusti/dropdown', () => {
 
             const two = screen.getByText('Two');
             expect(two.id).toBe(`${body.id}-0`);
-            expect(trigger.getAttribute('aria-activedescendant')).toBe(two.id);
+            expect(menu.getAttribute('aria-activedescendant')).toBe(two.id);
             expect(document.querySelectorAll(`[id="${two.id}"]`)).toHaveLength(1);
         });
 
@@ -776,16 +801,16 @@ describe('@acusti/dropdown', () => {
             );
             const { rerender } = render(<Filterable hideTwo={false} />);
 
-            const trigger = screen.getByRole('button', { name: 'Menu' });
+            const menu = screen.getByRole('menu');
             await user.keyboard('{ArrowDown}{ArrowDown}');
-            expect(trigger.getAttribute('aria-activedescendant')).toBe(
+            expect(menu.getAttribute('aria-activedescendant')).toBe(
                 screen.getByText('Two').id,
             );
 
             rerender(<Filterable hideTwo />);
 
             // the highlighted item left the DOM, so the reference would dangle
-            expect(trigger.hasAttribute('aria-activedescendant')).toBe(false);
+            expect(menu.hasAttribute('aria-activedescendant')).toBe(false);
         });
 
         it('gives an item added to an already-open body an id when it activates', async () => {
@@ -811,12 +836,321 @@ describe('@acusti/dropdown', () => {
                 </Dropdown>,
             );
 
-            const trigger = screen.getByRole('button', { name: 'Menu' });
             await user.keyboard('{ArrowDown}{ArrowDown}');
 
             const two = screen.getByText('Two');
             expect(two.id).toBeTruthy();
-            expect(trigger.getAttribute('aria-activedescendant')).toBe(two.id);
+            expect(screen.getByRole('menu').getAttribute('aria-activedescendant')).toBe(
+                two.id,
+            );
+        });
+    });
+
+    describe('focus while open', () => {
+        const renderMenu = (props: Partial<Props> = {}) =>
+            render(
+                <div>
+                    <button type="button">Before</button>
+                    <Dropdown {...props}>
+                        Menu
+                        <ul>
+                            <li data-ukt-value="one">One</li>
+                            <li data-ukt-value="two">Two</li>
+                        </ul>
+                    </Dropdown>
+                    <button type="button">After</button>
+                </div>,
+            );
+
+        it.each(['{Enter}', ' ', '{ArrowDown}'])(
+            'moves the focus into the menu when %s opens it',
+            async (key) => {
+                const user = userEvent.setup();
+                renderMenu();
+
+                act(() => screen.getByRole('button', { name: 'Menu' }).focus());
+                await user.keyboard(key);
+
+                expect(document.activeElement).toBe(screen.getByRole('menu'));
+            },
+        );
+
+        it('moves the focus into the menu when a click opens it', async () => {
+            const user = userEvent.setup();
+            renderMenu();
+
+            await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+            expect(document.activeElement).toBe(screen.getByRole('menu'));
+        });
+
+        it('moves the focus into the menu when a click on its label opens it', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown label="Time zone">
+                    <ul>
+                        <li data-ukt-value="one">One</li>
+                    </ul>
+                </Dropdown>,
+            );
+
+            await user.click(screen.getByText('Time zone'));
+
+            expect(document.activeElement).toBe(screen.getByRole('menu'));
+        });
+
+        it('navigates and picks with the keyboard from the menu, then returns the focus to the trigger', async () => {
+            const handleSubmitItem = vi.fn<(payload: Item) => void>();
+            const user = userEvent.setup();
+            renderMenu({ onSubmitItem: handleSubmitItem });
+
+            const trigger = screen.getByRole('button', { name: 'Menu' });
+            act(() => trigger.focus());
+            await user.keyboard('{Enter}{ArrowDown}{ArrowDown}{Enter}');
+            await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+            expect(handleSubmitItem).toHaveBeenCalledWith(
+                expect.objectContaining({ value: 'two' }),
+            );
+            expect(document.activeElement).toBe(trigger);
+        });
+
+        it('returns the focus to the trigger when a click picks an item', async () => {
+            const user = userEvent.setup();
+            renderMenu();
+
+            const trigger = screen.getByRole('button', { name: 'Menu' });
+            await user.click(trigger);
+            await user.click(screen.getByText('One'));
+            await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+            expect(document.activeElement).toBe(trigger);
+        });
+
+        it('closes the menu and moves on past the dropdown on Tab', async () => {
+            const user = userEvent.setup();
+            renderMenu();
+
+            await user.click(screen.getByRole('button', { name: 'Menu' }));
+            await user.tab();
+
+            expect(screen.queryByRole('menu')).toBeNull();
+            expect(document.activeElement).toBe(
+                screen.getByRole('button', { name: 'After' }),
+            );
+        });
+
+        it('closes the menu and returns to the trigger on Shift+Tab', async () => {
+            const user = userEvent.setup();
+            renderMenu();
+
+            const trigger = screen.getByRole('button', { name: 'Menu' });
+            await user.click(trigger);
+            await user.tab({ shift: true });
+
+            expect(screen.queryByRole('menu')).toBeNull();
+            expect(document.activeElement).toBe(trigger);
+        });
+
+        it('leaves the focus where an item’s action moved it', async () => {
+            const user = userEvent.setup();
+            render(
+                <div>
+                    <input aria-label="Find" type="text" />
+                    <Dropdown>
+                        Edit
+                        <ul>
+                            <li data-ukt-value="find">
+                                <button
+                                    onClick={() =>
+                                        screen
+                                            .getByRole('textbox', { name: 'Find' })
+                                            .focus()
+                                    }
+                                    type="button"
+                                >
+                                    Find…
+                                </button>
+                            </li>
+                        </ul>
+                    </Dropdown>
+                </div>,
+            );
+
+            await user.click(screen.getByRole('button', { name: 'Edit' }));
+            await user.keyboard('{ArrowDown}{Enter}');
+            await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+            expect(document.activeElement).toBe(
+                screen.getByRole('textbox', { name: 'Find' }),
+            );
+        });
+
+        it('leaves the focus where it is when the menu opens on mount', () => {
+            renderMenu({ isOpenOnMount: true });
+
+            expect(screen.getByRole('menu')).toBeTruthy();
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it('leaves the focus where it is when the menu opens on hover', async () => {
+            const user = userEvent.setup();
+            renderMenu({ openOnHover: true });
+
+            const before = screen.getByRole('button', { name: 'Before' });
+            act(() => before.focus());
+            await user.hover(screen.getByRole('button', { name: 'Menu' }));
+
+            expect(screen.getByRole('menu')).toBeTruthy();
+            expect(document.activeElement).toBe(before);
+        });
+
+        it('returns the focus to the trigger when a click on its label closes it', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown label="Time zone">
+                    <ul>
+                        <li data-ukt-value="one">One</li>
+                    </ul>
+                </Dropdown>,
+            );
+
+            await user.click(screen.getByText('Time zone'));
+            await user.click(screen.getByText('Time zone'));
+
+            expect(screen.queryByRole('menu')).toBeNull();
+            expect(document.activeElement).toBe(screen.getByRole('button'));
+        });
+
+        it('returns the focus to the trigger when a press on an item is released outside', async () => {
+            const user = userEvent.setup();
+            render(
+                <div>
+                    <p>Outside</p>
+                    <Dropdown>
+                        Menu
+                        <ul>
+                            <li data-ukt-value="one">One</li>
+                        </ul>
+                    </Dropdown>
+                </div>,
+            );
+
+            const trigger = screen.getByRole('button', { name: 'Menu' });
+            await user.click(trigger);
+            await user.pointer([
+                { keys: '[MouseLeft>]', target: screen.getByText('One') },
+                { target: screen.getByText('Outside') },
+                { keys: '[/MouseLeft]' },
+            ]);
+
+            expect(screen.queryByRole('menu')).toBeNull();
+            expect(document.activeElement).toBe(trigger);
+        });
+
+        it('moves on to the next control on Tab from a control in the menu body, leaving it open', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown>
+                    Menu
+                    <div>
+                        <input aria-label="Filter" type="text" />
+                        <ul>
+                            <li data-ukt-value="one">One</li>
+                        </ul>
+                        <button type="button">Done</button>
+                    </div>
+                </Dropdown>,
+            );
+
+            await user.click(screen.getByRole('button', { name: 'Menu' }));
+            await user.click(screen.getByRole('textbox', { name: 'Filter' }));
+            await user.tab();
+
+            expect(screen.getByRole('menu')).toBeTruthy();
+            expect(document.activeElement).toBe(
+                screen.getByRole('button', { name: 'Done' }),
+            );
+        });
+
+        it.each<[string, Partial<Props>]>([
+            ['opens on hover', { openOnHover: true }],
+            ['opens on mount', { isOpenOnMount: true }],
+        ])(
+            'moves the focus into a menu that %s at its first navigation key',
+            async (_, props) => {
+                const user = userEvent.setup();
+                renderMenu(props);
+
+                const trigger = screen.getByRole('button', { name: 'Menu' });
+                act(() => trigger.focus());
+                if (props.openOnHover === true) await user.hover(trigger);
+                const menu = screen.getByRole('menu');
+                expect(document.activeElement).toBe(trigger);
+
+                await user.keyboard('{ArrowDown}');
+
+                expect(document.activeElement).toBe(menu);
+                expect(menu.getAttribute('aria-activedescendant')).toBe(
+                    screen.getByText('One').id,
+                );
+            },
+        );
+
+        // the keys reach the menu from anywhere, so the first one pulls the
+        // focus in only from the trigger or from nowhere
+        it('leaves the focus in a text field elsewhere when the keys it takes reach a menu open on hover', async () => {
+            const user = userEvent.setup();
+            render(
+                <div>
+                    <input aria-label="Search" type="text" />
+                    <Dropdown openOnHover>
+                        Menu
+                        <ul>
+                            <li data-ukt-value="one">One</li>
+                            <li data-ukt-value="two">Two</li>
+                        </ul>
+                    </Dropdown>
+                </div>,
+            );
+
+            const search = screen.getByRole('textbox', { name: 'Search' });
+            act(() => search.focus());
+            await user.hover(screen.getByRole('button', { name: 'Menu' }));
+            expect(screen.getByRole('menu')).toBeTruthy();
+
+            await user.keyboard('{ArrowDown}');
+
+            expect(document.activeElement).toBe(search);
+        });
+
+        it('moves the focus into a menu open on mount at its first key when nothing has focus', async () => {
+            const user = userEvent.setup();
+            renderMenu({ isOpenOnMount: true });
+            const menu = screen.getByRole('menu');
+            expect(document.activeElement).toBe(document.body);
+
+            await user.keyboard('{ArrowDown}');
+
+            expect(document.activeElement).toBe(menu);
+        });
+
+        it('leaves the focus on the trigger of a hasItems={false} dialog, which has no active descendant', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown hasItems={false}>
+                    Settings
+                    <p>Nothing to choose here</p>
+                </Dropdown>,
+            );
+
+            const trigger = screen.getByRole('button', { name: 'Settings' });
+            await user.click(trigger);
+            await user.keyboard('{ArrowDown}');
+
+            expect(screen.getByRole('dialog')).toBeTruthy();
+            expect(document.activeElement).toBe(trigger);
+            expect(document.querySelector('[aria-activedescendant]')).toBeNull();
         });
     });
 
@@ -4665,13 +4999,13 @@ describe('@acusti/dropdown', () => {
                 </Dropdown>,
             );
 
-            const trigger = screen.getByRole('button', { name: 'Menu' });
-            await user.click(trigger);
-            fireEvent.keyDown(trigger, { key: 'ArrowDown' });
-            fireEvent.keyDown(trigger, { key: 'ArrowDown', repeat: true });
-            fireEvent.keyDown(trigger, { key: 'ArrowDown', repeat: true });
+            await user.click(screen.getByRole('button', { name: 'Menu' }));
+            const menu = screen.getByRole('menu');
+            fireEvent.keyDown(menu, { key: 'ArrowDown' });
+            fireEvent.keyDown(menu, { key: 'ArrowDown', repeat: true });
+            fireEvent.keyDown(menu, { key: 'ArrowDown', repeat: true });
 
-            expect(trigger.getAttribute('aria-activedescendant')).toBe(
+            expect(menu.getAttribute('aria-activedescendant')).toBe(
                 screen.getByText('Three').id,
             );
         });
@@ -5524,7 +5858,7 @@ describe('@acusti/dropdown', () => {
             expect(document.activeElement).toBe(search);
         });
 
-        it('does not move the focus to the trigger when a submit closes a dropdown with items', async () => {
+        it('returns the focus to the trigger when a submit closes a dropdown with items from a control in its body', async () => {
             const user = userEvent.setup();
             render(
                 <Dropdown>
@@ -5549,7 +5883,7 @@ describe('@acusti/dropdown', () => {
             await user.keyboard('{Enter}');
             await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 
-            expect(document.activeElement).not.toBe(trigger);
+            expect(document.activeElement).toBe(trigger);
         });
     });
 

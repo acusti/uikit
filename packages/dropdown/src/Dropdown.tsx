@@ -40,6 +40,7 @@ import {
     expandItem,
     getActiveItemElement,
     getDeepestExpandedItem,
+    getFocusHolder,
     getItemElements,
     getItemForTarget,
     getItemPath,
@@ -54,6 +55,7 @@ import {
     isItemExpanded,
     isMultilineTextField,
     isPointInTriangle,
+    isPopupFocusHolder,
     isSubmitKey,
     LIST_CONTAINER_SELECTOR,
     type Point,
@@ -465,6 +467,16 @@ function RootDropdown({
     const safeAreaTimerRef = useRef<null | TimeoutID>(null);
     const wasInSafeAreaRef = useRef<boolean>(false);
     const hoverCloseTimerRef = useRef<null | TimeoutID>(null);
+    // Whether the open in progress came from a press, a key, or the menubar
+    // with the focus in the bar, and so moves the focus into a popup that
+    // holds it (see handleBodyRef). Opening on mount or on hover leaves the
+    // focus where it is until the menu’s first key (see focusPopupForKeyboard).
+    const shouldFocusPopupRef = useRef(false);
+    // Whether the latest press in the dropdown opened a menu that takes the
+    // focus, read twice: the click ending the press mustn’t activate the label
+    // (see handleLabelClick), and the menu takes the focus without a ring (see
+    // handleBodyRef). Every close clears it.
+    const isPopupOpeningPressRef = useRef(false);
 
     // isOpen is read outside render by this component’s pointer handlers, the
     // document-level listeners attached in handleRef, the keydown handler
@@ -485,7 +497,7 @@ function RootDropdown({
     // every render while open may have rearranged the items. useLayoutEffect
     // over useEffect so the id and reference to it are always committed
     // together: a passive effect would leave a window where the a11y tree has
-    // the trigger pointing at an item that is no longer in the document.
+    // the focus holder pointing at an item that is no longer in the document.
     useLayoutEffect(() => {
         if (isOpen) syncActiveDescendant(dropdownElement);
     });
@@ -764,10 +776,37 @@ function RootDropdown({
         }
     };
 
-    const closeDropdown = (options?: { keepMenubarEngaged?: boolean }) => {
-        // the body (and its items) unmount on close, so the trigger would
-        // otherwise keep pointing at an id that no longer exists
-        getTriggerElement(dropdownElement)?.removeAttribute('aria-activedescendant');
+    const focusTrigger = () => {
+        getTriggerElement(dropdownElement)?.focus();
+    };
+
+    // whether the popup takes the focus while open (see isPopupFocusHolder)
+    const canPopupHoldFocus = () => hasItems && !inputElementRef.current;
+
+    const closeDropdown = (options?: {
+        keepFocus?: boolean;
+        keepMenubarEngaged?: boolean;
+    }) => {
+        // The body unmounts on close, taking the focus with it if it’s there
+        // (in a menu that holds it, or in a hasItems={false} body’s controls),
+        // so hand it to the trigger, as Escape does. An outside mousedown
+        // passes keepFocus, since it moves the focus itself.
+        const activeElement = dropdownElement?.ownerDocument.activeElement;
+        if (
+            !options?.keepFocus &&
+            activeElement &&
+            isInOwnBody(dropdownElement, activeElement)
+        ) {
+            focusTrigger();
+        }
+        // the body (and its items) unmount on close, so a trigger holding
+        // the focus would otherwise keep pointing at an id that no longer exists
+        getFocusHolder(dropdownElement)?.removeAttribute('aria-activedescendant');
+        shouldFocusPopupRef.current = false;
+        // an Escape, Tab or outside close ends a press-opened menu without the
+        // label click that would clear this, which would leave the next keyboard
+        // open focused as if by the pointer, with no ring
+        isPopupOpeningPressRef.current = false;
         setIsOpen(false);
         endOpeningPress();
         mouseDownPositionRef.current = null;
@@ -825,10 +864,6 @@ function RootDropdown({
         }, HOVER_CLOSE_DELAY);
     };
 
-    const focusTrigger = () => {
-        getTriggerElement(dropdownElement)?.focus();
-    };
-
     // Register with an enclosing Menubar (one open menu at a time, ←/→
     // moves between menus, hover-to-switch once any menu is open). Closing
     // goes through closeDropdown so pending timers (submenu disclosure,
@@ -849,6 +884,15 @@ function RootDropdown({
             // pointer/key handlers, so it enforces props.disabled itself
             open: () => {
                 if (disabled) return;
+                // The menu takes the focus only from inside the bar (an open
+                // menu or a trigger). A hover can switch menus while the focus
+                // is somewhere else entirely, such as a text field, and it
+                // stays there.
+                const { activeElement } = dropdownElement.ownerDocument;
+                shouldFocusPopupRef.current = Boolean(
+                    activeElement &&
+                    dropdownElement.closest('[role="menubar"]')?.contains(activeElement),
+                );
                 setIsOpen(true);
             },
         });
@@ -899,18 +943,6 @@ function RootDropdown({
             // A short timeout before closing is better UX when user selects an item so dropdown
             // doesn’t close before expected. It also enables using <Link />s in the dropdown body.
             closingTimerRef.current = setTimeout(() => {
-                // The body of a hasItems={false} dropdown can hold the focus
-                // (the input Enter was pressed in, the form’s Save button),
-                // which would be lost along with the body. Hand it to the
-                // trigger first, as Escape does
-                const activeElement = dropdownElement?.ownerDocument.activeElement;
-                if (
-                    !hasItems &&
-                    activeElement &&
-                    isInOwnBody(dropdownElement, activeElement)
-                ) {
-                    focusTrigger();
-                }
                 closeDropdown();
             }, 90);
         }
@@ -1125,8 +1157,17 @@ function RootDropdown({
     // a link in a new tab
     const handleMouseDown = (event: ReactMouseEvent<HTMLElement>) => {
         if (onMouseDown) onMouseDown(event);
+        isPopupOpeningPressRef.current = false;
         if (disabled || isOpenRef.current || event.button !== 0) return;
 
+        // The body mounts and takes the focus before this press’s default
+        // action, which would then move the focus onto the trigger. A trigger
+        // with a text input keeps the focus, so it keeps that default too.
+        if (canPopupHoldFocus()) {
+            event.preventDefault();
+            isPopupOpeningPressRef.current = true;
+        }
+        shouldFocusPopupRef.current = true;
         setIsOpen(true);
         isOpeningRef.current = true;
         mouseDownPositionRef.current = {
@@ -1204,6 +1245,34 @@ function RootDropdown({
         submitOnGestureClick(event);
     };
 
+    // An open on mount or on hover leaves the focus where it is, so the popup
+    // carries aria-activedescendant without the focus, and a screen reader
+    // announces none of the highlight’s moves. The first key the open menu
+    // handles brings the focus in, but only from its trigger or from nowhere
+    // (the document body): a text field elsewhere that the keys reach keeps
+    // it.
+    const focusPopupForKeyboard = () => {
+        const focusHolder = getFocusHolder(dropdownElement);
+        // the holder is the trigger when the body isn’t marked, and a trigger
+        // can carry tabindex="-1" too, so it has to be the body itself
+        if (
+            !dropdownElement ||
+            !focusHolder?.matches(BODY_SELECTOR) ||
+            !isPopupFocusHolder(focusHolder)
+        ) {
+            return;
+        }
+        const { activeElement, body: documentBody } = dropdownElement.ownerDocument;
+        if (activeElement && focusHolder.contains(activeElement)) return;
+        if (
+            activeElement == null ||
+            activeElement === documentBody ||
+            dropdownElement.contains(activeElement)
+        ) {
+            focusHolder.focus({ preventScroll: true });
+        }
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
         const { altKey, ctrlKey, key, metaKey } = event;
         const eventTarget = event.target as HTMLElement;
@@ -1218,6 +1287,7 @@ function RootDropdown({
             event.stopPropagation();
             event.preventDefault();
             currentInputMethodRef.current = 'keyboard';
+            if (isOpenRef.current) focusPopupForKeyboard();
         };
 
         const isEventTargetingDropdown = dropdownElement.contains(eventTarget);
@@ -1253,7 +1323,10 @@ function RootDropdown({
                 // On the press, not on the repeats of a held key, or the key
                 // that closed the dropdown from its trigger would open it
                 // again, and close it again, for as long as it is held
-                if (!event.repeat) setIsOpen(true);
+                if (!event.repeat) {
+                    shouldFocusPopupRef.current = true;
+                    setIsOpen(true);
+                }
             }
             return;
         }
@@ -1302,6 +1375,22 @@ function RootDropdown({
 
                 return;
             }
+        }
+
+        // Tab leaves a menu that holds the focus, as it would leave the
+        // trigger. Closing hands the focus back to the trigger, so Tab moves
+        // on from there, and Shift+Tab, which would otherwise land on the
+        // trigger and leave the menu open, stays on it. From a control in the
+        // menu’s body, Tab moves between controls as usual.
+        if (
+            key === 'Tab' &&
+            isInOwnBody(dropdownElement, eventTarget) &&
+            eventTarget.matches(BODY_SELECTOR) &&
+            isPopupFocusHolder(eventTarget)
+        ) {
+            if (event.shiftKey) event.preventDefault();
+            closeDropdown();
+            return;
         }
 
         // A hasItems={false} dropdown has no item for Enter and Space to
@@ -1496,6 +1585,20 @@ function RootDropdown({
         handleSubmitItem(event);
     };
 
+    // A click on the label’s text focuses the trigger (the label’s activation
+    // behavior), which would take the focus from the menu that the click’s
+    // press just opened, so that click doesn’t activate the label. Any other
+    // click does: a press that closes the menu from the label text has
+    // already blurred it, and the activation puts the focus on the trigger.
+    // A trigger with a text input keeps the focus, so it’s never cancelled.
+    const handleLabelClick = (event: ReactMouseEvent<HTMLLabelElement>) => {
+        const isPopupOpeningPress = isPopupOpeningPressRef.current;
+        isPopupOpeningPressRef.current = false;
+        if (!isPopupOpeningPress) return;
+        if (getTriggerElement(dropdownElement)?.contains(event.target as Node)) return;
+        event.preventDefault();
+    };
+
     const handleRef = (ref: HTMLDivElement | null): (() => void) | undefined => {
         setDropdownElement(ref);
         if (!ref) return;
@@ -1516,7 +1619,7 @@ function RootDropdown({
             const eventTarget = target as HTMLElement;
             if (!ref.contains(eventTarget)) {
                 // Close dropdown on an outside click
-                closeDropdown();
+                closeDropdown({ keepFocus: true });
             }
         };
 
@@ -1645,6 +1748,11 @@ function RootDropdown({
         consumerOwnsARIASelectedRef.current =
             ref.querySelector('[aria-selected]') != null;
         annotateSubtree(ref, popupRole);
+        // a menu whose trigger has no text input holds the focus while open
+        // (see isPopupFocusHolder), so it has to be focusable, and it’s
+        // marked before the reveal below points it at the current value
+        const isFocusHolder = canPopupHoldFocus();
+        if (isFocusHolder) ref.tabIndex = -1;
         // The Popover API is Baseline 2024, so showPopover() needs no feature
         // detection; the latch above is what keeps it off an already-shown
         // popover, which would throw.
@@ -1669,6 +1777,19 @@ function RootDropdown({
                 setActiveItem({ dropdownElement, element: selectedItem });
             }
         }
+        if (isFocusHolder && shouldFocusPopupRef.current) {
+            // The opening press’s mousedown is prevented, so this is the first
+            // focus after it, and Chromium’s :focus-visible heuristic would
+            // ring the menu whenever nothing, or something focused by keyboard,
+            // had focus before the click. focusVisible: false says it’s a
+            // pointer open; a browser without the option ignores it.
+            ref.focus(
+                isPopupOpeningPressRef.current
+                    ? { focusVisible: false, preventScroll: true }
+                    : { preventScroll: true },
+            );
+        }
+        shouldFocusPopupRef.current = false;
     };
 
     // The popup body is named by whatever names the trigger. props.label is
@@ -1764,8 +1885,11 @@ function RootDropdown({
     if (label != null) {
         bodyLabelledBy = labelId;
         trigger = (
+            // the click handler only cancels the label’s own activation
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
             <label
                 className="uktdropdown-label"
+                onClick={handleLabelClick}
                 role={isMenubarMember ? 'none' : undefined}
             >
                 <div
