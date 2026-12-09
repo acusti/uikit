@@ -7,6 +7,7 @@ import {
     StrictMode,
     type SubmitEvent,
     useEffect,
+    useState,
 } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -4242,6 +4243,153 @@ describe('@acusti/dropdown', () => {
         await user.keyboard('{Escape}');
         expect(screen.queryByRole('listbox')).toBe(null);
         expect(document.activeElement).toBe(input);
+    });
+
+    describe('typing into a closed text input trigger', () => {
+        const items = (
+            <ul>
+                <li>Cyan</li>
+                <li>Magenta</li>
+                <li>Yellow</li>
+            </ul>
+        );
+
+        // a searchable dropdown’s popup is a listbox, a custom trigger’s a menu
+        const queryPopup = () =>
+            screen.queryByRole('listbox') ?? screen.queryByRole('menu');
+
+        // the trigger input, focused with the list closed: Escape closes it
+        // and leaves the focus where it was
+        const focusClosed = async (user: ReturnType<typeof userEvent.setup>) => {
+            const input =
+                screen.queryByRole<HTMLInputElement>('combobox') ??
+                screen.getByRole<HTMLInputElement>('textbox');
+            await user.click(input);
+            await user.keyboard('{Escape}');
+            expect(queryPopup()).toBeNull();
+            expect(document.activeElement).toBe(input);
+            return input;
+        };
+
+        // the generated search input, and a custom trigger that is a text
+        // input, which the dropdown sources its value from the same way
+        const triggers = [
+            [
+                'a searchable dropdown’s input',
+                () =>
+                    render(
+                        <Dropdown isSearchable label="Ink">
+                            {items}
+                        </Dropdown>,
+                    ),
+            ],
+            [
+                'a custom text input trigger',
+                () =>
+                    render(
+                        <Dropdown label="Ink">
+                            <input type="text" />
+                            {items}
+                        </Dropdown>,
+                    ),
+            ],
+        ] as const;
+
+        it.each(triggers)('opens on the typed text in %s', async (_, renderDropdown) => {
+            const user = userEvent.setup();
+            renderDropdown();
+
+            const input = await focusClosed(user);
+            await user.keyboard('y');
+            expect(input.value).toBe('y');
+            expect(screen.getByText('Yellow').hasAttribute('data-ukt-active')).toBe(true);
+        });
+
+        it.each(triggers)(
+            'types a space into %s and opens',
+            async (_, renderDropdown) => {
+                const user = userEvent.setup();
+                renderDropdown();
+
+                const input = await focusClosed(user);
+                await user.keyboard(' ');
+                expect(input.value).toBe(' ');
+                expect(queryPopup()).not.toBeNull();
+            },
+        );
+
+        it('opens on Space in a custom trigger’s button beside its input', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown label="Ink">
+                    <div>
+                        <input type="text" />
+                        <button type="button">Show inks</button>
+                    </div>
+                    {items}
+                </Dropdown>,
+            );
+
+            screen.getByText('Show inks').focus();
+            await user.keyboard(' ');
+            expect(screen.getByRole('menu')).toBeTruthy();
+            expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('');
+        });
+
+        it('opens on Space in a read-only input trigger, which takes no space', async () => {
+            const user = userEvent.setup();
+            render(
+                <Dropdown label="Ink">
+                    <input readOnly type="text" value="Cyan" />
+                    {items}
+                </Dropdown>,
+            );
+
+            screen.getByRole('textbox').focus();
+            await user.keyboard(' ');
+            expect(screen.getByRole('menu')).toBeTruthy();
+            expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Cyan');
+        });
+
+        // React writes a controlled input’s value back whenever it re-renders,
+        // so the dropdown opening on a keystroke must not re-render the
+        // trigger before the consumer’s onChange has taken the new value
+        describe('a controlled text input in a custom trigger', () => {
+            function ControlledSearch({
+                onChange,
+            }: {
+                onChange: (value: string) => void;
+            }) {
+                const [query, setQuery] = useState('');
+                return (
+                    <Dropdown isSearchable label="Ink">
+                        <input
+                            onChange={(event) => {
+                                onChange(event.target.value);
+                                setQuery(event.target.value);
+                            }}
+                            type="text"
+                            value={query}
+                        />
+                        {items}
+                    </Dropdown>
+                );
+            }
+
+            it('keeps every character typed into the closed dropdown', async () => {
+                const handleChange = vi.fn<(value: string) => void>();
+                const user = userEvent.setup();
+                render(<ControlledSearch onChange={handleChange} />);
+
+                const input = await focusClosed(user);
+                await user.keyboard('ye');
+                expect(input.value).toBe('ye');
+                expect(handleChange.mock.calls).toEqual([['y'], ['ye']]);
+                expect(screen.getByText('Yellow').hasAttribute('data-ukt-active')).toBe(
+                    true,
+                );
+            });
+        });
     });
 
     describe('Space and Enter in interactive content (hasItems={false})', () => {

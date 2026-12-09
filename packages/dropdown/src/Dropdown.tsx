@@ -5,6 +5,7 @@ import useKeyboardEvents, {
 } from '@acusti/use-keyboard-events';
 import clsx from 'clsx';
 import {
+    type ChangeEvent,
     Children,
     cloneElement,
     type CSSProperties,
@@ -23,6 +24,7 @@ import {
     useRef,
     useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 import {
     DropdownContext,
@@ -1313,6 +1315,16 @@ function RootDropdown({
             // so the key path has to enforce it too. Only opening is gated —
             // a dropdown disabled while already open still closes on Escape.
             if (disabled) return;
+            // in the trigger’s text input, Space opens the dropdown without
+            // being taken from the input: one that can take a space types it,
+            // and handleChange then highlights the match for the text typed,
+            // while one that can’t (read-only, or a date input) only opens
+            if (key === ' ' && eventTarget === inputElementRef.current) {
+                currentInputMethodRef.current = 'keyboard';
+                // on the press, not on the repeats of a held key
+                if (!event.repeat) setIsOpen(true);
+                return;
+            }
             // Open the dropdown on spacebar, enter, or if isSearchable and user hits the ↑/↓ arrows
             if (
                 key === ' ' ||
@@ -1599,6 +1611,44 @@ function RootDropdown({
         event.preventDefault();
     };
 
+    // Typing in the trigger’s text input opens the dropdown at the match for
+    // the text typed. This is the root’s onChange rather than a native input
+    // listener so that it runs after the input’s own onChange: opening
+    // re-renders the trigger, and a controlled input that hasn’t yet taken
+    // the new value would have the old one written back over the keystroke.
+    // (React dispatches every onInput before any onChange, so onInput here
+    // would still run first.)
+    const handleChange = (event: ChangeEvent<HTMLElement>) => {
+        const input = event.target as HTMLInputElement;
+        if (input !== inputElementRef.current || !dropdownElement) return;
+        // A custom trigger’s text input stays editable when disabled —
+        // aria-disabled doesn’t make an input inert the way the native
+        // attribute on the generated trigger does — so typing in one must
+        // not open the dropdown either
+        if (disabled) return;
+        // Mount the body now, so the text typed into a closed dropdown
+        // highlights its match below
+        if (!isOpenRef.current) flushSync(() => setIsOpen(true));
+
+        const isDeleting = enteredCharactersRef.current.length > input.value.length;
+        enteredCharactersRef.current = input.value;
+        // When deleting text, if there’s already an active item and
+        // input isn’t empty, preserve the active item, else update it
+        if (isDeleting && input.value.length && getActiveItemElement(dropdownElement)) {
+            return;
+        }
+
+        setActiveItem({
+            dropdownElement,
+            event: event.nativeEvent,
+            // If props.allowCreate, only override the input’s value with an
+            // exact text match so user can enter a value not in items
+            isExactMatch: allowCreate,
+            onActiveItem: handleActiveItem,
+            text: enteredCharactersRef.current,
+        });
+    };
+
     const handleRef = (ref: HTMLDivElement | null): (() => void) | undefined => {
         setDropdownElement(ref);
         if (!ref) return;
@@ -1666,38 +1716,6 @@ function RootDropdown({
             ownerDocument.addEventListener('mouseup', handleGlobalMouseUp);
         }
 
-        const handleInput = (event: Event) => {
-            // A custom trigger’s text input stays editable when disabled —
-            // aria-disabled doesn’t make an input inert the way the native
-            // attribute on the generated trigger does — so typing in one must
-            // not open the dropdown either
-            if (disabled) return;
-            if (!isOpenRef.current) setIsOpen(true);
-
-            const input = event.target as HTMLInputElement;
-            const isDeleting = enteredCharactersRef.current.length > input.value.length;
-            enteredCharactersRef.current = input.value;
-            // When deleting text, if there’s already an active item and
-            // input isn’t empty, preserve the active item, else update it
-            if (isDeleting && input.value.length && getActiveItemElement(ref)) {
-                return;
-            }
-
-            setActiveItem({
-                dropdownElement: ref,
-                event,
-                // If props.allowCreate, only override the input’s value with an
-                // exact text match so user can enter a value not in items
-                isExactMatch: allowCreate,
-                onActiveItem: handleActiveItem,
-                text: enteredCharactersRef.current,
-            });
-        };
-
-        if (inputElement) {
-            inputElement.addEventListener('input', handleInput);
-        }
-
         return () => {
             document.removeEventListener('focusin', handleGlobalFocusIn);
             document.removeEventListener('mousedown', handleGlobalMouseDown);
@@ -1707,10 +1725,6 @@ function RootDropdown({
                 ownerDocument.removeEventListener('focusin', handleGlobalFocusIn);
                 ownerDocument.removeEventListener('mousedown', handleGlobalMouseDown);
                 ownerDocument.removeEventListener('mouseup', handleGlobalMouseUp);
-            }
-
-            if (inputElement) {
-                inputElement.removeEventListener('input', handleInput);
             }
         };
     };
@@ -1917,6 +1931,7 @@ function RootDropdown({
                 })}
                 onClick={onClick}
                 role={isMenubarMember ? 'none' : undefined}
+                onChange={handleChange}
                 onMouseDown={handleMouseDown}
                 onMouseEnter={handleDropdownMouseEnter}
                 onMouseLeave={handleDropdownMouseLeave}
