@@ -12,6 +12,7 @@ const TYPES = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript',
     '.json': 'application/json',
+    '.png': 'image/png',
     '.svg': 'image/svg+xml',
     '.wasm': 'application/wasm',
     '.woff2': 'font/woff2',

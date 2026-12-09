@@ -5,6 +5,9 @@
 /** the year the site was built in (vite.config.js) */
 declare const __BUILD_YEAR__: number;
 
+/** the URL the site is served at, for a link preview’s absolute URLs (vite.config.js) */
+declare const __SITE_URL__: string;
+
 declare module 'virtual:workspace-dependencies' {
     /**
      * the names in each workspace package’s `dependencies` and its required

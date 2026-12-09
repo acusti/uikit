@@ -12,6 +12,7 @@ import { assertInstallMatchesLockfile } from '../../scripts/assert-install-match
 import { compilerOptions } from '../../vite.config.base.js';
 import { enforceBudget } from './scripts/budget.mjs';
 import { getChunkFiles, getModulePreloads } from './scripts/manifest.mjs';
+import { createCardRenderer } from './scripts/og.mjs';
 import siteBuild, { CODE_EDITOR_CHUNK, LEZER_CHUNK } from './scripts/site-build.mjs';
 import svgReactBrowser from './scripts/svg-react-browser.mjs';
 
@@ -95,7 +96,7 @@ async function prerenderRoutes() {
         .map((file) => `/${file}`);
     const modulePreloads = getModulePreloads(manifest, CLIENT_ENTRY);
 
-    const { getRoutePaths, NOT_FOUND_PATH, render } = await import(
+    const { getOGImages, getRoutePaths, NOT_FOUND_PATH, render } = await import(
         pathToFileURL(join(serverDirectory, 'entry-server.js')).href
     );
 
@@ -113,6 +114,13 @@ async function prerenderRoutes() {
                 : join(clientDirectory, routePath, 'index.html');
         await mkdir(dirname(file), { recursive: true });
         await writeFile(file, html);
+    }
+    // each page’s link-preview image
+    const renderCard = createCardRenderer();
+    for (const { card, path } of getOGImages()) {
+        const file = join(clientDirectory, path);
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, renderCard(card));
     }
     // the server build exists only to prerender; nothing serves it
     await rm(serverDirectory, { force: true, recursive: true });
@@ -253,6 +261,15 @@ export default defineConfig({
         // they agree
         __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
         __COMPILER_TRANSFORM_OPTIONS__: JSON.stringify(compilerTransformOptions),
+        // Netlify’s build variables: a deploy preview or branch deploy names its
+        // own URL, so its pages preview with the images it drew
+        __SITE_URL__: JSON.stringify(
+            (process.env.CONTEXT === 'deploy-preview' ||
+                process.env.CONTEXT === 'branch-deploy') &&
+                process.env.DEPLOY_PRIME_URL
+                ? process.env.DEPLOY_PRIME_URL
+                : 'https://uikit.acusti.ca',
+        ),
     },
     oxc: { jsx: { runtime: 'automatic' } },
     plugins: [

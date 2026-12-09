@@ -4,6 +4,7 @@ import { preload, preloadModule } from 'react-dom';
 
 import fontURL from './fonts/jost-latin-wght-normal.woff2?url';
 import { markHydrated, ModulePreloads } from './lazyModule.js';
+import { getOGImage, OG_IMAGE_SIZE, SITE_DESCRIPTION, SITE_URL } from './og.js';
 import Home from './pages/Home.js';
 import NotFound from './pages/NotFound.js';
 import PackagePage from './pages/PackagePage.js';
@@ -32,6 +33,7 @@ export default function App({
     const pathname = useRoutedPathname(initialPathname);
     useEffect(markHydrated, []);
     const route = matchRoute(pathname);
+    const image = getOGImage(route);
 
     preload(fontURL, { as: 'font', crossOrigin: 'anonymous', type: 'font/woff2' });
     for (const href of preloads) preloadModule(href);
@@ -45,6 +47,20 @@ export default function App({
                 <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
                 <title>{getTitle(route)}</title>
                 <meta content={getDescription(route)} name="description" />
+                {/* what a link to the page shows where it’s shared */}
+                <meta content={getTitle(route)} property="og:title" />
+                <meta content={getDescription(route)} property="og:description" />
+                <meta content="website" property="og:type" />
+                <meta content={SITE_NAME} property="og:site_name" />
+                {route.kind === 'not-found' ? null : (
+                    <meta content={`${SITE_URL}${pathname}`} property="og:url" />
+                )}
+                <meta content={`${SITE_URL}${image.path}`} property="og:image" />
+                <meta content={String(OG_IMAGE_SIZE.width)} property="og:image:width" />
+                <meta content={String(OG_IMAGE_SIZE.height)} property="og:image:height" />
+                <meta content={image.alt} property="og:image:alt" />
+                <meta content="summary_large_image" name="twitter:card" />
+                <meta content={image.alt} name="twitter:image:alt" />
             </head>
             <body>
                 <Style precedence="low" sheet={tokensSheet} />
@@ -71,7 +87,7 @@ export default function App({
 
 function getDescription(route: Route) {
     if (route.kind === 'package') return route.package.pitch;
-    return 'Small, separately published packages for building React apps: components, hooks, data utilities and Vite plugins.';
+    return SITE_DESCRIPTION;
 }
 
 function getTitle(route: Route) {
