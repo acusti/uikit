@@ -5,8 +5,8 @@
 name: Bundle size
 
 on:
+    # every base, so a stacked PR’s comment covers only its own change
     pull_request:
-        branches: [main]
 
 permissions:
     contents: read

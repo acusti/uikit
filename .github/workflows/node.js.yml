@@ -6,8 +6,8 @@ name: Build and Test
 on:
     push:
         branches: [main]
+    # every base, so a stacked PR is checked before the one below it merges
     pull_request:
-        branches: [main]
 
 jobs:
     build:
