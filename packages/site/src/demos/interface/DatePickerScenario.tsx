@@ -34,6 +34,24 @@ const MONTH_NAMES = [
 
 const MONTH_OPTIONS = MONTH_NAMES.map((name) => `${name} ${YEAR}`);
 
+// a locale for each way a calendar can differ from en-US’s: a Monday start
+// (fr-FR, de-DE), a year-first title (ja-JP), a non-Gregorian default
+// calendar (th-TH), and right-to-left scripts (ar-EG, also with its own
+// digits and a Saturday start; he-IL)
+const LOCALES = {
+    'ar-EG': 'rtl',
+    'de-DE': 'ltr',
+    'en-US': 'ltr',
+    'fr-FR': 'ltr',
+    'he-IL': 'rtl',
+    'ja-JP': 'ltr',
+    'th-TH': 'ltr',
+} as const;
+type Locale = keyof typeof LOCALES;
+
+const isLocale = (value: JsonValue | undefined): value is Locale =>
+    typeof value === 'string' && Object.hasOwn(LOCALES, value);
+
 const datePickerControls = registry.get('DatePicker')!.controls;
 const controls: ControlsSchema = {
     // the Playground’s controls for these, on by default here
@@ -48,6 +66,13 @@ const controls: ControlsSchema = {
         description: 'A season of one month shows just that month.',
         kind: 'boolean',
         label: datePickerControls.isTwoUp.label,
+    },
+    locale: {
+        default: 'en-US',
+        description: 'ar-EG and he-IL lay the calendar out right to left.',
+        kind: 'enum',
+        label: 'Locale',
+        options: Object.keys(LOCALES),
     },
     monthLimitFirst: {
         default: MONTH_OPTIONS[4],
@@ -98,6 +123,7 @@ export default function DatePickerScenario() {
     const [notice, setNotice] = useState<null | string>(null);
 
     const isRange = values.isRange !== false;
+    const locale = isLocale(values.locale) ? values.locale : 'en-US';
     const firstMonth = getMonthIndex(values.monthLimitFirst, 4);
     const lastMonth = getMonthIndex(values.monthLimitLast, 8);
     // two months would show one outside a season of one
@@ -155,10 +181,8 @@ export default function DatePickerScenario() {
     }
 
     // the props as the scenario passes them, the stay as its defaults
-    const printCode = () =>
-        [
-            "import { DatePicker, getMonthFromDate } from '@acusti/date-picker';",
-            '',
+    const printCode = () => {
+        const picker = [
             '<DatePicker',
             ...(isRange && stay.dateEnd != null
                 ? ['    defaultDateEnd={stay.dateEnd}']
@@ -171,11 +195,27 @@ export default function DatePickerScenario() {
                 : []),
             ...(isRange ? ['    isRange'] : []),
             ...(isTwoUp ? ['    isTwoUp'] : []),
+            ...(locale === 'en-US' ? [] : [`    locale="${locale}"`]),
             `    monthLimitFirst={getMonthFromDate(new Date(${YEAR}, ${firstMonth}))}`,
             `    monthLimitLast={getMonthFromDate(new Date(${YEAR}, ${lastMonth}))}`,
             '    onChange={setStay}',
             '/>',
+        ];
+        // a right-to-left locale needs dir="rtl" on an element around the picker
+        const code =
+            LOCALES[locale] === 'rtl'
+                ? [
+                      `<div dir="rtl" lang="${locale}">`,
+                      ...picker.map((line) => `    ${line}`),
+                      '</div>',
+                  ]
+                : picker;
+        return [
+            "import { DatePicker, getMonthFromDate } from '@acusti/date-picker';",
+            '',
+            ...code,
         ].join('\n');
+    };
 
     const months = Array.from(
         { length: lastMonth - firstMonth + 1 },
@@ -205,11 +245,25 @@ export default function DatePickerScenario() {
                             prerenders the same calendar it hydrates.
                         </p>
                     </PanelSection>
+                    <PanelSection title="Locale">
+                        <p className="scenario-note">
+                            <code>locale</code> defaults to en-US rather than the
+                            browser’s, so the server and the browser render the same text:
+                            an app passes its own. The names, digits and first day of the
+                            week come from <code>Intl</code>; the arrows’ names come from{' '}
+                            <code>labels</code>, and a right-to-left locale needs{' '}
+                            <code>dir="rtl"</code> on an ancestor.
+                        </p>
+                    </PanelSection>
                 </>
             }
             title="Book a stay"
         >
-            <div className="date-picker-scenario-calendar">
+            <div
+                className="date-picker-scenario-calendar"
+                dir={LOCALES[locale]}
+                lang={locale}
+            >
                 <DatePicker
                     defaultDateEnd={isRange ? stay.dateEnd : null}
                     defaultDateStart={stay.dateStart}
@@ -218,6 +272,7 @@ export default function DatePickerScenario() {
                     isTwoUp={isTwoUp}
                     // a new picker for new limits, opening on the stay’s month
                     key={`${firstMonth}-${lastMonth}-${isRange}-${isTwoUp}`}
+                    locale={locale}
                     monthLimitFirst={monthLimitFirst}
                     monthLimitLast={monthLimitLast}
                     onChange={({ dateEnd, dateStart }) => {
