@@ -5,6 +5,7 @@ import { resolveLocale } from './intl.js';
 import MonthCalendar from './MonthCalendar.js';
 import styles from './styles/date-picker.css?inline';
 import { getMonthFromDate } from './utils.js';
+import { MONTH_FIRST, MONTH_LAST } from './YearInput.js';
 
 export type Props = {
     className?: string;
@@ -197,10 +198,14 @@ export default function DatePicker({
                         isRange={isRange}
                         locale={locale}
                         month={month}
+                        monthLimitFirst={monthLimitFirst}
+                        // two-up, the second month has to fit after the first,
+                        // limits or not
+                        monthLimitLast={
+                            monthLimitLast ?? (isTwoUp ? MONTH_LAST - 1 : undefined)
+                        }
                         onChange={handleChange}
                         onChangeEndPreview={handleChangeEndPreview}
-                        monthLimitFirst={monthLimitFirst}
-                        monthLimitLast={monthLimitLast}
                         onChangeMonth={hasYearInput ? setMonth : undefined}
                         useMonthAbbreviations={useMonthAbbreviations}
                         weekStartsOn={weekStartsOn}
@@ -213,14 +218,12 @@ export default function DatePicker({
                             isRange={isRange}
                             locale={locale}
                             month={month + 1}
-                            onChange={handleChange}
-                            onChangeEndPreview={handleChangeEndPreview}
                             // the second month’s limits are a month after the
                             // first’s, and its year moves the first month too
-                            monthLimitFirst={
-                                monthLimitFirst == null ? undefined : monthLimitFirst + 1
-                            }
+                            monthLimitFirst={(monthLimitFirst ?? MONTH_FIRST) + 1}
                             monthLimitLast={_monthLimitLast}
+                            onChange={handleChange}
+                            onChangeEndPreview={handleChangeEndPreview}
                             onChangeMonth={
                                 hasYearInput ? handleChangeSecondMonth : undefined
                             }
