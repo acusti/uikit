@@ -270,6 +270,31 @@ describe('DatePicker.tsx', () => {
             expect(getMonthsShown()).toEqual(['February 2001']);
         });
 
+        // a screen reader reads the field’s value from these, so they follow
+        // what’s typed, not the year the calendar shows until it’s committed
+        it('reports the year typed as the field’s value', async () => {
+            const user = userEvent.setup();
+            render(<DatePicker defaultDateStart={FEBRUARY_1985} onChange={noop} />);
+            const field = await editYear(user, '1985');
+            await user.keyboard('1962');
+            expect(field.getAttribute('aria-valuenow')).toBe('1962');
+            expect(field.getAttribute('aria-valuetext')).toBe('1962');
+            // a year Date can’t hold has a number but no text
+            await user.clear(field);
+            await user.keyboard('9999999');
+            expect(field.getAttribute('aria-valuenow')).toBe('9999999');
+            expect(field.getAttribute('aria-valuetext')).toBeNull();
+            // and what isn’t a year has neither
+            await user.clear(field);
+            await user.keyboard('abc');
+            expect(field.getAttribute('aria-valuenow')).toBeNull();
+            expect(field.getAttribute('aria-valuetext')).toBeNull();
+            // stepping goes on from the calendar’s year again
+            await user.clear(field);
+            await user.keyboard('{ArrowUp}');
+            expect(field.getAttribute('aria-valuenow')).toBe('1986');
+        });
+
         // what can be typed in a text field, beyond a plain year
         it.each([
             ['letters', 'abc'],
