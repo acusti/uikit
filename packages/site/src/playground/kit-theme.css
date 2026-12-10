@@ -134,8 +134,9 @@
 /*
  * The rule runs into the bottom of the start and end circles, which end on
  * the cell’s bottom edge like the rule: the start’s right half and the end’s
- * left half. The start’s waits until there’s something to its right, a
- * day in the range or its end, so a lone start reads as a single date.
+ * left half, swapped under dir="rtl". The start’s waits until there’s
+ * something after it, a day in the range or its end, so a lone start reads
+ * as a single date.
  */
 .kit-theme
     .uktdatepicker:has(.is-selected, .end-date)
@@ -155,4 +156,14 @@
 
 .kit-theme .uktmonthcalendar.is-range .uktmonthcalendar-month-day-item.end-date {
     background-position: left bottom;
+}
+
+.kit-theme
+    .uktmonthcalendar.is-range
+    .uktmonthcalendar-month-day-item.start-date:dir(rtl) {
+    background-position: left bottom;
+}
+
+.kit-theme .uktmonthcalendar.is-range .uktmonthcalendar-month-day-item.end-date:dir(rtl) {
+    background-position: right bottom;
 }
