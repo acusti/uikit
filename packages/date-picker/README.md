@@ -177,8 +177,7 @@ locale:
   and “Next Month”.
 - **Right to left:** set `dir="rtl"` on an element around the picker (it
   takes no `dir` prop). The grid, the range and the arrows lay out from the
-  right, and the arrows’ ‹ › glyphs, which Unicode mirrors in right-to-left
-  text, point outward.
+  right, and the arrows’ chevrons point outward.
 
 ## API Reference
 

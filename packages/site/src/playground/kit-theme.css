@@ -76,7 +76,7 @@
 
 /*
  * the arrows on the month titles’ line: the 35px buttons centred on the
- * title’s 23px line box, less 2px for the ‹ › glyphs, which sit low in theirs
+ * title’s 23px line box, less 2px for the chevrons, which sit low in theirs
  */
 .kit-theme .uktdatepicker-range-arrow-wrap {
     top: calc((23px - 35px) / 2 - 2px);
