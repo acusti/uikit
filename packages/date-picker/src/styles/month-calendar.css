@@ -74,8 +74,8 @@ h3.uktmonthcalendar-month-title-text {
         outline: none;
 
         &::before {
-            border-color: currentColor;
-            box-shadow: inset 0 0 0 1px currentColor;
+            /* a border, not a box-shadow, which forced colors mode drops */
+            border: 2px solid currentColor;
             opacity: 1;
         }
     }
@@ -96,14 +96,25 @@ h3.uktmonthcalendar-month-title-text {
     }
 }
 
-/* the field, framed where the button’s outline was */
+/*
+ * the field, framed where the button’s outline was (an outline, not a
+ * box-shadow, which forced colors mode drops), as wide as the year it
+ * replaced and wider if what’s typed needs it, where field-sizing is
+ * supported
+ */
 .uktmonthcalendar-month-title-year-input {
     margin: -3px;
     padding: 3px;
     border-radius: 4px;
-    box-shadow: inset 0 0 0 1px currentColor;
-    outline: none;
-    field-sizing: content;
+    outline: 1px solid currentColor;
+    outline-offset: -1px;
+    width: var(--uktmonthcalendar-year-width);
+
+    @supports (field-sizing: content) {
+        width: auto;
+        min-width: var(--uktmonthcalendar-year-width);
+        field-sizing: content;
+    }
 }
 
 .uktmonthcalendar-month-week {
