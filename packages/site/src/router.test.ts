@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment happy-dom
+import { act, cleanup, render } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { packages } from './catalog.js';
 import {
@@ -9,6 +12,7 @@ import {
     matchRoute,
     type NavigationIntent,
     STAGE_PATH,
+    useRoutedPathname,
 } from './router.js';
 
 const ORIGIN = 'https://uikit.acusti.ca';
@@ -98,5 +102,64 @@ describe('router', () => {
         expect(getStorybookDocsPath('UIKit/Hooks/useKeyboardEvents')).toBe(
             '/storybook/?path=/docs/uikit-hooks-usekeyboardevents--docs',
         );
+    });
+});
+
+describe('useRoutedPathname', () => {
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+    });
+
+    function setup() {
+        const navigation = new EventTarget();
+        vi.stubGlobal('navigation', navigation);
+        let latest = '';
+        function Probe() {
+            latest = useRoutedPathname('/');
+            return null;
+        }
+        render(createElement(Probe));
+
+        async function navigate(path: string, navigationType: NavigationType = 'push') {
+            let handler: (() => Promise<void>) | undefined;
+            const event = Object.assign(new Event('navigate'), {
+                canIntercept: true,
+                destination: { url: `${window.location.origin}${path}` },
+                downloadRequest: null,
+                formData: null,
+                hashChange: false,
+                intercept(options: { handler: () => Promise<void> }) {
+                    handler = options.handler;
+                },
+                navigationType,
+            });
+            await act(async () => {
+                navigation.dispatchEvent(event);
+            });
+            await handler?.();
+        }
+
+        return { getPathname: () => latest, navigate };
+    }
+
+    it('dispatches popstate after push and replace navigations, but not traversals', async () => {
+        const { getPathname, navigate } = setup();
+        const onPopState = vi.fn<() => void>();
+        window.addEventListener('popstate', onPopState);
+
+        await navigate('/packages/dropdown/', 'push');
+        expect(getPathname()).toBe('/packages/dropdown/');
+        expect(onPopState).toHaveBeenCalledTimes(1);
+
+        await navigate('/packages/parsing/', 'replace');
+        expect(getPathname()).toBe('/packages/parsing/');
+        expect(onPopState).toHaveBeenCalledTimes(2);
+
+        await navigate('/packages/dropdown/', 'traverse');
+        expect(getPathname()).toBe('/packages/dropdown/');
+        expect(onPopState).toHaveBeenCalledTimes(2);
+
+        window.removeEventListener('popstate', onPopState);
     });
 });

@@ -116,16 +116,22 @@ export function useRoutedPathname(initialPathname: string) {
     // the pathname the latest navigation asked for, which may not have
     // committed yet
     const targetRef = useRef(initialPathname);
-    const settleRef = useRef<(() => void) | null>(null);
+    const pendingRef = useRef<{ isTraversal: boolean; settle: () => void } | null>(null);
 
     useEffect(() => {
         // a transition can commit a navigation that has since been superseded
         if (location.pathname !== targetRef.current) return;
         // nothing to settle on the first render, or on a no-op navigation
-        if (settleRef.current == null) return;
+        const pending = pendingRef.current;
+        if (pending == null) return;
         document.getElementById(MAIN_ID)?.focus({ preventScroll: true });
-        settleRef.current();
-        settleRef.current = null;
+        pending.settle();
+        pendingRef.current = null;
+        // Navigation API intercepts don’t fire popstate or call pushState, so
+        // analytics scripts (Counterscale) miss push/replace transitions without
+        // this; traversals already fire popstate natively
+        if (pending.isTraversal) return;
+        window.dispatchEvent(new PopStateEvent('popstate'));
     }, [location]);
 
     useEffect(() => {
@@ -155,8 +161,11 @@ export function useRoutedPathname(initialPathname: string) {
                             return;
                         }
                         targetRef.current = pathname;
-                        settleRef.current?.();
-                        settleRef.current = resolve;
+                        pendingRef.current?.settle();
+                        pendingRef.current = {
+                            isTraversal: event.navigationType === 'traverse',
+                            settle: resolve,
+                        };
                         startTransition(() => setLocation({ pathname }));
                     }),
             });
