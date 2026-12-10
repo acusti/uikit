@@ -144,7 +144,9 @@ locale:
   `'en-US'`. Each engine decides that with its own locale data, and Node
   has every CLDR locale where browsers have fewer: a locale the browser
   lacks (`bho`, say) renders in `'en-US'` there, and on a prerendered page
-  mismatches on hydration.
+  mismatches on hydration. Each month calendar marks its text with that
+  locale in a `lang` attribute, so screen readers read it in the right
+  language.
 - **What `Intl` produces:** the month titles (in the locale’s order, such
   as “2027年9月” in `ja-JP`), abbreviated titles, weekday headings, the
   days’ numbers (in the locale’s digits, such as “١٢” in `ar-EG`) and each
@@ -240,7 +242,7 @@ type MonthCalendarProps = {
     month: number; // Months since January 1970
     onChange?: (date: string) => void;
     onChangeEndPreview?: (date: string) => void;
-    title?: string;
+    title?: string; // in place of the formatted title, in locale’s language
     weekStartsOn?: number; // 0 (Sunday) to 6 (default: the locale’s)
 };
 ```

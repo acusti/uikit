@@ -31,6 +31,10 @@ export type Props = {
     month: number; // a unique numerical value representing the number of months since jan 1970
     onChange?: (date: string) => void;
     onChangeEndPreview?: (date: string) => void;
+    /**
+     * The month’s title, in place of the one Intl formats. The calendar marks
+     * its text as being in locale, so a title passed in should be in it too.
+     */
     title?: string;
     /**
      * The day the week starts on, from 0 (Sunday) to 6 (Saturday); 7 is
@@ -175,7 +179,12 @@ export default function MonthCalendar({
             <style href="@acusti/date-picker/MonthCalendar" precedence="medium">
                 {styles}
             </style>
-            <div className={clsx(ROOT_CLASS_NAME, className, { 'is-range': isRange })}>
+            {/* its text comes from Intl in locale (a title passed in should be in
+                it too), so a screen reader should read it in that language */}
+            <div
+                className={clsx(ROOT_CLASS_NAME, className, { 'is-range': isRange })}
+                lang={locale}
+            >
                 <div className={`${ROOT_CLASS_NAME}-month-title`}>
                     <h3 className={`${ROOT_CLASS_NAME}-month-title-text`}>{title}</h3>
                 </div>
