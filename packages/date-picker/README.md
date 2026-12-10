@@ -153,6 +153,14 @@ locale:
   day button’s accessible name (“mardi 12 février 1985”). Dates are always
   in the Gregorian calendar, which the grid is laid out in, even where the
   locale’s default is another (`th-TH`, `fa-IR`).
+- **Weekday headings** are the locale’s short names (“Sun”, “lun.”), except
+  in the locales whose short names fill or overflow a day’s column, such as
+  Arabic, Persian, Thai and European Portuguese, which get narrow ones
+  (“ح”). Of those, the locales CLDR has no narrow names for, such as
+  Swahili, Yiddish and Bhojpuri, keep their short names even though they
+  may overflow, since Intl’s narrow names for them are English initials.
+  Screen readers skip the headings, since each day’s button names its
+  weekday in full.
 - **The first day of the week** is the locale’s (Monday in `fr-FR`,
   Saturday in `ar-EG`), read from `Intl.Locale`’s week info. Engines
   without it start the week on Sunday. `weekStartsOn` overrides it, from 0

@@ -35,8 +35,8 @@ const FORMAT_OPTIONS = {
     monthShort: { month: 'short' },
     title: { month: 'long', year: 'numeric' },
     titleShort: { month: 'short', year: 'numeric' },
-    // narrow, as short names overflow a day’s column in ar-EG and th-TH
-    weekday: { weekday: 'narrow' },
+    weekday: { weekday: 'short' },
+    weekdayNarrow: { weekday: 'narrow' },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export type FormatName = keyof typeof FORMAT_OPTIONS;
@@ -78,6 +78,127 @@ export const getUTCDate = (year: number, monthIndex: number, day: number) => {
     // setUTCFullYear, unlike Date.UTC, keeps years 0–99 as they are
     date.setUTCFullYear(year, monthIndex, day);
     return date;
+};
+
+// the narrow names CLDR’s root locale gives, Sunday to Saturday: Intl falls
+// back to them, English initials, where a locale has no narrow names of its own
+const ROOT_NARROW_WEEKDAYS = 'SMTWTFS';
+
+/**
+ * Where a locale’s short weekday names (“الأربعاء”, “domingo”) fill or
+ * overflow a day’s 46px column, its headings use narrow names; everywhere
+ * else they use short ones, which tell apart the days narrow ones repeat
+ * (S M T W T F S).
+ *
+ * 1. **What is listed:** a language, `language-Script` or `language-REGION`
+ *    whose widest short name is 38.9px or more at the headings’ 13px, in
+ *    serif or sans-serif. The most specific key a locale maximizes to wins,
+ *    so SHORT_WEEKDAY_LOCALES lists the variants that fit where their
+ *    language doesn’t.
+ * 2. **Root fallback:** some listed locales (sw, bho, pa-Arab and others)
+ *    have no narrow names in CLDR, and Intl gives them English initials,
+ *    so getWeekdayFormatName keeps their short names. They stay listed so
+ *    that narrow names CLDR adds for them later are used without a change.
+ * 3. **What was measured:** each of the 246 languages Node’s ICU has data
+ *    for (CLDR 48), and each region or script of one whose short names
+ *    differ from the language’s, formatted in Node and measured in Chromium
+ *    on Linux, each in a page of its own with `lang` set: Chromium caches
+ *    fallback fonts per page, and a font picked for one script can widen
+ *    the next. Measure again when CLDR changes; another platform’s fonts
+ *    may differ by a few pixels near the cutoff (ky at 38.97px, chr at
+ *    38.6px).
+ */
+const NARROW_WEEKDAY_LOCALES = new Set([
+    'ar',
+    'ars',
+    'bem',
+    'bgc',
+    'bho',
+    'bo',
+    'bua',
+    'ccp',
+    'ckb',
+    'csw',
+    'fa',
+    'gaa',
+    'hi-Latn',
+    'jgo',
+    'kab',
+    'kkj',
+    'km',
+    'ks-Deva',
+    'kxv',
+    'ky',
+    'lij',
+    'lkt',
+    'lmo',
+    'lo',
+    'lv',
+    'mgo',
+    'ml',
+    'mni',
+    'my',
+    'nds',
+    'nnh',
+    'nus',
+    'oc',
+    'or',
+    'pa-Arab',
+    'pms',
+    'prg',
+    'pt-AO',
+    'pt-CH',
+    'pt-CV',
+    'pt-GQ',
+    'pt-GW',
+    'pt-LU',
+    'pt-MO',
+    'pt-MZ',
+    'pt-PT',
+    'pt-ST',
+    'pt-TL',
+    'sw',
+    'szl',
+    'te',
+    'th',
+    'tok',
+    'vai',
+    'vmw',
+    'yi',
+    'yo',
+    'yue',
+    'za',
+]);
+
+const SHORT_WEEKDAY_LOCALES = new Set(['kxv-Deva', 'kxv-Orya', 'vai-Latn']);
+
+const weekdayFormatNames = new Map<string, FormatName>();
+
+const hasRootNarrowWeekdays = (locale: string) => {
+    let names = '';
+    for (let day = 1; day <= 7; day++) {
+        names += formatDate(locale, 'weekdayNarrow', getUTCDate(2023, 0, day));
+    }
+    return names === ROOT_NARROW_WEEKDAYS;
+};
+
+/** the name of the weekday format whose names fit a day’s column in the locale */
+export const getWeekdayFormatName = (locale: string) => {
+    let name = weekdayFormatNames.get(locale);
+    if (name == null) {
+        const { language, region, script } = new Intl.Locale(locale).maximize();
+        const key = [`${language}-${region}`, `${language}-${script}`, language].find(
+            (candidate) =>
+                NARROW_WEEKDAY_LOCALES.has(candidate) ||
+                SHORT_WEEKDAY_LOCALES.has(candidate),
+        );
+        name =
+            key == null || SHORT_WEEKDAY_LOCALES.has(key) || hasRootNarrowWeekdays(locale)
+                ? 'weekday'
+                : 'weekdayNarrow';
+        weekdayFormatNames.set(locale, name);
+    }
+    return name;
 };
 
 const numberFormats = new Map<string, Intl.NumberFormat>();
