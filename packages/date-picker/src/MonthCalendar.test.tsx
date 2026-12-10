@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MonthCalendar from './MonthCalendar.js';
@@ -511,6 +512,55 @@ describe('MonthCalendar.tsx', () => {
                 root.unmount();
             });
             container.remove();
+        });
+    });
+
+    describe('with onChangeMonth', () => {
+        it('asks for the same month in the year typed in its title', async () => {
+            const user = userEvent.setup();
+            const handleChangeMonth = vi.fn<(month: number) => void>();
+            render(
+                <MonthCalendar
+                    month={181}
+                    onChange={noop}
+                    onChangeMonth={handleChangeMonth}
+                />,
+            );
+            await user.click(screen.getByRole('button', { name: '1985' }));
+            await user.keyboard('1962{Enter}');
+            // February 1962
+            expect(handleChangeMonth).toHaveBeenCalledWith(
+                getMonthFromDate(new Date(1962, 1)),
+            );
+        });
+
+        it('keeps the year as text without onChangeMonth, or with a title', () => {
+            const { rerender } = render(<MonthCalendar month={181} onChange={noop} />);
+            expect(screen.queryByRole('button', { name: '1985' })).toBeNull();
+            rerender(
+                <MonthCalendar
+                    month={181}
+                    onChange={noop}
+                    onChangeMonth={noop}
+                    title="Pick a day"
+                />,
+            );
+            expect(screen.queryByRole('button', { name: '1985' })).toBeNull();
+            expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(
+                'Pick a day',
+            );
+        });
+
+        // the era tells the year 0 from the year 1, as the day names do
+        it('names a year before 1 by its era', () => {
+            render(
+                <MonthCalendar
+                    month={(0 - 1970) * 12}
+                    onChange={noop}
+                    onChangeMonth={noop}
+                />,
+            );
+            expect(screen.getByRole('button', { name: '1 BC' })).toBeTruthy();
         });
     });
 });

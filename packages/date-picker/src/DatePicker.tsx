@@ -1,15 +1,20 @@
 import clsx from 'clsx';
 import { Fragment, useRef, useState } from 'react';
 
-import { formatDate, resolveLocale } from './intl.js';
+import { resolveLocale } from './intl.js';
 import MonthCalendar from './MonthCalendar.js';
 import styles from './styles/date-picker.css?inline';
-import { getDateFromMonthAndDay, getMonthFromDate } from './utils.js';
+import { getMonthFromDate } from './utils.js';
 
 export type Props = {
     className?: string;
     defaultDateEnd?: Date | null | number | string;
     defaultDateStart?: Date | null | number | string;
+    /**
+     * Boolean to specify whether the year in each month’s title can be
+     * edited: clicked and typed, or stepped with ↑ and ↓. Defaults to true.
+     */
+    hasYearInput?: boolean;
     initialMonth?: number;
     isRange?: boolean;
     isTwoUp?: boolean;
@@ -44,9 +49,6 @@ export type Props = {
     weekStartsOn?: number;
 };
 
-// Intl orders the month and year as the locale does (“2027年9月” in ja-JP)
-const getAbbreviatedMonthTitle = (month: number, locale: string) =>
-    formatDate(locale, 'titleShort', getDateFromMonthAndDay(month, 1, true));
 const ROOT_CLASS_NAME = 'uktdatepicker';
 
 const normalizeDate = (date: Date | null | number | string | undefined) => {
@@ -58,6 +60,7 @@ export default function DatePicker({
     className,
     defaultDateEnd,
     defaultDateStart,
+    hasYearInput = true,
     initialMonth,
     isRange: _isRange,
     isTwoUp,
@@ -150,6 +153,10 @@ export default function DatePicker({
         }
     };
 
+    const handleChangeSecondMonth = (secondMonth: number) => {
+        setMonth(secondMonth - 1);
+    };
+
     const handleChangeEndPreview = (date: string) => {
         setDateEndPreview(date);
     };
@@ -192,11 +199,10 @@ export default function DatePicker({
                         month={month}
                         onChange={handleChange}
                         onChangeEndPreview={handleChangeEndPreview}
-                        title={
-                            useMonthAbbreviations
-                                ? getAbbreviatedMonthTitle(month, locale)
-                                : undefined
-                        }
+                        monthLimitFirst={monthLimitFirst}
+                        monthLimitLast={monthLimitLast}
+                        onChangeMonth={hasYearInput ? setMonth : undefined}
+                        useMonthAbbreviations={useMonthAbbreviations}
                         weekStartsOn={weekStartsOn}
                     />
                     {isTwoUp ? (
@@ -209,11 +215,16 @@ export default function DatePicker({
                             month={month + 1}
                             onChange={handleChange}
                             onChangeEndPreview={handleChangeEndPreview}
-                            title={
-                                useMonthAbbreviations
-                                    ? getAbbreviatedMonthTitle(month + 1, locale)
-                                    : undefined
+                            // the second month’s limits are a month after the
+                            // first’s, and its year moves the first month too
+                            monthLimitFirst={
+                                monthLimitFirst == null ? undefined : monthLimitFirst + 1
                             }
+                            monthLimitLast={_monthLimitLast}
+                            onChangeMonth={
+                                hasYearInput ? handleChangeSecondMonth : undefined
+                            }
+                            useMonthAbbreviations={useMonthAbbreviations}
                             weekStartsOn={weekStartsOn}
                         />
                     ) : null}

@@ -338,6 +338,12 @@ const datePicker = defineEntry<ComponentProps<typeof DatePicker>>({
     controls: {
         defaultDateStart: { kind: 'date', label: 'Start date', remount: true },
         defaultDateEnd: { kind: 'date', label: 'End date', remount: true },
+        hasYearInput: {
+            default: true,
+            description: 'Lets the year in each month’s title be typed or stepped.',
+            kind: 'boolean',
+            label: 'Year input',
+        },
         // No default: DatePicker’s own is `defaultDateEnd != null`. Were false
         // the default, the code would leave out isRange={false}, and the
         // pasted picker would infer a range from its defaultDateEnd.
