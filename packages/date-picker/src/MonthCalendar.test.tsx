@@ -92,6 +92,212 @@ describe('MonthCalendar.tsx', () => {
         expect(todayButton.classList.contains('start-date')).toBe(true);
     });
 
+    describe('in a locale', () => {
+        // February 1985 starts on a Friday
+        const FEBRUARY_1985 = 181;
+
+        // what a sighted person reads: the headings, then each week’s days,
+        // with '' for a blank cell
+        const getHeadings = (container: HTMLElement) =>
+            [...container.querySelectorAll('.week-day-item-text')].map(
+                (heading) => heading.textContent,
+            );
+        const getFirstWeek = (container: HTMLElement) =>
+            [...container.querySelector('.uktmonthcalendar-month-row')!.children].map(
+                (cell) => cell.textContent,
+            );
+        const getTitle = () => screen.getByRole('heading', { level: 3 }).textContent;
+
+        // existing consumers pass no locale, and should see today’s English
+        // title, day names and grid, with headings Intl narrows to S–S
+        it('renders en-US by default', () => {
+            const { container } = render(
+                <MonthCalendar month={FEBRUARY_1985} onChange={noop} />,
+            );
+            expect(getTitle()).toBe('February 1985');
+            expect(getHeadings(container)).toEqual(['S', 'M', 'T', 'W', 'T', 'F', 'S']);
+            expect(getFirstWeek(container)).toEqual(['', '', '', '', '', '1', '2']);
+            expect(
+                screen.getByRole('button', { name: 'Tuesday, February 12, 1985' })
+                    .textContent,
+            ).toBe('12');
+        });
+
+        // French weeks start on Monday, so the headings rotate and Friday the
+        // 1st has four blank cells before it rather than five
+        it('starts the week, and names the month and days, as fr-FR does', () => {
+            const { container } = render(
+                <MonthCalendar locale="fr-FR" month={FEBRUARY_1985} onChange={noop} />,
+            );
+            expect(getTitle()).toBe('février 1985');
+            expect(getHeadings(container)).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D']);
+            expect(getFirstWeek(container)).toEqual(['', '', '', '', '1', '2', '3']);
+            expect(
+                screen.getByRole('button', { name: 'mardi 12 février 1985' }).textContent,
+            ).toBe('12');
+        });
+
+        // th-TH’s default calendar is Buddhist, which would call 1985 the year
+        // 2528 over a grid laid out in Gregorian months
+        it('counts years in the Gregorian calendar, whatever the locale’s default', () => {
+            render(
+                <MonthCalendar locale="th-TH" month={FEBRUARY_1985} onChange={noop} />,
+            );
+            expect(getTitle()).toBe('กุมภาพันธ์ 1985');
+            expect(
+                screen.getByRole('button', { name: 'วันอังคารที่ 12 กุมภาพันธ์ 1985' }),
+            ).toBeTruthy();
+        });
+
+        // ar-EG writes Arabic-Indic digits and starts its week on Saturday,
+        // six blank cells before Friday the 1st
+        it('writes the digits and starts the week as ar-EG does', () => {
+            const { container } = render(
+                <MonthCalendar locale="ar-EG" month={FEBRUARY_1985} onChange={noop} />,
+            );
+            expect(getTitle()).toBe('فبراير ١٩٨٥');
+            expect(getHeadings(container)[0]).toBe('س');
+            expect(getFirstWeek(container)).toEqual(['', '', '', '', '', '', '١']);
+            expect(
+                screen.getByRole('button', { name: 'الثلاثاء، ١٢ فبراير ١٩٨٥' })
+                    .textContent,
+            ).toBe('١٢');
+        });
+
+        // ja-JP puts the year before the month, which concatenating a month
+        // name and a year would get backwards
+        it('orders the title’s month and year as the locale does', () => {
+            render(
+                <MonthCalendar locale="ja-JP" month={FEBRUARY_1985} onChange={noop} />,
+            );
+            expect(getTitle()).toBe('1985年2月');
+        });
+
+        it('starts the week on weekStartsOn, whatever the locale says', () => {
+            const { container: monday } = render(
+                <MonthCalendar month={FEBRUARY_1985} onChange={noop} weekStartsOn={1} />,
+            );
+            expect(getHeadings(monday)[0]).toBe('M');
+            expect(getFirstWeek(monday)).toEqual(['', '', '', '', '1', '2', '3']);
+            cleanup();
+            const { container: sunday } = render(
+                <MonthCalendar
+                    locale="fr-FR"
+                    month={FEBRUARY_1985}
+                    onChange={noop}
+                    weekStartsOn={0}
+                />,
+            );
+            expect(getHeadings(sunday)[0]).toBe('D');
+            expect(getFirstWeek(sunday)).toEqual(['', '', '', '', '', '1', '2']);
+        });
+
+        // a weekStartsOn of 7 is Sunday, as Intl numbers it, and one that
+        // isn’t a whole number is no day at all, so the locale decides
+        it('reads weekStartsOn as a day of the week, and ignores one that isn’t', () => {
+            const { container: seven } = render(
+                <MonthCalendar month={FEBRUARY_1985} onChange={noop} weekStartsOn={7} />,
+            );
+            expect(getHeadings(seven)[0]).toBe('S');
+            expect(getFirstWeek(seven)).toEqual(['', '', '', '', '', '1', '2']);
+            cleanup();
+            const { container: fraction } = render(
+                <MonthCalendar
+                    locale="fr-FR"
+                    month={FEBRUARY_1985}
+                    onChange={noop}
+                    weekStartsOn={2.5}
+                />,
+            );
+            expect(getHeadings(fraction)[0]).toBe('L');
+        });
+
+        // an extension in the tag is the app asking for a first day
+        it('starts the week on the day a locale’s fw extension asks for', () => {
+            const { container } = render(
+                <MonthCalendar
+                    locale="en-US-u-fw-mon"
+                    month={FEBRUARY_1985}
+                    onChange={noop}
+                />,
+            );
+            expect(getHeadings(container)[0]).toBe('M');
+        });
+
+        // without its era, year -1 (2 BC) would read as the year 2 in any locale
+        it('keeps the era of a year before 1', () => {
+            const date = new Date(0);
+            date.setFullYear(-1, 0, 5);
+            render(
+                <MonthCalendar
+                    locale="fr-FR"
+                    month={getMonthFromDate(date)}
+                    onChange={noop}
+                />,
+            );
+            expect(getTitle()).toBe('janvier 2 av. J.-C.');
+            expect(
+                screen.getByRole('button', { name: 'mardi 5 janvier 2 av. J.-C.' }),
+            ).toBeTruthy();
+        });
+
+        // an engine without Intl.Locale’s week info starts every week on
+        // Sunday, which Node, having it, never exercises on its own
+        it('starts the week on Sunday where the engine has no week info', () => {
+            const prototype = Intl.Locale.prototype;
+            const keys = ['getWeekInfo', 'weekInfo'];
+            const descriptors = keys.map((key) =>
+                Object.getOwnPropertyDescriptor(prototype, key),
+            );
+            Object.defineProperty(prototype, 'getWeekInfo', {
+                configurable: true,
+                value: undefined,
+            });
+            Object.defineProperty(prototype, 'weekInfo', {
+                configurable: true,
+                get: () => undefined,
+            });
+            try {
+                const { container } = render(
+                    <MonthCalendar
+                        locale="fr-FR"
+                        month={FEBRUARY_1985}
+                        onChange={noop}
+                    />,
+                );
+                expect(getHeadings(container)[0]).toBe('D');
+                expect(getFirstWeek(container)).toEqual(['', '', '', '', '', '1', '2']);
+            } finally {
+                keys.forEach((key, index) => {
+                    const descriptor = descriptors[index];
+                    if (descriptor == null) {
+                        Reflect.deleteProperty(prototype, key);
+                    } else {
+                        Object.defineProperty(prototype, key, descriptor);
+                    }
+                });
+            }
+        });
+
+        // Intl throws on a malformed tag, and on a tag it has no data for
+        // would fall back to the runtime’s locale, which can differ between
+        // the server that prerenders and the browser that hydrates
+        it('falls back to en-US for a locale it can’t use', () => {
+            for (const locale of ['en_US', 'zz']) {
+                const { container } = render(
+                    <MonthCalendar
+                        locale={locale}
+                        month={FEBRUARY_1985}
+                        onChange={noop}
+                    />,
+                );
+                expect(getTitle()).toBe('February 1985');
+                expect(getFirstWeek(container)).toEqual(['', '', '', '', '', '1', '2']);
+                cleanup();
+            }
+        });
+    });
+
     describe('in a calendar rendered on a server in another time zone', () => {
         afterEach(() => {
             vi.unstubAllEnvs();

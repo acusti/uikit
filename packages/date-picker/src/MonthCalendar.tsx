@@ -1,13 +1,18 @@
 import clsx from 'clsx';
 import { Fragment, useSyncExternalStore } from 'react';
 
+import {
+    formatDate,
+    formatDayNumber,
+    getFirstDayOfWeek,
+    getUTCDate,
+    resolveLocale,
+} from './intl.js';
 import styles from './styles/month-calendar.css?inline';
 import {
     getDateFromMonthAndDay,
     getLastDateFromMonth,
     getMonthFromDate,
-    getMonthNameFromMonth,
-    getYearFromMonth,
 } from './utils.js';
 
 export type Props = {
@@ -16,10 +21,24 @@ export type Props = {
     dateEndPreview?: null | string;
     dateStart?: Date | null | number | string;
     isRange?: boolean;
+    /**
+     * The BCP 47 tag of the locale to name months and days in, and to take
+     * the first day of the week from. Defaults to en-US, not the runtime’s
+     * locale, so a calendar prerendered on a server hydrates with the same
+     * text in the browser.
+     */
+    locale?: string;
     month: number; // a unique numerical value representing the number of months since jan 1970
     onChange?: (date: string) => void;
     onChangeEndPreview?: (date: string) => void;
     title?: string;
+    /**
+     * The day the week starts on, from 0 (Sunday) to 6 (Saturday); 7 is
+     * Sunday too. Defaults to the locale’s first day of the week, which an
+     * engine without Intl.Locale week info reads as Sunday: a prerendered
+     * page should pass it so the server and browser agree.
+     */
+    weekStartsOn?: number;
 };
 
 type DateRangeDays = [null | number, null | number, null | number];
@@ -51,35 +70,18 @@ const getISOStringFromDayKey = (key: string) => {
 };
 const ROOT_CLASS_NAME = 'uktmonthcalendar';
 
-// A day button shows only its number, which says nothing about the month to
-// a screen reader, so its accessible name is the full date, in English like
-// the weekday headings. The formatters work in UTC on the calendar date the
-// button shows: one made without a time zone keeps the zone it was made in,
-// which needn’t be the zone the calendar renders in (a test that stubs TZ,
-// or a browser after the OS zone changes), and would then name the day
-// before or after.
-const DAY_LABEL_OPTIONS = {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-    weekday: 'long',
-    year: 'numeric',
-} as const;
-const dayLabelFormat = new Intl.DateTimeFormat('en-US', DAY_LABEL_OPTIONS);
-// without its era, year -1 (2 BC) would read as the year 2
-const dayLabelWithEraFormat = new Intl.DateTimeFormat('en-US', {
-    ...DAY_LABEL_OPTIONS,
-    era: 'short',
-});
+// January 1, 2023 was a Sunday: the weekday headings count on from it
+const getWeekdayHeading = (locale: string, day: number) =>
+    formatDate(locale, 'weekday', getUTCDate(2023, 0, 1 + day));
 
-const getDayLabel = (date: Date) => {
-    const calendarDate = new Date(0);
-    // setUTCFullYear, unlike Date.UTC, keeps years 0–99 as they are
-    calendarDate.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
-    return date.getFullYear() < 1
-        ? dayLabelWithEraFormat.format(calendarDate)
-        : dayLabelFormat.format(calendarDate);
-};
+const isWholeNumber = (value: unknown): value is number => Number.isInteger(value);
+
+// the day the week starts on, 0 (Sunday) to 6, from weekStartsOn if it is a
+// whole number and from the locale if not
+const getWeekStart = (locale: string, weekStartsOn: number | undefined) =>
+    isWholeNumber(weekStartsOn)
+        ? ((weekStartsOn % 7) + 7) % 7
+        : getFirstDayOfWeek(locale);
 
 // The current date is external state: reading it with useSyncExternalStore
 // keeps render pure and lets server and hydration renders agree (no “today”
@@ -97,11 +99,15 @@ export default function MonthCalendar({
     dateEndPreview,
     dateStart,
     isRange,
+    locale: _locale,
     month: _month,
     onChange,
     onChangeEndPreview,
     title,
+    weekStartsOn,
 }: Props) {
+    const locale = resolveLocale(_locale);
+    const weekStart = getWeekStart(locale, weekStartsOn);
     const todayTime = useSyncExternalStore(
         subscribeToNothing,
         getTodayTime,
@@ -114,14 +120,13 @@ export default function MonthCalendar({
         : today == null
           ? 0
           : getMonthFromDate(today);
-    const year = getYearFromMonth(month);
-    title = title ?? `${getMonthNameFromMonth(month)} ${year}`;
+    // Intl orders the month and year as the locale does (“1985年2月” in ja-JP)
+    title = title ?? formatDate(locale, 'title', getDateFromMonthAndDay(month, 1, true));
     const firstDate = getDateFromMonthAndDay(month, 1);
-    const lastDate = getLastDateFromMonth(month);
-    const totalDays = lastDate.getDate();
-    const firstDay = firstDate.getDay();
-    const spacesAfterLastDay = 7 - (lastDate.getDay() % 7); // prettier-ignore
-    const daySpaces = totalDays + firstDay + spacesAfterLastDay;
+    const totalDays = getLastDateFromMonth(month).getDate();
+    // blank cells from the week’s first day to the 1st
+    const spacesBeforeFirstDay = (firstDate.getDay() - weekStart + 7) % 7;
+    const totalWeeks = Math.ceil((spacesBeforeFirstDay + totalDays) / 7);
 
     const [dateRangeStartDay, dateRangeEndDay, dateRangeEndPreviewDay]: DateRangeDays = [
         dateStart,
@@ -175,30 +180,19 @@ export default function MonthCalendar({
                     <h3 className={`${ROOT_CLASS_NAME}-month-title-text`}>{title}</h3>
                 </div>
                 <div className={`${ROOT_CLASS_NAME}-month-week`}>
-                    <div className="week-day-item">
-                        <span className="week-day-item-text">Su</span>
-                    </div>
-                    <div className="week-day-item">
-                        <span className="week-day-item-text">Mo</span>
-                    </div>
-                    <div className="week-day-item">
-                        <span className="week-day-item-text">Tu</span>
-                    </div>
-                    <div className="week-day-item">
-                        <span className="week-day-item-text">We</span>
-                    </div>
-                    <div className="week-day-item">
-                        <span className="week-day-item-text">Th</span>
-                    </div>
-                    <div className="week-day-item">
-                        <span className="week-day-item-text">Fr</span>
-                    </div>
-                    <div className="week-day-item">
-                        <span className="week-day-item-text">Sa</span>
-                    </div>
+                    {DAYS.map((_, index) => {
+                        const day = (weekStart + index) % 7;
+                        return (
+                            <div className="week-day-item" key={day}>
+                                <span className="week-day-item-text">
+                                    {getWeekdayHeading(locale, day)}
+                                </span>
+                            </div>
+                        );
+                    })}
                 </div>
                 <div className={`${ROOT_CLASS_NAME}-month-days`}>
-                    {Array(Math.floor(daySpaces / 7))
+                    {Array(totalWeeks)
                         .fill(null)
                         .map((_, weekIndex) => (
                             <div
@@ -207,7 +201,7 @@ export default function MonthCalendar({
                             >
                                 {DAYS.map((__, dayIndex) => {
                                     dayIndex += weekIndex * 7;
-                                    const dayNumber = (dayIndex - firstDay) + 1; // prettier-ignore
+                                    const dayNumber = (dayIndex - spacesBeforeFirstDay) + 1; // prettier-ignore
                                     // a blank cell before the 1st or after the
                                     // last day holds the grid’s shape: there’s no
                                     // day in it to pick, so it isn’t a button
@@ -249,7 +243,18 @@ export default function MonthCalendar({
                                                         dayNumber === dateRangeStartDay,
                                                 },
                                             )}
-                                            aria-label={getDayLabel(date)}
+                                            // the button shows only the day’s number,
+                                            // which says nothing about the month to a
+                                            // screen reader
+                                            aria-label={formatDate(
+                                                locale,
+                                                'day',
+                                                getDateFromMonthAndDay(
+                                                    month,
+                                                    dayNumber,
+                                                    true,
+                                                ),
+                                            )}
                                             data-date={getDayKey(date)}
                                             key={`MonthDayItem-${dayNumber}`}
                                             onClick={handleClickDay}
@@ -257,7 +262,7 @@ export default function MonthCalendar({
                                             type="button"
                                         >
                                             <span className="month-day-item-text">
-                                                {dayNumber}
+                                                {formatDayNumber(locale, dayNumber)}
                                             </span>
                                         </button>
                                     );

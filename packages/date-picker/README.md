@@ -25,6 +25,9 @@ range handling, and customizable styling.
   timestamps
 - **Customizable Display** - Month abbreviations, custom styling, and
   layout options
+- **Localized** - Month and day names, title order, digits and the first
+  day of the week come from `Intl` for any locale, and the layout works
+  right to left
 - **Built-in Styling** - Attractive default styles with CSS custom property
   theming
 - **Accessibility Ready** - Keyboard navigation and screen reader support
@@ -119,6 +122,54 @@ function DatePickerWithReset() {
 }
 ```
 
+## Localization
+
+Pass a BCP 47 locale tag as `locale` to name months and days in that
+locale:
+
+```tsx
+<DatePicker
+    labels={{ nextMonth: 'Mois suivant', previousMonth: 'Mois précédent' }}
+    locale="fr-FR"
+    onChange={handleChange}
+/>
+```
+
+- **The default is `'en-US'`, not the runtime’s locale.** A page
+  prerendered on a server and hydrated in the browser would otherwise
+  render different text on each (the server’s locale is rarely the
+  visitor’s) and mismatch on hydration. Pass the locale explicitly, from
+  your app’s i18n state or the request’s `Accept-Language` header. A tag
+  `Intl` can’t use, malformed (`en_US`) or unknown to it, falls back to
+  `'en-US'`. Each engine decides that with its own locale data, and Node
+  has every CLDR locale where browsers have fewer: a locale the browser
+  lacks (`bho`, say) renders in `'en-US'` there, and on a prerendered page
+  mismatches on hydration.
+- **What `Intl` produces:** the month titles (in the locale’s order, such
+  as “2027年9月” in `ja-JP`), abbreviated titles, weekday headings, the
+  days’ numbers (in the locale’s digits, such as “١٢” in `ar-EG`) and each
+  day button’s accessible name (“mardi 12 février 1985”). Dates are always
+  in the Gregorian calendar, which the grid is laid out in, even where the
+  locale’s default is another (`th-TH`, `fa-IR`).
+- **The first day of the week** is the locale’s (Monday in `fr-FR`,
+  Saturday in `ar-EG`), read from `Intl.Locale`’s week info. Engines
+  without it start the week on Sunday. `weekStartsOn` overrides it, from 0
+  (Sunday) to 6 (Saturday), and so does a `-u-fw-` extension in the tag
+  (`en-US-u-fw-mon`) where the engine has week info.
+- **A prerendered page should pass `weekStartsOn` too.** Node has week
+  info, but some browsers still in use don’t (Firefox added it only
+  recently). A server would render an `fr-FR` calendar starting on Monday,
+  and such a browser would hydrate it starting on Sunday, a mismatch in
+  every cell. Decide the first day on the server, alongside the locale, and
+  pass both to the client.
+- **`labels`** holds the copy `Intl` can’t produce: the arrows’ accessible
+  names, `previousMonth` and `nextMonth`, which default to “Previous Month”
+  and “Next Month”.
+- **Right to left:** set `dir="rtl"` on an element around the picker (it
+  takes no `dir` prop). The grid, the range and the arrows lay out from the
+  right, and the arrows’ ‹ › glyphs, which Unicode mirrors in right-to-left
+  text, point outward.
+
 ## API Reference
 
 ### DatePicker Component
@@ -143,6 +194,12 @@ type Props = {
     /** Display two months side-by-side */
     isTwoUp?: boolean;
 
+    /** Accessible names for the arrows, each defaulting to its English name */
+    labels?: { nextMonth?: string; previousMonth?: string };
+
+    /** BCP 47 locale tag for month and day names (default: 'en-US') */
+    locale?: string;
+
     /** Earliest month that can be navigated to */
     monthLimitFirst?: number;
 
@@ -160,6 +217,9 @@ type Props = {
 
     /** Use abbreviated month names (Jan, Feb, etc.) */
     useMonthAbbreviations?: boolean;
+
+    /** First day of the week, 0 (Sunday) to 6 (default: the locale’s) */
+    weekStartsOn?: number;
 };
 ```
 
@@ -176,10 +236,12 @@ type MonthCalendarProps = {
     dateEndPreview?: string | null;
     dateStart?: Date | string | number | null;
     isRange?: boolean;
+    locale?: string; // BCP 47 tag (default: 'en-US')
     month: number; // Months since January 1970
     onChange?: (date: string) => void;
     onChangeEndPreview?: (date: string) => void;
     title?: string;
+    weekStartsOn?: number; // 0 (Sunday) to 6 (default: the locale’s)
 };
 ```
 
@@ -199,11 +261,13 @@ const monthNumber = getMonthFromDate(new Date());
 // Convert month number to calendar year
 const year = getYearFromMonth(monthNumber);
 
-// Get full month name
+// Get full month name, in en-US or the locale given
 const monthName = getMonthNameFromMonth(monthNumber); // "January"
+getMonthNameFromMonth(monthNumber, 'fr-FR'); // "janvier"
 
-// Get abbreviated month name
+// Get abbreviated month name, in en-US or the locale given
 const monthAbbr = getMonthAbbreviationFromMonth(monthNumber); // "Jan"
+getMonthAbbreviationFromMonth(monthNumber, 'fr-FR'); // "janv."
 ```
 
 ## Usage Examples

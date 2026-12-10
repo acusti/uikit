@@ -1,13 +1,10 @@
 import clsx from 'clsx';
 import { Fragment, useRef, useState } from 'react';
 
+import { formatDate, resolveLocale } from './intl.js';
 import MonthCalendar from './MonthCalendar.js';
 import styles from './styles/date-picker.css?inline';
-import {
-    getMonthAbbreviationFromMonth,
-    getMonthFromDate,
-    getYearFromMonth,
-} from './utils.js';
+import { getDateFromMonthAndDay, getMonthFromDate } from './utils.js';
 
 export type Props = {
     className?: string;
@@ -16,6 +13,18 @@ export type Props = {
     initialMonth?: number;
     isRange?: boolean;
     isTwoUp?: boolean;
+    /**
+     * The accessible names of the controls, for the copy Intl can’t
+     * produce. Each defaults to its English name.
+     */
+    labels?: { nextMonth?: string; previousMonth?: string };
+    /**
+     * The BCP 47 tag of the locale to name months and days in, and to take
+     * the first day of the week from. Defaults to en-US, not the runtime’s
+     * locale, so a picker prerendered on a server hydrates with the same
+     * text in the browser.
+     */
+    locale?: string;
     monthLimitFirst?: number;
     monthLimitLast?: number;
     onChange: (payload: { dateEnd?: null | string; dateStart: string }) => void;
@@ -26,10 +35,18 @@ export type Props = {
      */
     showEndInitially?: boolean;
     useMonthAbbreviations?: boolean;
+    /**
+     * The day the week starts on, from 0 (Sunday) to 6 (Saturday); 7 is
+     * Sunday too. Defaults to the locale’s first day of the week, which an
+     * engine without Intl.Locale week info reads as Sunday: a prerendered
+     * page should pass it so the server and browser agree.
+     */
+    weekStartsOn?: number;
 };
 
-const getAbbreviatedMonthTitle = (month: number) =>
-    `${getMonthAbbreviationFromMonth(month)} ${getYearFromMonth(month)}`;
+// Intl orders the month and year as the locale does (“2027年9月” in ja-JP)
+const getAbbreviatedMonthTitle = (month: number, locale: string) =>
+    formatDate(locale, 'titleShort', getDateFromMonthAndDay(month, 1, true));
 const ROOT_CLASS_NAME = 'uktdatepicker';
 
 const normalizeDate = (date: Date | null | number | string | undefined) => {
@@ -44,12 +61,16 @@ export default function DatePicker({
     initialMonth,
     isRange: _isRange,
     isTwoUp,
+    labels,
+    locale: _locale,
     monthLimitFirst,
     monthLimitLast: _monthLimitLast,
     onChange,
     showEndInitially,
     useMonthAbbreviations,
+    weekStartsOn,
 }: Props) {
+    const locale = resolveLocale(_locale);
     const isRange = _isRange ?? defaultDateEnd != null;
     // In two-up view we see 1 more month, so monthLimitLast needs to be 1 less
     const monthLimitLast =
@@ -145,7 +166,7 @@ export default function DatePicker({
             >
                 <div className={`${ROOT_CLASS_NAME}-range-arrow-wrap`}>
                     <button
-                        aria-label="Previous Month"
+                        aria-label={labels?.previousMonth ?? 'Previous Month'}
                         className={clsx(`${ROOT_CLASS_NAME}-range-arrow left-arrow`, {
                             disabled: monthLimitFirst != null && month <= monthLimitFirst,
                         })}
@@ -153,7 +174,7 @@ export default function DatePicker({
                         type="button"
                     />
                     <button
-                        aria-label="Next Month"
+                        aria-label={labels?.nextMonth ?? 'Next Month'}
                         className={clsx(`${ROOT_CLASS_NAME}-range-arrow right-arrow`, {
                             disabled: monthLimitLast != null && month >= monthLimitLast,
                         })}
@@ -167,14 +188,16 @@ export default function DatePicker({
                         dateEndPreview={dateEndPreview}
                         dateStart={dateStart}
                         isRange={isRange}
+                        locale={locale}
                         month={month}
                         onChange={handleChange}
                         onChangeEndPreview={handleChangeEndPreview}
                         title={
                             useMonthAbbreviations
-                                ? getAbbreviatedMonthTitle(month)
+                                ? getAbbreviatedMonthTitle(month, locale)
                                 : undefined
                         }
+                        weekStartsOn={weekStartsOn}
                     />
                     {isTwoUp ? (
                         <MonthCalendar
@@ -182,14 +205,16 @@ export default function DatePicker({
                             dateEndPreview={dateEndPreview}
                             dateStart={dateStart}
                             isRange={isRange}
+                            locale={locale}
                             month={month + 1}
                             onChange={handleChange}
                             onChangeEndPreview={handleChangeEndPreview}
                             title={
                                 useMonthAbbreviations
-                                    ? getAbbreviatedMonthTitle(month + 1)
+                                    ? getAbbreviatedMonthTitle(month + 1, locale)
                                     : undefined
                             }
+                            weekStartsOn={weekStartsOn}
                         />
                     ) : null}
                 </div>
