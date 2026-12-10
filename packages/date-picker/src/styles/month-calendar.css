@@ -129,6 +129,29 @@ h3.uktmonthcalendar-month-title-text {
     }
 }
 
+/*
+ * Where text-box is supported, the button is trimmed to its digits, from cap
+ * height to baseline, so its frames sit evenly around them in any font. The
+ * field keeps its line box, since Chromium clips a trimmed field’s text at
+ * those edges, cutting into Bengali and Myanmar digits among others. Its
+ * padding gives it the frames’ height, 8px past the cap box, centred on the
+ * line box, which most fonts centre on their digits.
+ *
+ * Burmese is left alone: its digits reach below a frame centred on the cap box.
+ */
+@supports (text-box: trim-both cap alphabetic) {
+    .uktmonthcalendar-month-title-year:where(:not(:lang(my))) {
+        margin-block: -15px;
+        padding-block: 15px;
+        text-box: trim-both cap alphabetic;
+    }
+
+    .uktmonthcalendar-month-title-year-input:where(:not(:lang(my))) {
+        margin-block: calc(-1 * max(0px, 8px - (1lh - 1cap) / 2));
+        padding-block: max(0px, 8px - (1lh - 1cap) / 2);
+    }
+}
+
 .uktmonthcalendar-month-week {
     flex: 0 0 auto;
     display: grid;
