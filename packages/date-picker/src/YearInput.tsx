@@ -1,5 +1,11 @@
 import { flushSync } from 'react-dom';
-import { type ChangeEvent, type KeyboardEvent, useRef, useState } from 'react';
+import {
+    type ChangeEvent,
+    type CSSProperties,
+    type KeyboardEvent,
+    useRef,
+    useState,
+} from 'react';
 
 import {
     formatDate,
@@ -202,7 +208,9 @@ export default function YearInput({
             role="spinbutton"
             spellCheck={false}
             // as wide as the year was, and wider if what’s typed needs it
-            style={{ minWidth: editing.width }}
+            style={
+                { '--uktmonthcalendar-year-width': `${editing.width}px` } as CSSProperties
+            }
             type="text"
         />
     );
