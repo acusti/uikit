@@ -11,11 +11,6 @@ export type Props = {
     className?: string;
     defaultDateEnd?: Date | null | number | string;
     defaultDateStart?: Date | null | number | string;
-    /**
-     * Boolean to specify whether the year in each month’s title can be
-     * edited: clicked and typed, or stepped with ↑ and ↓. Defaults to true.
-     */
-    hasYearInput?: boolean;
     initialMonth?: number;
     isRange?: boolean;
     isTwoUp?: boolean;
@@ -61,7 +56,6 @@ export default function DatePicker({
     className,
     defaultDateEnd,
     defaultDateStart,
-    hasYearInput = true,
     initialMonth,
     isRange: _isRange,
     isTwoUp,
@@ -206,7 +200,7 @@ export default function DatePicker({
                         }
                         onChange={handleChange}
                         onChangeEndPreview={handleChangeEndPreview}
-                        onChangeMonth={hasYearInput ? setMonth : undefined}
+                        onChangeMonth={setMonth}
                         useMonthAbbreviations={useMonthAbbreviations}
                         weekStartsOn={weekStartsOn}
                     />
@@ -224,9 +218,7 @@ export default function DatePicker({
                             monthLimitLast={_monthLimitLast}
                             onChange={handleChange}
                             onChangeEndPreview={handleChangeEndPreview}
-                            onChangeMonth={
-                                hasYearInput ? handleChangeSecondMonth : undefined
-                            }
+                            onChangeMonth={handleChangeSecondMonth}
                             useMonthAbbreviations={useMonthAbbreviations}
                             weekStartsOn={weekStartsOn}
                         />
