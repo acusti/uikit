@@ -79,8 +79,10 @@ export default function YearInput({
     const inputRef = useRef<HTMLInputElement>(null);
     // what Escape goes back to, and how wide the year was
     const [editing, setEditing] = useState<null | { month: number; width: number }>(null);
-    // set once Enter or Escape has ended the edit, so a blur after it
-    // (removing a focused input fires one in some browsers) commits nothing
+    // Set once Enter or Escape has ended the edit, so that a blur after it
+    // commits nothing. Removing the focused field fires a blur in Chromium,
+    // which React doesn’t dispatch while flushSync commits; this is a hedge
+    // for a React or browser that does, where it would undo Escape’s revert.
     const isDoneRef = useRef(false);
     // what’s typed since the field opened or last stepped, until it’s committed
     const [draft, setDraft] = useState<null | string>(null);
