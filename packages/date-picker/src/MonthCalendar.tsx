@@ -6,6 +6,7 @@ import {
     formatDayNumber,
     getFirstDayOfWeek,
     getUTCDate,
+    getWeekdayFormatName,
     resolveLocale,
 } from './intl.js';
 import styles from './styles/month-calendar.css?inline';
@@ -76,7 +77,7 @@ const ROOT_CLASS_NAME = 'uktmonthcalendar';
 
 // January 1, 2023 was a Sunday: the weekday headings count on from it
 const getWeekdayHeading = (locale: string, day: number) =>
-    formatDate(locale, 'weekday', getUTCDate(2023, 0, 1 + day));
+    formatDate(locale, getWeekdayFormatName(locale), getUTCDate(2023, 0, 1 + day));
 
 const isWholeNumber = (value: unknown): value is number => Number.isInteger(value);
 

@@ -107,15 +107,39 @@ describe('MonthCalendar.tsx', () => {
                 (cell) => cell.textContent,
             );
         const getTitle = () => screen.getByRole('heading', { level: 3 }).textContent;
+        // each locale’s first weekday heading, from a calendar of its own
+        const getFirstHeadings = (locales: Array<string>) =>
+            Object.fromEntries(
+                locales.map((locale) => {
+                    const { container } = render(
+                        <MonthCalendar
+                            locale={locale}
+                            month={FEBRUARY_1985}
+                            onChange={noop}
+                        />,
+                    );
+                    const [heading] = getHeadings(container);
+                    cleanup();
+                    return [locale, heading];
+                }),
+            );
 
         // existing consumers pass no locale, and should see today’s English
-        // title, day names and grid, with headings Intl narrows to S–S
+        // title, day names and grid, with Intl’s short headings
         it('renders en-US by default', () => {
             const { container } = render(
                 <MonthCalendar month={FEBRUARY_1985} onChange={noop} />,
             );
             expect(getTitle()).toBe('February 1985');
-            expect(getHeadings(container)).toEqual(['S', 'M', 'T', 'W', 'T', 'F', 'S']);
+            expect(getHeadings(container)).toEqual([
+                'Sun',
+                'Mon',
+                'Tue',
+                'Wed',
+                'Thu',
+                'Fri',
+                'Sat',
+            ]);
             expect(getFirstWeek(container)).toEqual(['', '', '', '', '', '1', '2']);
             expect(
                 screen.getByRole('button', { name: 'Tuesday, February 12, 1985' })
@@ -130,7 +154,15 @@ describe('MonthCalendar.tsx', () => {
                 <MonthCalendar locale="fr-FR" month={FEBRUARY_1985} onChange={noop} />,
             );
             expect(getTitle()).toBe('février 1985');
-            expect(getHeadings(container)).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D']);
+            expect(getHeadings(container)).toEqual([
+                'lun.',
+                'mar.',
+                'mer.',
+                'jeu.',
+                'ven.',
+                'sam.',
+                'dim.',
+            ]);
             expect(getFirstWeek(container)).toEqual(['', '', '', '', '1', '2', '3']);
             expect(
                 screen.getByRole('button', { name: 'mardi 12 février 1985' }).textContent,
@@ -150,7 +182,8 @@ describe('MonthCalendar.tsx', () => {
         });
 
         // ar-EG writes Arabic-Indic digits and starts its week on Saturday,
-        // six blank cells before Friday the 1st
+        // six blank cells before Friday the 1st, and its short weekday names
+        // (الأربعاء) fill a day’s column, so its headings are narrow
         it('writes the digits and starts the week as ar-EG does', () => {
             const { container } = render(
                 <MonthCalendar locale="ar-EG" month={FEBRUARY_1985} onChange={noop} />,
@@ -162,6 +195,63 @@ describe('MonthCalendar.tsx', () => {
                 screen.getByRole('button', { name: 'الثلاثاء، ١٢ فبراير ١٩٨٥' })
                     .textContent,
             ).toBe('١٢');
+        });
+
+        // the languages whose short names overflow a column are listed by
+        // language, so every region of one gets narrow headings, and a
+        // language not listed keeps short ones
+        it('narrows the headings for a language whose short names overflow', () => {
+            const { container: thai } = render(
+                <MonthCalendar locale="th-TH" month={FEBRUARY_1985} onChange={noop} />,
+            );
+            expect(getHeadings(thai)[0]).toBe('อา');
+            cleanup();
+            const { container: saudi } = render(
+                <MonthCalendar locale="ar-SA" month={FEBRUARY_1985} onChange={noop} />,
+            );
+            expect(getHeadings(saudi)[0]).toBe('ح');
+            cleanup();
+            const { container: hebrew } = render(
+                <MonthCalendar locale="he-IL" month={FEBRUARY_1985} onChange={noop} />,
+            );
+            expect(getHeadings(hebrew)[0]).toBe('יום א׳');
+        });
+
+        // the cutoff’s nearest neighbours: Lao, Cantonese and Kyrgyz just
+        // reach it, and Cherokee just misses it
+        it('narrows the headings of the languages just at the cutoff', () => {
+            expect(getFirstHeadings(['lo', 'yue', 'ky', 'chr'])).toEqual({
+                chr: 'ᏆᏍᎬ',
+                ky: 'Д',
+                lo: 'ອາ',
+                yue: '日',
+            });
+        });
+
+        // a region or script can name its days differently from its
+        // language’s default: pt-PT’s short names are the full ones
+        // (“domingo”) where pt-BR’s (“dom.”) fit, and Kashmiri’s overflow in
+        // Devanagari where they fit in Arabic script
+        it('chooses the headings by region and script, not just language', () => {
+            expect(getFirstHeadings(['pt-PT', 'pt-BR', 'ks', 'ks-Deva'])).toEqual({
+                ks: 'آتھوار',
+                'ks-Deva': 'अ',
+                'pt-BR': 'dom.',
+                'pt-PT': 'D',
+            });
+        });
+
+        // CLDR has no narrow names for some locales whose short names
+        // overflow, and Intl falls back to its root names, English initials,
+        // which name nothing in Swahili or Yiddish: their own short names are
+        // the better heading, overflow and all
+        it('keeps short headings where narrow ones would be English initials', () => {
+            expect(getFirstHeadings(['sw', 'yi', 'pa-PK', 'bho'])).toEqual({
+                bho: 'रबीबार',
+                'pa-PK': 'اتوار',
+                sw: 'Jumatatu',
+                yi: 'מאָנטיק',
+            });
         });
 
         // ja-JP puts the year before the month, which concatenating a month
@@ -177,7 +267,7 @@ describe('MonthCalendar.tsx', () => {
             const { container: monday } = render(
                 <MonthCalendar month={FEBRUARY_1985} onChange={noop} weekStartsOn={1} />,
             );
-            expect(getHeadings(monday)[0]).toBe('M');
+            expect(getHeadings(monday)[0]).toBe('Mon');
             expect(getFirstWeek(monday)).toEqual(['', '', '', '', '1', '2', '3']);
             cleanup();
             const { container: sunday } = render(
@@ -188,7 +278,7 @@ describe('MonthCalendar.tsx', () => {
                     weekStartsOn={0}
                 />,
             );
-            expect(getHeadings(sunday)[0]).toBe('D');
+            expect(getHeadings(sunday)[0]).toBe('dim.');
             expect(getFirstWeek(sunday)).toEqual(['', '', '', '', '', '1', '2']);
         });
 
@@ -198,7 +288,7 @@ describe('MonthCalendar.tsx', () => {
             const { container: seven } = render(
                 <MonthCalendar month={FEBRUARY_1985} onChange={noop} weekStartsOn={7} />,
             );
-            expect(getHeadings(seven)[0]).toBe('S');
+            expect(getHeadings(seven)[0]).toBe('Sun');
             expect(getFirstWeek(seven)).toEqual(['', '', '', '', '', '1', '2']);
             cleanup();
             const { container: fraction } = render(
@@ -209,7 +299,7 @@ describe('MonthCalendar.tsx', () => {
                     weekStartsOn={2.5}
                 />,
             );
-            expect(getHeadings(fraction)[0]).toBe('L');
+            expect(getHeadings(fraction)[0]).toBe('lun.');
         });
 
         // an extension in the tag is the app asking for a first day
@@ -221,7 +311,7 @@ describe('MonthCalendar.tsx', () => {
                     onChange={noop}
                 />,
             );
-            expect(getHeadings(container)[0]).toBe('M');
+            expect(getHeadings(container)[0]).toBe('Mon');
         });
 
         // without its era, year -1 (2 BC) would read as the year 2 in any locale
@@ -282,7 +372,7 @@ describe('MonthCalendar.tsx', () => {
                         onChange={noop}
                     />,
                 );
-                expect(getHeadings(container)[0]).toBe('D');
+                expect(getHeadings(container)[0]).toBe('dim.');
                 expect(getFirstWeek(container)).toEqual(['', '', '', '', '', '1', '2']);
             } finally {
                 keys.forEach((key, index) => {

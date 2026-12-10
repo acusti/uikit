@@ -6,8 +6,10 @@
 `'fr-FR'`. Month titles, abbreviated titles, weekday headings, the days’
 numbers and each day’s accessible name all come from `Intl` in that locale,
 in the Gregorian calendar the grid is laid out in, and each calendar’s root
-marks its text with the locale in a `lang` attribute. The week starts on
-the locale’s first day (Monday in `fr-FR`), or on the day the new
+marks its text with the locale in a `lang` attribute. Headings use short
+names, or narrow ones in the languages whose short names overflow a column,
+such as Arabic, Thai and European Portuguese. The week starts on the
+locale’s first day (Monday in `fr-FR`), or on the day the new
 `weekStartsOn` prop gives, from 0 (Sunday) to 6. A new `labels` prop on
 `DatePicker` renames the arrows (`previousMonth`, `nextMonth`). Under
 `dir="rtl"`, a range’s rounded ends now sit on the correct side.
@@ -19,8 +21,9 @@ without `Intl.Locale` week info starts every week on Sunday, which would
 mismatch a server that read the locale’s first day. With no locale, a
 calendar renders as before, except:
 
-- weekday headings are `Intl`’s narrow names, `S M T W T F S`, instead of
-  `Su Mo Tu We Th Fr Sa`
+- weekday headings are `Intl`’s short names, `Sun Mon Tue`, instead of
+  `Su Mo Tu`, and screen readers skip them, since each day’s button names
+  its weekday in full
 - abbreviated titles (`useMonthAbbreviations`) spell September “Sep”, not
   “Sept”
 - a title for a year before 1 carries its era (“January 2 BC”), as the day
