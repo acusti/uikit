@@ -51,14 +51,14 @@ export type Props = {
      * its text as being in locale, so a title passed in should be in it too.
      */
     title?: string;
+    /** show “Feb 1985” rather than “February 1985” in the title */
+    useMonthAbbreviations?: boolean;
     /**
      * The day the week starts on, from 0 (Sunday) to 6 (Saturday); 7 is
      * Sunday too. Defaults to the locale’s first day of the week, which an
      * engine without Intl.Locale week info reads as Sunday: a prerendered
      * page should pass it so the server and browser agree.
      */
-    /** show “Feb 1985” rather than “February 1985” in the title */
-    useMonthAbbreviations?: boolean;
     weekStartsOn?: number;
 };
 
