@@ -296,6 +296,39 @@
     font-variant-ligatures: none;
 }
 
+/* the upload’s button, the hidden file input’s face, and the file’s name */
+.toolchain-svg-file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem 0.75rem;
+    font-size: var(--step--1);
+}
+
+.toolchain-svg-file:hover .demo-option {
+    text-decoration: underline;
+}
+
+/* the demos’ field rules would otherwise size the hidden input */
+.demo .toolchain-svg-file input {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+}
+
+/* a file’s name can be one long word */
+.toolchain-svg-file-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* the input has the focus, and its face shows it */
+.toolchain-svg-file input:focus-visible + .demo-option {
+    outline: var(--rule) solid currentColor;
+    outline-offset: var(--rule);
+}
+
 /*
  * in the paste box’s label row, set as the label is, so it comes and goes
  * without moving anything

@@ -230,6 +230,28 @@ export default function SvgReactDemo() {
     const boxFailure = isPending ? null : failure;
     const isInvalid = boxFailure?.stage === 'parse' || boxFailure?.stage === 'optimize';
 
+    /** reads a picked or dropped file into the box, as a new SVG named for it */
+    const pickFile = (file: File) => {
+        const order = ++latestInput.current;
+        setReadError(null);
+        file.text().then(
+            (svg) => {
+                if (order !== latestInput.current) return;
+                setVisitorSVG((last) => ({
+                    name: file.name,
+                    revision: last.revision + 1,
+                    svg,
+                }));
+            },
+            // moved, deleted or unreadable since it was picked
+            (error: unknown) => {
+                if (order !== latestInput.current) return;
+                const reason = error instanceof Error ? error.message : String(error);
+                setReadError(`${file.name} couldn’t be read: ${reason}`);
+            },
+        );
+    };
+
     // the chunk is small, so pointing at “Your SVG” loads it
     const prefetchPipeline = () => {
         // a build loads it again, and says if it can’t
@@ -286,7 +308,26 @@ export default function SvgReactDemo() {
                     </button>
                 </div>
                 {isVisitor ? (
-                    <div className="toolchain-svg-input">
+                    // a drop target only, for a file dropped on the paste box
+                    // or the upload button, which the browser would otherwise
+                    // open in place of the page; the fields in it take the
+                    // keyboard and the pointer
+                    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
+                    <div
+                        className="toolchain-svg-input"
+                        onDragOver={(event) => {
+                            // text dragged into the paste box is the box’s to insert
+                            if (event.dataTransfer.types.includes('Files')) {
+                                event.preventDefault();
+                            }
+                        }}
+                        onDrop={(event) => {
+                            const file = event.dataTransfer.files[0];
+                            if (file == null) return;
+                            event.preventDefault();
+                            pickFile(file);
+                        }}
+                    >
                         <label className="demo-field">
                             <span className="demo-field-label">Paste an SVG</span>
                             <textarea
@@ -339,43 +380,51 @@ export default function SvgReactDemo() {
                                 value={visitorSVG.svg}
                             />
                         </label>
-                        <label className="demo-field">
-                            <span className="demo-field-label">or upload one</span>
-                            <input
-                                accept=".svg,image/svg+xml"
-                                onChange={(event) => {
-                                    const input = event.currentTarget;
-                                    const file = input.files?.[0];
-                                    // so picking the same file again starts it over
-                                    input.value = '';
-                                    if (file == null) return;
-                                    const order = ++latestInput.current;
-                                    setReadError(null);
-                                    file.text().then(
-                                        (svg) => {
-                                            if (order !== latestInput.current) return;
-                                            setVisitorSVG((last) => ({
-                                                name: file.name,
-                                                revision: last.revision + 1,
-                                                svg,
-                                            }));
-                                        },
-                                        // moved, deleted or unreadable since it was picked
-                                        (error: unknown) => {
-                                            if (order !== latestInput.current) return;
-                                            const reason =
-                                                error instanceof Error
-                                                    ? error.message
-                                                    : String(error);
-                                            setReadError(
-                                                `${file.name} couldn’t be read: ${reason}`,
-                                            );
-                                        },
-                                    );
-                                }}
-                                type="file"
-                            />
-                        </label>
+                        <div className="demo-field">
+                            <span className="demo-field-label" id={`${id}-upload`}>
+                                or upload one
+                            </span>
+                            {/*
+                             * the browser’s own control can’t take the site’s
+                             * look, and would say “No file chosen” once it’s
+                             * cleared, so it’s hidden, and the label’s button
+                             * and file name stand in for it
+                             */}
+                            <label className="toolchain-svg-file">
+                                <input
+                                    aria-describedby={`${id}-file`}
+                                    // the button’s visible text too, which voice
+                                    // control targets it by
+                                    aria-labelledby={`${id}-upload ${id}-choose`}
+                                    className="visually-hidden"
+                                    accept=".svg,image/svg+xml"
+                                    onChange={(event) => {
+                                        const input = event.currentTarget;
+                                        const file = input.files?.[0];
+                                        // so picking the same file again starts it over
+                                        input.value = '';
+                                        if (file == null) return;
+                                        pickFile(file);
+                                    }}
+                                    type="file"
+                                />
+                                <span
+                                    aria-hidden
+                                    className="demo-option"
+                                    id={`${id}-choose`}
+                                >
+                                    Choose a file
+                                </span>
+                                <span
+                                    className="toolchain-svg-file-name"
+                                    id={`${id}-file`}
+                                >
+                                    {visitorSVG.name === PASTED_NAME
+                                        ? 'No file chosen'
+                                        : visitorSVG.name}
+                                </span>
+                            </label>
+                        </div>
                         {readError == null ? null : (
                             <p className="toolchain-svg-note" role="alert">
                                 {readError}
