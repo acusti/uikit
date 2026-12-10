@@ -95,24 +95,33 @@ type TitlePart = { type: 'text' | 'year'; value: string };
 
 /**
  * A title’s parts as text and the year, the part that YearInput shows. A
- * year before 1 takes its era and anything between them (“1 BC”, or
- * “紀元前1年” in ja-JP), so that the year reads the same as a button.
+ * year before 1 takes its era too when only literals lie between them (“1
+ * BC”, or “紀元前1” in ja-JP), so the year reads the same in the button. In
+ * a locale that puts the month between them (“MÖ Şubat 1” in tr-TR), the
+ * era stays in the text.
  */
 const splitTitleParts = (parts: Array<Intl.DateTimeFormatPart>) => {
-    const isYear = (part: Intl.DateTimeFormatPart) =>
-        part.type === 'year' || part.type === 'era';
-    const yearFirst = parts.findIndex(isYear);
-    const yearLast = parts.findLastIndex(isYear);
+    const yearIndex = parts.findIndex((part) => part.type === 'year');
+    const eraIndex = parts.findIndex((part) => part.type === 'era');
+    let first = yearIndex;
+    let last = yearIndex;
+    if (eraIndex !== -1) {
+        const [from, to] = [Math.min(eraIndex, yearIndex), Math.max(eraIndex, yearIndex)];
+        if (parts.slice(from + 1, to).every((part) => part.type === 'literal')) {
+            first = from;
+            last = to;
+        }
+    }
     const join = (from: number, to: number) =>
         parts
             .slice(from, to)
             .map((part) => part.value)
             .join('');
     const result: Array<TitlePart> = [];
-    if (yearFirst > 0) result.push({ type: 'text', value: join(0, yearFirst) });
-    result.push({ type: 'year', value: join(yearFirst, yearLast + 1) });
-    if (yearLast < parts.length - 1) {
-        result.push({ type: 'text', value: join(yearLast + 1, parts.length) });
+    if (first > 0) result.push({ type: 'text', value: join(0, first) });
+    result.push({ type: 'year', value: join(first, last + 1) });
+    if (last < parts.length - 1) {
+        result.push({ type: 'text', value: join(last + 1, parts.length) });
     }
     return result;
 };

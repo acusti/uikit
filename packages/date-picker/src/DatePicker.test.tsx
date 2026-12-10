@@ -619,6 +619,17 @@ describe('DatePicker.tsx', () => {
                 );
                 expect(getMonthTitles()).toEqual(['紀元前1年2月']);
                 expect(screen.getByRole('button', { name: '紀元前1' })).toBeTruthy();
+                // tr-TR puts the month between the era and the year, so the
+                // era stays in the title’s text
+                rerender(
+                    <DatePicker
+                        initialMonth={FEBRUARY_1_BC}
+                        locale="tr-TR"
+                        onChange={noop}
+                    />,
+                );
+                expect(getMonthTitles()).toEqual(['MÖ Şubat 1']);
+                expect(screen.getByRole('button', { name: '1' })).toBeTruthy();
             });
         });
 
