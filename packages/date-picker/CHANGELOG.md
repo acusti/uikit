@@ -1,5 +1,39 @@
 # @acusti/date-picker
 
+## 0.18.0
+
+### Minor Changes
+
+- 0d920a4: The year in each month’s title can now be edited: click or tap
+  it (or press Enter on it) and type a year, or step it with ↑ and ↓ (Shift
+  or Page Up / Page Down for ten at a time). Hitting Enter/Return or
+  blurring the field submits the change, and Escape discards it. The month
+  stays the same where `monthLimitFirst` and `monthLimitLast` allow it, and
+  two-up calendars stay consecutive. The year keeps its place in a
+  `locale`’s title (`1985年2月` in `ja-JP`) and uses its digits. At rest an
+  editable title has 1px more space on each side of the year (3px in
+  Japanese and Chinese); the year shows an outline on hover and a dotted
+  underline on touch screens.
+
+    The year is always editable, unless `monthLimitFirst` and
+    `monthLimitLast` allow only one year. `MonthCalendar` gets the same
+    behavior from its new `onChangeMonth`, `monthLimitFirst` and
+    `monthLimitLast` props, and takes `useMonthAbbreviations` too.
+
+    The year is a `button.uktmonthcalendar-month-title-year` inside the
+    title’s `h3`, and the field it turns into is
+    `input.uktmonthcalendar-month-title-year-input`. Styles that target the
+    `h3`’s text apply to both.
+
+### Patch Changes
+
+- bdc978e: The previous and next month arrows are now drawn with a small
+  SVG chevron in place of the ‹ and › characters, in the same spot and in
+  the arrows’ `color`, mirrored under `dir="rtl"` so each points outward.
+  If you replaced the arrows’ `::after` `content` with your own glyph,
+  start that rule with `all: unset`, so the chevron’s size, mask and
+  rotation don’t apply to it.
+
 ## 0.17.0
 
 ### Minor Changes
