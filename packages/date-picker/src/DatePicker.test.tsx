@@ -454,6 +454,41 @@ describe('DatePicker.tsx', () => {
                 await user.keyboard('2027{Enter}');
                 expect(getMonthTitles()).toEqual(['August 2027', 'September 2027']);
             });
+
+            // the first month Date can show is January 271821 BC, and with no
+            // limits the second month’s year can still only go as far back as
+            // leaves the first one there
+            it('keeps the first month in range when the second’s year is the first year', async () => {
+                const user = userEvent.setup();
+                render(
+                    <DatePicker
+                        defaultDateStart="2026-12-14T12:00:00"
+                        isTwoUp
+                        onChange={noop}
+                    />,
+                );
+                await editYear(user, '2027');
+                await user.keyboard('-999999{Enter}');
+                expect(getMonthTitles()).toEqual([
+                    'January 271821 BC',
+                    'February 271821 BC',
+                ]);
+            });
+
+            // and the last is December 275759, which the second month can’t pass
+            it('keeps the second month in range when the first’s year is the last year', async () => {
+                const user = userEvent.setup();
+                render(
+                    <DatePicker
+                        defaultDateStart="2026-12-14T12:00:00"
+                        isTwoUp
+                        onChange={noop}
+                    />,
+                );
+                await editYear(user, '2026');
+                await user.keyboard('999999{Enter}');
+                expect(getMonthTitles()).toEqual(['November 275759', 'December 275759']);
+            });
         });
 
         it('abbreviates the month beside the year', () => {
