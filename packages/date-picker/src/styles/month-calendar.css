@@ -114,6 +114,8 @@ h3.uktmonthcalendar-month-title-text {
     border-radius: 4px;
     outline: 1px solid currentColor;
     outline-offset: -1px;
+    /* one line, which WebKit’s fields exceed in a font with tall metrics */
+    height: 1lh;
     width: var(--uktmonthcalendar-year-width);
 
     @supports (field-sizing: content) {
