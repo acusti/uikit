@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type ChangeEvent, type KeyboardEvent, useRef, useState } from 'react';
 
 import {
     formatDate,
@@ -44,6 +44,12 @@ function parseYear(locale: string, value: string) {
     return /^[+-]?\d+$/.test(text) ? Number(text) : null;
 }
 
+// a year as the locale writes it, unless Date can’t hold it
+function getYearText(locale: string, year: number) {
+    const date = getUTCDate(year, 0, 1);
+    return Number.isNaN(date.getTime()) ? undefined : formatDate(locale, 'year', date);
+}
+
 /**
  * The year in a month’s title, as a button that looks like the text it
  * replaces. Clicking it turns it into a field: type a year and press Enter
@@ -68,6 +74,8 @@ export default function YearInput({
     // set once Enter or Escape has ended the edit, so a blur after it
     // (removing a focused input fires one in some browsers) commits nothing
     const isDoneRef = useRef(false);
+    // what’s typed since the field opened or last stepped, until it’s committed
+    const [draft, setDraft] = useState<null | string>(null);
 
     // go to a year, keeping the month, within the limits: the year first,
     // so a year past the last is the last, then the month within that year
@@ -84,6 +92,7 @@ export default function YearInput({
 
     const startEditing = () => {
         isDoneRef.current = false;
+        setDraft(null);
         // the year’s own width, inside the button’s padding
         const button = buttonRef.current;
         let width = 0;
@@ -145,6 +154,11 @@ export default function YearInput({
         const nextYear = goToYear((parseYear(locale, input.value) ?? year) + step);
         input.value = formatYearNumber(locale, nextYear);
         input.select();
+        setDraft(null);
+    };
+
+    const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+        setDraft(event.currentTarget.value);
     };
 
     const handleBlur = () => {
@@ -152,6 +166,9 @@ export default function YearInput({
         commit(inputRef.current?.value ?? '');
         stopEditing({ returnFocus: false });
     };
+
+    // the field’s value, for a screen reader: the year typed, if it is one
+    const fieldYear = draft == null ? year : parseYear(locale, draft);
 
     return editing == null ? (
         <button
@@ -168,15 +185,18 @@ export default function YearInput({
             aria-label={getYearFieldName(locale)}
             aria-valuemax={monthLimitLast === MONTH_LAST ? undefined : yearLast}
             aria-valuemin={monthLimitFirst === MONTH_FIRST ? undefined : yearFirst}
-            aria-valuenow={year}
+            aria-valuenow={fieldYear ?? undefined}
             // “1985年” in ja-JP, and “1 BC” for the year 0, which the field shows as 0
-            aria-valuetext={formatDate(locale, 'year', getUTCDate(year, 0, 1))}
+            aria-valuetext={
+                fieldYear == null ? undefined : getYearText(locale, fieldYear)
+            }
             autoComplete="off"
             className="uktmonthcalendar-month-title-year-input"
             defaultValue={formatYearNumber(locale, year)}
             enterKeyHint="done"
             inputMode="numeric"
             onBlur={handleBlur}
+            onChange={handleChange}
             onKeyDown={handleKeyDown}
             ref={inputRef}
             role="spinbutton"
