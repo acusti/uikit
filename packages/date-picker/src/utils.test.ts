@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     getDateFromMonthAndDay,
     getLastDateFromMonth,
+    getMonthAbbreviationFromMonth,
     getMonthFromDate,
     getMonthNameFromMonth,
     getYearFromMonth,
@@ -77,6 +78,45 @@ describe('@acusti/date-picker', () => {
 
             it('returns an empty string if given NaN (e.g. if dealing with an Invalid Date)', () => {
                 expect(getMonthNameFromMonth(getMonthFromDate(INVALID_DATE))).toBe('');
+            });
+        });
+
+        describe('getMonthNameFromMonth in a locale', () => {
+            it('names the month in the locale it is given', () => {
+                const month = getMonthFromDate(new Date(2023, 1, 19));
+                expect(getMonthNameFromMonth(month, 'fr-FR')).toBe('février');
+            });
+
+            // a month before the epoch counts back from December
+            it('names a pre-unix epoch month in the locale', () => {
+                expect(getMonthNameFromMonth(-1, 'de-DE')).toBe('Dezember');
+            });
+        });
+
+        describe('getMonthAbbreviationFromMonth', () => {
+            it('abbreviates the month in en-US by default', () => {
+                expect(
+                    getMonthAbbreviationFromMonth(getMonthFromDate(new Date(2023, 8, 1))),
+                ).toBe('Sep');
+            });
+
+            it('abbreviates the month in the locale it is given', () => {
+                expect(
+                    getMonthAbbreviationFromMonth(
+                        getMonthFromDate(new Date(2023, 1, 1)),
+                        'fr-FR',
+                    ),
+                ).toBe('févr.');
+            });
+
+            it('returns an empty string if given NaN', () => {
+                expect(getMonthAbbreviationFromMonth(NaN)).toBe('');
+            });
+
+            // Intl throws on the invalid date an infinite month would make
+            it('returns an empty string if given an infinite month', () => {
+                expect(getMonthAbbreviationFromMonth(Infinity)).toBe('');
+                expect(getMonthNameFromMonth(-Infinity)).toBe('');
             });
         });
 
