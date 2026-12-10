@@ -1,4 +1,6 @@
 <picture>
+    <source media="(prefers-color-scheme: dark) and (color-gamut: p3)" srcset="https://raw.githubusercontent.com/acusti/uikit/main/wordmark.svg#dark-p3">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/acusti/uikit/main/wordmark.svg#dark">
     <source media="(color-gamut: p3)" srcset="https://raw.githubusercontent.com/acusti/uikit/main/wordmark.svg#p3">
     <img alt="uikit wordmark" src="https://raw.githubusercontent.com/acusti/uikit/main/wordmark.svg">
 </picture>
