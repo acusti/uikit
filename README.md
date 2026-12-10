@@ -142,13 +142,12 @@ updates) is:
     - @acusti/post@1.1.0
 ```
 
-When you are ready to do a release, build all packages by running
-`bun run build`. This uses the repo’s workspace runner to build packages in
-dependency order. You can then update all package versions automatically by
-running:
+When you are ready to do a release:
 
 ```bash
-bun version
+bun run build # uses the repo’s workspace runner to build packages in dependency order
+bun check     # runs typecheck, lint, format check & tests and lists every check that failed
+bun version   # runs changeset version & bun i (to update bun.lock with version bump)
 ```
 
 Next, commit the version updates. It’s best to handle a single release at a

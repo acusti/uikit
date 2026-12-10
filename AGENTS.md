@@ -10,6 +10,7 @@ Use Bun from the repository root.
 bun install
 bun run build
 bun run buildall
+bun run check
 bun run dev
 bun run test
 bun run lint
@@ -28,6 +29,9 @@ bun run format:check
 - `bun run build` builds workspaces in dependency order and excludes
   `@acusti/uikit-docs` and `@acusti/uikit-site`
 - `bun run buildall` includes both
+- `bun run check` runs `tsc`, `lint`, `format:check` and a single
+  `vitest run`, all to completion, and exits non-zero if any failed. Run it
+  after `bun run build`
 - Netlify builds the site for deploy previews and production. CI builds it
   only to run its axe check (`test:e2e`). After changing `packages/site`,
   build it with `bun run --filter '@acusti/uikit-site' build`, which needs
