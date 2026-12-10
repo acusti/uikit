@@ -510,6 +510,25 @@ describe('DatePicker.tsx', () => {
                 expect(getMonthTitles()).toEqual(['March 2026', 'April 2026']);
             });
 
+            // the implicit limits that keep two months inside Date’s range
+            // aren’t limits to tell a screen reader about
+            it('gives neither field a minimum or maximum with no limits', async () => {
+                const user = userEvent.setup();
+                render(
+                    <DatePicker
+                        defaultDateStart="2026-12-14T12:00:00"
+                        isTwoUp
+                        onChange={noop}
+                    />,
+                );
+                for (const year of ['2026', '2027']) {
+                    const field = await editYear(user, year);
+                    expect(field.getAttribute('aria-valuemin')).toBeNull();
+                    expect(field.getAttribute('aria-valuemax')).toBeNull();
+                    await user.keyboard('{Escape}');
+                }
+            });
+
             // the first month Date can show is January 271821 BC, and with no
             // limits the second month’s year can still only go as far back as
             // leaves the first one there
