@@ -1,5 +1,28 @@
 # @acusti/date-picker
 
+## 0.16.5
+
+### Patch Changes
+
+- 5a4ccdf: An a11y fix: the blank cells before the first of the month and
+  after its last day are now empty `<div>`s instead of disabled, empty
+  `<button>`s, so screen readers no longer list them as unnamed buttons.
+
+    They keep the `uktmonthcalendar-month-day-item is-empty` classes, so
+    styles written for those classes still apply. The class now sets
+    `box-sizing: border-box`, as a button already had, so a border or
+    padding added to it sizes blank cells and days alike.
+
+- 905cfc9: Each day in the calendar is now named by its full date for
+  screen readers (“Tuesday, February 12, 1985”), so someone moving between
+  months hears which day they’re on, not just its number. The button still
+  shows only the number. The name is in English, like the weekday headings,
+  and a day before year 1 gets its era (“2 BC”).
+- 0482666: A calendar for a month in the years 0 to 99 now shows that
+  year’s days (before it showed 1900–1999’s), so `onChange` and `data-date`
+  report the right year and February in the year 0 has its 29th. Same with
+  the exported `getDateFromMonthAndDay` and `getLastDateFromMonth` utils.
+
 ## 0.16.4
 
 ### Patch Changes
