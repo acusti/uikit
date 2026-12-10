@@ -101,16 +101,12 @@ export default function YearInput({
     const startEditing = () => {
         isDoneRef.current = false;
         setDraft(null);
-        // the year’s own width, inside the button’s padding
+        // the year’s own width (the button is content-box) in CSS pixels,
+        // which getBoundingClientRect isn’t inside a scaled ancestor, such as
+        // a popover that scales in
         const button = buttonRef.current;
-        let width = 0;
-        if (button != null) {
-            const { paddingLeft, paddingRight } = getComputedStyle(button);
-            width =
-                button.getBoundingClientRect().width -
-                parseFloat(paddingLeft) -
-                parseFloat(paddingRight);
-        }
+        const width =
+            button == null ? 0 : parseFloat(getComputedStyle(button).width) || 0;
         // flushSync renders the field before focusing it, within the tap,
         // which is what lets iOS open its keyboard
         flushSync(() => setEditing({ month, width }));
