@@ -241,6 +241,23 @@ describe('MonthCalendar.tsx', () => {
             ).toBeTruthy();
         });
 
+        // a screen reader reads the calendar’s Intl text in the language
+        // marked on it, which is the locale the text came from: en-US for a
+        // tag Intl can’t use
+        it('marks its text with the language it is in', () => {
+            render(
+                <MonthCalendar locale="fr-FR" month={FEBRUARY_1985} onChange={noop} />,
+            );
+            expect(
+                screen.getByRole('heading').closest('[lang]')?.getAttribute('lang'),
+            ).toBe('fr-FR');
+            cleanup();
+            render(<MonthCalendar locale="zz" month={FEBRUARY_1985} onChange={noop} />);
+            expect(
+                screen.getByRole('heading').closest('[lang]')?.getAttribute('lang'),
+            ).toBe('en-US');
+        });
+
         // an engine without Intl.Locale’s week info starts every week on
         // Sunday, which Node, having it, never exercises on its own
         it('starts the week on Sunday where the engine has no week info', () => {

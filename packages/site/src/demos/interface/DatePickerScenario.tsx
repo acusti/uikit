@@ -204,11 +204,7 @@ export default function DatePickerScenario() {
         // a right-to-left locale needs dir="rtl" on an element around the picker
         const code =
             LOCALES[locale] === 'rtl'
-                ? [
-                      `<div dir="rtl" lang="${locale}">`,
-                      ...picker.map((line) => `    ${line}`),
-                      '</div>',
-                  ]
+                ? ['<div dir="rtl">', ...picker.map((line) => `    ${line}`), '</div>']
                 : picker;
         return [
             "import { DatePicker, getMonthFromDate } from '@acusti/date-picker';",
@@ -259,11 +255,7 @@ export default function DatePickerScenario() {
             }
             title="Book a stay"
         >
-            <div
-                className="date-picker-scenario-calendar"
-                dir={LOCALES[locale]}
-                lang={locale}
-            >
+            <div className="date-picker-scenario-calendar" dir={LOCALES[locale]}>
                 <DatePicker
                     defaultDateEnd={isRange ? stay.dateEnd : null}
                     defaultDateStart={stay.dateStart}

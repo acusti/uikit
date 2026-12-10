@@ -192,10 +192,13 @@ describe('DatePickerScenario', () => {
             name: `يونيو ${yearInArabic}`,
         });
         expect(title.closest('[dir]')?.getAttribute('dir')).toBe('rtl');
+        // the arrows’ names are the site’s English, so only the calendar
+        // itself is marked as Arabic
+        expect(
+            screen.getByRole('button', { name: 'Previous Month' }).closest('[lang]'),
+        ).toBeNull();
         // the printed code wraps the picker in the dir it needs to lay out so
-        expect(screen.getByText(/<div dir="rtl" lang="ar-EG">/).textContent).toMatch(
-            /locale="ar-EG"/,
-        );
+        expect(screen.getByText(/<div dir="rtl">/).textContent).toMatch(/locale="ar-EG"/);
     });
 });
 
