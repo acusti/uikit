@@ -178,12 +178,9 @@ export default function MonthCalendar({
         getYearFromMonth(monthLimitFirst ?? MONTH_FIRST) <
             getYearFromMonth(monthLimitLast ?? MONTH_LAST);
     // Intl orders the month and year as the locale does (“1985年2月” in ja-JP)
-    const titleParts = formatDateToParts(
-        locale,
-        useMonthAbbreviations ? 'titleShort' : 'title',
-        getDateFromMonthAndDay(month, 1, true),
-    );
-    title = title ?? titleParts.map((part) => part.value).join('');
+    const titleFormat = useMonthAbbreviations ? 'titleShort' : 'title';
+    const titleDate = getDateFromMonthAndDay(month, 1, true);
+    title = title ?? formatDate(locale, titleFormat, titleDate);
     const firstDate = getDateFromMonthAndDay(month, 1);
     const totalDays = getLastDateFromMonth(month).getDate();
     // blank cells from the week’s first day to the 1st
@@ -247,7 +244,9 @@ export default function MonthCalendar({
                     {isYearEditable ? (
                         <>
                             <h3 className={`${ROOT_CLASS_NAME}-month-title-text`}>
-                                {splitTitleParts(titleParts).map((part, index) =>
+                                {splitTitleParts(
+                                    formatDateToParts(locale, titleFormat, titleDate),
+                                ).map((part, index) =>
                                     part.type === 'year' ? (
                                         <YearInput
                                             descriptionId={yearDescriptionId}
