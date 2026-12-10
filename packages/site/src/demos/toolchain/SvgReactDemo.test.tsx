@@ -160,6 +160,11 @@ describe('the SVG playground', () => {
             const example = getImage();
             fireEvent.click(screen.getByRole('button', { name: 'Your SVG' }));
             expect(document.body.textContent).toContain('Paste an SVG or upload one');
+            const upload = screen.getByLabelText('or upload one');
+            expect(
+                document.getElementById(upload.getAttribute('aria-describedby')!)!
+                    .textContent,
+            ).toBe('No file chosen');
             // the same element: nothing above the options moved
             expect(getImage()).toBe(example);
         });
@@ -322,6 +327,41 @@ describe('the SVG playground', () => {
             expect(color()).toHaveProperty('value', '#ffe600');
         });
 
+        it('takes a file dropped on the upload control, named by the text on its button', async () => {
+            useYourSVG();
+            // voice control targets it by the button’s visible text
+            const input = screen.getByLabelText('Choose a file', { exact: false });
+            expect(input).toBe(screen.getByLabelText('or upload one', { exact: false }));
+            const file = new File([SQUARE], 'dropped.svg', { type: 'image/svg+xml' });
+            const target = screen.getByText('Choose a file');
+            // the browser opens a dropped file in the tab unless the drop is taken
+            const dataTransfer = { files: [file], types: ['Files'] };
+            expect(fireEvent.dragOver(target, { dataTransfer })).toBe(false);
+            expect(fireEvent.drop(target, { dataTransfer })).toBe(false);
+            expect(
+                (await screen.findByRole('generic', { name: 'dropped.svg?react' }))
+                    .textContent,
+            ).toContain('export default SvgDropped');
+        });
+
+        it('takes a file dropped on the paste box, and leaves a text drop to it', async () => {
+            useYourSVG();
+            const box = getPasteBox();
+            // text dragged into the box is the box’s to insert
+            const text = { files: [], types: ['text/plain'] };
+            expect(fireEvent.dragOver(box, { dataTransfer: text })).toBe(true);
+            expect(fireEvent.drop(box, { dataTransfer: text })).toBe(true);
+            // a file would otherwise open in place of the page
+            const file = new File([SQUARE], 'onto-box.svg', { type: 'image/svg+xml' });
+            const files = { files: [file], types: ['Files'] };
+            expect(fireEvent.dragOver(box, { dataTransfer: files })).toBe(false);
+            expect(fireEvent.drop(box, { dataTransfer: files })).toBe(false);
+            expect(
+                (await screen.findByRole('generic', { name: 'onto-box.svg?react' }))
+                    .textContent,
+            ).toContain('export default SvgOntoBox');
+        });
+
         it('says when a file can’t be read, and keeps the SVG it had', async () => {
             useYourSVG();
             pasteNew(SQUARE);
@@ -376,10 +416,14 @@ describe('the SVG playground', () => {
                 (await screen.findByRole('generic', { name: 'arrow-left.svg?react' }))
                     .textContent,
             ).toContain('export default SvgArrowLeft');
-            // cleared, so picking the same file again starts it over
-            expect(screen.getByLabelText<HTMLInputElement>('or upload one').value).toBe(
-                '',
-            );
+            // cleared, so picking the same file again starts it over, and the
+            // control names the file in the browser’s place
+            const input = screen.getByLabelText<HTMLInputElement>('or upload one');
+            expect(input.value).toBe('');
+            expect(
+                document.getElementById(input.getAttribute('aria-describedby')!)!
+                    .textContent,
+            ).toBe('arrow-left.svg');
             // an edit is still that file
             paste(SQUARE.replace('1 1', '2 2'));
             await waitFor(() =>
