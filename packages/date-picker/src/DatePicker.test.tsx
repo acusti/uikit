@@ -654,26 +654,5 @@ describe('DatePicker.tsx', () => {
                 expect(screen.getByRole('button', { name: '1' })).toBeTruthy();
             });
         });
-
-        // a heading of text alone, the markup that existing styles target
-        it('renders each title as plain text when hasYearInput is false', () => {
-            const { container } = render(
-                <DatePicker
-                    defaultDateStart={FEBRUARY_1985}
-                    hasYearInput={false}
-                    isTwoUp
-                    onChange={noop}
-                    useMonthAbbreviations
-                />,
-            );
-            expect(
-                [...container.querySelectorAll('.uktmonthcalendar-month-title')].map(
-                    (title) => title.outerHTML,
-                ),
-            ).toEqual([
-                '<div class="uktmonthcalendar-month-title"><h3 class="uktmonthcalendar-month-title-text">Feb 1985</h3></div>',
-                '<div class="uktmonthcalendar-month-title"><h3 class="uktmonthcalendar-month-title-text">Mar 1985</h3></div>',
-            ]);
-        });
     });
 });

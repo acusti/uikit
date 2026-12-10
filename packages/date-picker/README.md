@@ -107,7 +107,8 @@ With `isTwoUp`, each calendar’s year can be edited, and the two months stay
 consecutive. A year before 1 shows with its era (`1 BC`), and the field
 counts down from 0 for it, so typing `0` goes to 1 BC and `-1` to 2 BC.
 
-Pass `hasYearInput={false}` to render the titles as plain text.
+Where `monthLimitFirst` and `monthLimitLast` allow only one year, the
+titles stay plain text.
 
 ### Resetting State
 
@@ -220,9 +221,6 @@ type Props = {
 
     /** Default start date for single or range selection (Date object, ISO string, timestamp, or null) */
     defaultDateStart?: Date | string | number | null;
-
-    /** Let the year in each month’s title be edited (defaults to true) */
-    hasYearInput?: boolean;
 
     /** Initial month to display (number of months since January 1970) */
     initialMonth?: number;
