@@ -56,7 +56,8 @@ h3.uktmonthcalendar-month-title-text {
 }
 
 .uktmonthcalendar-month-row {
-    flex: 1 1 auto;
+    /* a 5-week month beside a 6-week one keeps its rows at the days’ height */
+    flex: 0 0 auto;
     display: grid;
     grid-column-gap: 0px;
     grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
@@ -70,7 +71,8 @@ h3.uktmonthcalendar-month-title-text {
     align-items: center;
     position: relative;
     height: 46px;
-    width: 46px;
+    /* fills its column, which grows past 46px, so a range’s fill is unbroken */
+    width: 100%;
     box-sizing: border-box;
     cursor: pointer;
     border: none;
