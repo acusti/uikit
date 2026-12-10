@@ -142,10 +142,14 @@
     overflow-wrap: anywhere;
 }
 
-/* a dropdown’s search field is drawn by kit-theme.css, and filled by its
-   --uktdd-trigger-bg-color, which a background here would outweigh */
+/*
+ * Two fields are left to kit-theme.css: a dropdown’s search field, filled by
+ * its --uktdd-trigger-bg-color, which a background here would outweigh, and
+ * a date picker’s year, whose size has to match the year it replaces.
+ */
 .playground-instance .uktinputtext,
-.playground-instance input:not(.uktdropdown-trigger),
+.playground-instance
+    input:not(.uktdropdown-trigger, .uktmonthcalendar-month-title-year-input),
 .playground-instance textarea {
     padding: 0.375rem 0.5rem;
     border: var(--rule) solid var(--ink);

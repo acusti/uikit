@@ -115,6 +115,29 @@
     font-weight: var(--weight-bold);
 }
 
+/*
+ * The title’s year, square like the site’s focus ring and fields, with 2px
+ * more room a side inside its frames. The field’s inline padding and margin
+ * cancel out to the package’s box, so the title doesn’t move when it opens.
+ * The margin doesn’t allow for ja or zh, where the site shows no editable
+ * year.
+ */
+.kit-theme .uktmonthcalendar-month-title-year::before,
+.kit-theme .uktmonthcalendar-month-title-year-input {
+    border-radius: 0;
+}
+
+.kit-theme .uktmonthcalendar-month-title-year::before {
+    inset-inline: 1px;
+}
+
+.kit-theme .uktmonthcalendar-month-title-year-input {
+    margin-inline: -4px;
+    padding-inline: 5px;
+    outline: var(--rule) solid currentColor;
+    outline-offset: calc(-1 * var(--rule));
+}
+
 .kit-theme .uktmonthcalendar-month-week span.week-day-item-text {
     color: var(--ink);
     font-weight: var(--weight-medium);
