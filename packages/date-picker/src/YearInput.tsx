@@ -36,6 +36,8 @@ const START_YEAR = 1970;
 // Date holds ±8.64e15 ms around 1970: whole years from -271820 to 275759
 export const MONTH_FIRST = (-271_820 - START_YEAR) * 12;
 export const MONTH_LAST = (275_759 - START_YEAR) * 12 + 11;
+const YEAR_FIRST = getYearFromMonth(MONTH_FIRST);
+const YEAR_LAST = getYearFromMonth(MONTH_LAST);
 
 const clamp = (value: number, min: number, max: number) =>
     Math.max(min, Math.min(max, value));
@@ -189,8 +191,10 @@ export default function YearInput({
     ) : (
         <input
             aria-label={getYearFieldName(locale)}
-            aria-valuemax={monthLimitLast === MONTH_LAST ? undefined : yearLast}
-            aria-valuemin={monthLimitFirst === MONTH_FIRST ? undefined : yearFirst}
+            // by year, so the month DatePicker keeps two-up for the other
+            // calendar at either end of Date’s range doesn’t read as a limit
+            aria-valuemax={yearLast === YEAR_LAST ? undefined : yearLast}
+            aria-valuemin={yearFirst === YEAR_FIRST ? undefined : yearFirst}
             aria-valuenow={fieldYear ?? undefined}
             // “1985年” in ja-JP, and “1 BC” for the year 0, which the field shows as 0
             aria-valuetext={
