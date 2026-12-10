@@ -241,6 +241,11 @@
     background: var(--paper);
 }
 
+/* a heading names the file, whose name can be one long word */
+.toolchain-svg-cells .playground-label {
+    overflow-wrap: anywhere;
+}
+
 .toolchain-svg-component {
     grid-column: 1 / -1;
 }
