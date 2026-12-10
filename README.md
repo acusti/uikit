@@ -148,26 +148,20 @@ dependency order. You can then update all package versions automatically by
 running:
 
 ```bash
-bun changeset version
+bun version
 ```
 
-Next, commit the version updates (don’t run `bun install` yet — saving the
-lockfile refresh for after publishing keeps the release tags that
-`bun changeset publish` creates pointing at the version commit).
+Next, commit the version updates. It’s best to handle a single release at a
+time so that we get a single release commit tagged with that package’s
+version number. For the commit message, use
+`Release @acusti/pkg-name 1.2.3`.
 
-Then, to publish the new versions to npm (building all the packages first
-if anything has changed), run:
+Then, to publish the new version to npm and push up the version’s git tag,
+run:
 
 ```bash
-bun run build
-bun changeset publish
-git push --follow-tags
+bun run publish
 ```
-
-Lastly, run `bun install`, which records the new workspace versions (and
-any internal dependency ranges the release bumped) in `bun.lock`, then
-commit and push the refreshed lockfile. Every release leaves one to commit:
-until it lands, each `bun install` on `main` rewrites `bun.lock` again.
 
 ### Prereleases (for alpha, can substitute for beta or rc)
 
@@ -178,11 +172,10 @@ prerelease (`pre`) mode first — from `main`, once every changeset file
 once, so anything still on an unmerged branch won’t be included.
 
 ```bash
-bun changeset pre enter alpha   # writes .changeset/pre.json — commit it
-bun changeset version           # applies pending changesets, e.g. → 1.0.0-alpha.0
+bun changeset pre enter alpha  # writes .changeset/pre.json — commit it
+bun changeset version          # applies pending changesets, e.g. → 1.0.0-alpha.0
 bun run build
-bun changeset publish           # in pre mode, auto-publishes to the alpha dist-tag
-git push --follow-tags
+bun run publish                # in pre mode, auto-publishes to the alpha dist-tag
 ```
 
 Iterate by adding changesets and re-running `bun changeset version` (→
@@ -193,8 +186,7 @@ prerelease mode, then version and publish as usual:
 bun changeset pre exit
 bun changeset version           # drops the suffix, e.g. → 1.0.0
 bun run build
-bun changeset publish
-git push --follow-tags
+bun run publish
 ```
 
 Three things worth knowing:
@@ -218,8 +210,7 @@ Three things worth knowing:
 
 The run script for developing is `bun run dev`, which kicks off the default
 `storybook` command from `packages/docs/package.json` and runs storybook in
-watch mode. Changes to the source files (e.g.
-`packages/dropdown/src/Dropdown.tsx`) should trigger a rebuild, but if not,
-run `bun run build` to ensure it’s picked up.
+watch mode. Changes to the source files trigger a rebuild, no need to
+manually build anything.
 
 [changesets]: https://github.com/changesets/changesets
