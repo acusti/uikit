@@ -352,14 +352,17 @@ describe('DatePicker.tsx', () => {
         });
 
         // Alt, Ctrl and Meta with an arrow are the browser’s or the OS’s keys
-        it('leaves Alt+↑ to the field', async () => {
-            const user = userEvent.setup();
-            render(<DatePicker defaultDateStart={FEBRUARY_1985} onChange={noop} />);
-            const field = await editYear(user, '1985');
-            await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
-            expect((field as HTMLInputElement).value).toBe('1985');
-            expect(getMonthsShown()).toEqual(['February 1985']);
-        });
+        it.each(['Alt', 'Control', 'Meta'])(
+            'leaves %s+↑ to the field',
+            async (modifier) => {
+                const user = userEvent.setup();
+                render(<DatePicker defaultDateStart={FEBRUARY_1985} onChange={noop} />);
+                const field = await editYear(user, '1985');
+                await user.keyboard(`{${modifier}>}{ArrowUp}{/${modifier}}`);
+                expect((field as HTMLInputElement).value).toBe('1985');
+                expect(getMonthsShown()).toEqual(['February 1985']);
+            },
+        );
 
         it('doesn’t submit the form it’s in when Enter commits a year', async () => {
             const user = userEvent.setup();
