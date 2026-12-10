@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { packages } from './catalog.js';
 import {
@@ -109,6 +109,7 @@ describe('useRoutedPathname', () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
+        vi.unstubAllGlobals();
     });
 
     function setup() {
@@ -121,7 +122,7 @@ describe('useRoutedPathname', () => {
         }
         render(createElement(Probe));
 
-        async function navigate(path: string, navigationType: NavigationType = 'push') {
+        function startNavigation(path: string, navigationType: NavigationType = 'push') {
             let handler: (() => Promise<void>) | undefined;
             const event = Object.assign(new Event('navigate'), {
                 canIntercept: true,
@@ -134,19 +135,31 @@ describe('useRoutedPathname', () => {
                 },
                 navigationType,
             });
-            await act(async () => {
-                navigation.dispatchEvent(event);
-            });
-            await handler?.();
+            navigation.dispatchEvent(event);
+            return handler?.();
         }
 
-        return { getPathname: () => latest, navigate };
+        async function navigate(path: string, navigationType: NavigationType = 'push') {
+            let promise: Promise<void> | undefined;
+            act(() => {
+                promise = startNavigation(path, navigationType);
+            });
+            await promise;
+        }
+
+        function listenPopState() {
+            const onPopState = vi.fn<() => void>();
+            window.addEventListener('popstate', onPopState);
+            onTestFinished(() => window.removeEventListener('popstate', onPopState));
+            return onPopState;
+        }
+
+        return { getPathname: () => latest, listenPopState, navigate, startNavigation };
     }
 
     it('dispatches popstate after push and replace navigations, but not traversals', async () => {
-        const { getPathname, navigate } = setup();
-        const onPopState = vi.fn<() => void>();
-        window.addEventListener('popstate', onPopState);
+        const { getPathname, listenPopState, navigate } = setup();
+        const onPopState = listenPopState();
 
         await navigate('/packages/dropdown/', 'push');
         expect(getPathname()).toBe('/packages/dropdown/');
@@ -159,7 +172,39 @@ describe('useRoutedPathname', () => {
         await navigate('/packages/dropdown/', 'traverse');
         expect(getPathname()).toBe('/packages/dropdown/');
         expect(onPopState).toHaveBeenCalledTimes(2);
+    });
 
-        window.removeEventListener('popstate', onPopState);
+    it('settles a no-op navigation without dispatching popstate', async () => {
+        const { getPathname, listenPopState, navigate } = setup();
+        const onPopState = listenPopState();
+
+        await navigate('/', 'push');
+        expect(getPathname()).toBe('/');
+        expect(onPopState).not.toHaveBeenCalled();
+    });
+
+    it('settles superseded navigations and dispatches popstate for the winner only', async () => {
+        const { getPathname, listenPopState, startNavigation } = setup();
+        const onPopState = listenPopState();
+
+        let first: Promise<void> | undefined;
+        let second: Promise<void> | undefined;
+        act(() => {
+            first = startNavigation('/packages/dropdown/', 'push');
+            second = startNavigation('/packages/parsing/', 'traverse');
+        });
+        await Promise.all([first, second]);
+        expect(getPathname()).toBe('/packages/parsing/');
+        expect(onPopState).not.toHaveBeenCalled();
+
+        let third: Promise<void> | undefined;
+        let fourth: Promise<void> | undefined;
+        act(() => {
+            third = startNavigation('/packages/dropdown/', 'traverse');
+            fourth = startNavigation('/packages/styling/', 'push');
+        });
+        await Promise.all([third, fourth]);
+        expect(getPathname()).toBe('/packages/styling/');
+        expect(onPopState).toHaveBeenCalledTimes(1);
     });
 });

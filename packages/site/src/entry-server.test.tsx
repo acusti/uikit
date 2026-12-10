@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
+import { isCounterscaleEnabled } from './App.js';
 import { demos } from './demos/index.js';
 import { render } from './entry-server.js';
 
@@ -57,5 +58,19 @@ describe('render', () => {
 
     it('preloads nothing for a page without demos', async () => {
         expect(await getPreloads('/404')).toEqual([]);
+    });
+
+    it('enables Counterscale only in production on the canonical origin', async () => {
+        expect(isCounterscaleEnabled(true, 'https://uikit.acusti.ca')).toBe(true);
+        expect(isCounterscaleEnabled(false, 'https://uikit.acusti.ca')).toBe(false);
+        expect(
+            isCounterscaleEnabled(true, 'https://deploy-preview-681--uikit.netlify.app'),
+        ).toBe(false);
+
+        const html = await render('/', {
+            bootstrapModules: ['/entry.js'],
+            modulePreloads,
+        });
+        expect(html).not.toContain('counterscale-script');
     });
 });
