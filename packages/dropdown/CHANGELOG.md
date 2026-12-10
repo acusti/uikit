@@ -1,5 +1,54 @@
 # @acusti/dropdown
 
+## 1.7.0
+
+### Minor Changes
+
+- e7a9229: After you pick an item in a searchable dropdown, with the
+  keyboard or the mouse, the focus stays in its input with the picked label
+  selected, so Tab and Shift+Tab continue from the field, and ↑/↓ or Enter
+  reopen the list. A pick by touch or stylus leaves the input unfocused, so
+  an on-screen keyboard stays down. Typing into the closed input, Space
+  included, reopens the list at the match for the text typed. The same
+  applies to a custom trigger that holds a text input.
+
+    Typing now reaches the dropdown through an `onChange` on its root
+    element, so if a custom trigger’s input calls `event.stopPropagation()`
+    in its `onChange`, typing no longer opens the list or highlights the
+    match.
+
+- b46b15b: Move focus into an open menu, which now carries
+  `aria-activedescendant`
+
+    A dropdown whose trigger has no text input (the generated button, a
+    custom trigger without one, or a `Menubar` item) now moves focus into
+    its popup when a click or a key opens it, as in the APG menu button
+    example that uses `aria-activedescendant`. The popup gets
+    `tabindex="-1"` and carries `aria-activedescendant` pointing at the
+    highlighted item, so axe no longer reports `aria-allowed-attr` on the
+    trigger.
+
+    Closing the menu with focus in it (Escape, selecting an item, Tab)
+    returns focus to the trigger. Tab from the popup moves on past the
+    dropdown, and Shift+Tab stays on the trigger. Opening with
+    `isOpenOnMount` or `openOnHover` leaves focus where it is until the
+    first key the menu handles, which brings focus in from the trigger. A
+    `Menubar` moves focus into the menu it switches to only when focus is
+    already in the bar. Searchable dropdowns, a custom trigger with a text
+    input, and `hasItems={false}` dropdowns are unchanged.
+
+    What to look out for:
+
+    - `document.activeElement` is now the popup (`role="menu"`) while the
+      menu is open, not the trigger. Keys fired at the trigger still work,
+      but a test that asserts focus on the trigger after opening has to
+      check the popup.
+    - `aria-activedescendant` is now on the popup, not the trigger, so code
+      that reads it from the trigger has to read it from the popup.
+    - The dropdown now calls `preventDefault()` on the `mousedown` of a
+      press on the trigger that opens the menu, so the browser doesn’t move
+      focus back onto the trigger.
+
 ## 1.6.0
 
 ### Minor Changes
