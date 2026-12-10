@@ -24,6 +24,10 @@ type Props = {
 };
 
 const SITE_NAME = 'uikit';
+const COUNTERSCALE_SITE_ID = 'uikit.acusti.ca';
+const COUNTERSCALE_SCRIPT_URL = 'https://counterscale.andrew-ab6.workers.dev/tracker.js';
+const IS_COUNTERSCALE_ENABLED =
+    import.meta.env.PROD && SITE_URL === 'https://uikit.acusti.ca';
 
 export default function App({
     modulePreloads = null,
@@ -80,6 +84,14 @@ export default function App({
                         {route.kind === 'not-found' ? <NotFound /> : null}
                     </main>
                 </ModulePreloads>
+                {IS_COUNTERSCALE_ENABLED ? (
+                    <script
+                        data-site-id={COUNTERSCALE_SITE_ID}
+                        defer
+                        id="counterscale-script"
+                        src={COUNTERSCALE_SCRIPT_URL}
+                    />
+                ) : null}
             </body>
         </html>
     );
