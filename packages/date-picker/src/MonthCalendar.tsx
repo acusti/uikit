@@ -1,12 +1,14 @@
 import clsx from 'clsx';
-import { Fragment, useSyncExternalStore } from 'react';
+import { Fragment, useId, useSyncExternalStore } from 'react';
 
 import {
     formatDate,
+    formatDateToParts,
     formatDayNumber,
     getFirstDayOfWeek,
     getUTCDate,
     getWeekdayFormatName,
+    getYearFieldName,
     resolveLocale,
 } from './intl.js';
 import styles from './styles/month-calendar.css?inline';
@@ -14,7 +16,9 @@ import {
     getDateFromMonthAndDay,
     getLastDateFromMonth,
     getMonthFromDate,
+    getYearFromMonth,
 } from './utils.js';
+import YearInput, { MONTH_FIRST, MONTH_LAST } from './YearInput.js';
 
 export type Props = {
     className?: string;
@@ -30,8 +34,18 @@ export type Props = {
      */
     locale?: string;
     month: number; // a unique numerical value representing the number of months since jan 1970
+    /** the first month the year in the title can go to */
+    monthLimitFirst?: number;
+    /** the last month the year in the title can go to */
+    monthLimitLast?: number;
     onChange?: (date: string) => void;
     onChangeEndPreview?: (date: string) => void;
+    /**
+     * Called with the month to show when someone changes the year in the
+     * title. Passing it makes that year editable, unless the limits allow
+     * only one year or a title is passed.
+     */
+    onChangeMonth?: (month: number) => void;
     /**
      * The month’s title, in place of the one Intl formats. The calendar marks
      * its text as being in locale, so a title passed in should be in it too.
@@ -43,6 +57,8 @@ export type Props = {
      * engine without Intl.Locale week info reads as Sunday: a prerendered
      * page should pass it so the server and browser agree.
      */
+    /** show “Feb 1985” rather than “February 1985” in the title */
+    useMonthAbbreviations?: boolean;
     weekStartsOn?: number;
 };
 
@@ -75,6 +91,32 @@ const getISOStringFromDayKey = (key: string) => {
 };
 const ROOT_CLASS_NAME = 'uktmonthcalendar';
 
+type TitlePart = { type: 'text' | 'year'; value: string };
+
+/**
+ * A title’s parts as text and the year, the part that YearInput shows. A
+ * year before 1 takes its era and anything between them (“1 BC”, or
+ * “紀元前1年” in ja-JP), so that the year reads the same as a button.
+ */
+const splitTitleParts = (parts: Array<Intl.DateTimeFormatPart>) => {
+    const isYear = (part: Intl.DateTimeFormatPart) =>
+        part.type === 'year' || part.type === 'era';
+    const yearFirst = parts.findIndex(isYear);
+    const yearLast = parts.findLastIndex(isYear);
+    const join = (from: number, to: number) =>
+        parts
+            .slice(from, to)
+            .map((part) => part.value)
+            .join('');
+    const result: Array<TitlePart> = [];
+    if (yearFirst > 0) result.push({ type: 'text', value: join(0, yearFirst) });
+    result.push({ type: 'year', value: join(yearFirst, yearLast + 1) });
+    if (yearLast < parts.length - 1) {
+        result.push({ type: 'text', value: join(yearLast + 1, parts.length) });
+    }
+    return result;
+};
+
 // January 1, 2023 was a Sunday: the weekday headings count on from it
 const getWeekdayHeading = (locale: string, day: number) =>
     formatDate(locale, getWeekdayFormatName(locale), getUTCDate(2023, 0, 1 + day));
@@ -106,13 +148,18 @@ export default function MonthCalendar({
     isRange,
     locale: _locale,
     month: _month,
+    monthLimitFirst,
+    monthLimitLast,
     onChange,
     onChangeEndPreview,
+    onChangeMonth,
     title,
+    useMonthAbbreviations,
     weekStartsOn,
 }: Props) {
     const locale = resolveLocale(_locale);
     const weekStart = getWeekStart(locale, weekStartsOn);
+    const yearDescriptionId = useId();
     const todayTime = useSyncExternalStore(
         subscribeToNothing,
         getTodayTime,
@@ -125,8 +172,18 @@ export default function MonthCalendar({
         : today == null
           ? 0
           : getMonthFromDate(today);
+    const isYearEditable =
+        title == null &&
+        onChangeMonth != null &&
+        getYearFromMonth(monthLimitFirst ?? MONTH_FIRST) <
+            getYearFromMonth(monthLimitLast ?? MONTH_LAST);
     // Intl orders the month and year as the locale does (“1985年2月” in ja-JP)
-    title = title ?? formatDate(locale, 'title', getDateFromMonthAndDay(month, 1, true));
+    const titleParts = formatDateToParts(
+        locale,
+        useMonthAbbreviations ? 'titleShort' : 'title',
+        getDateFromMonthAndDay(month, 1, true),
+    );
+    title = title ?? titleParts.map((part) => part.value).join('');
     const firstDate = getDateFromMonthAndDay(month, 1);
     const totalDays = getLastDateFromMonth(month).getDate();
     // blank cells from the week’s first day to the 1st
@@ -187,7 +244,34 @@ export default function MonthCalendar({
                 lang={locale}
             >
                 <div className={`${ROOT_CLASS_NAME}-month-title`}>
-                    <h3 className={`${ROOT_CLASS_NAME}-month-title-text`}>{title}</h3>
+                    {isYearEditable ? (
+                        <>
+                            <h3 className={`${ROOT_CLASS_NAME}-month-title-text`}>
+                                {splitTitleParts(titleParts).map((part, index) =>
+                                    part.type === 'year' ? (
+                                        <YearInput
+                                            descriptionId={yearDescriptionId}
+                                            key="year"
+                                            label={part.value}
+                                            locale={locale}
+                                            month={month}
+                                            monthLimitFirst={monthLimitFirst}
+                                            monthLimitLast={monthLimitLast}
+                                            onChangeMonth={onChangeMonth}
+                                        />
+                                    ) : (
+                                        <Fragment key={index}>{part.value}</Fragment>
+                                    ),
+                                )}
+                            </h3>
+                            {/* outside the heading, so its text stays “February 1985” */}
+                            <span hidden id={yearDescriptionId}>
+                                {getYearFieldName(locale)}
+                            </span>
+                        </>
+                    ) : (
+                        <h3 className={`${ROOT_CLASS_NAME}-month-title-text`}>{title}</h3>
+                    )}
                 </div>
                 {/* hidden from screen readers: each day’s button names its weekday
                     in full, and narrow headings would read as bare letters */}

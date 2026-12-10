@@ -19,6 +19,8 @@ range handling, and customizable styling.
   range selection
 - **Month Navigation** - Smooth navigation with optional month limits for
   business logic
+- **Year Input** - Click the year in a month’s title to type another, or
+  step it with ↑ and ↓
 - **Smart Range Handling** - Automatic date swapping and preview
   highlighting
 - **Flexible Date Input** - Accepts Date objects, ISO strings, or
@@ -84,6 +86,28 @@ function DateRangePicker() {
 The `DatePicker` component is **uncontrolled**, meaning it manages its own
 internal state. The `defaultDateStart` and `defaultDateEnd` props are used
 only to set the default state when the component first mounts.
+
+### Year Input
+
+The year in each month’s title looks like the rest of the title until
+someone reaches for it: hovering it outlines it like a text field, and on
+touch screens it has a dotted underline. Clicking or tapping it, or
+pressing Enter or Space when it has focus, turns it into a field:
+
+- **Typing** a year and pressing Enter, or leaving the field, goes to that
+  year
+- **↑ and ↓** step the year by one, and **Shift+↑ / ↓** or **Page Up / Page
+  Down** by ten, moving the calendar as they go
+- **Escape** goes back to the year the field opened with
+
+The month stays the same, unless `monthLimitFirst` or `monthLimitLast` rule
+it out in that year, in which case the calendar goes to the nearest month
+they allow. A year outside the limits goes to the nearest one within them.
+With `isTwoUp`, each calendar’s year can be edited, and the two months stay
+consecutive. A year before 1 shows with its era (`1 BC`), and the field
+counts down from 0 for it, so typing `0` goes to 1 BC and `-1` to 2 BC.
+
+Pass `hasYearInput={false}` to render the titles as plain text.
 
 ### Resetting State
 
@@ -178,6 +202,9 @@ locale:
 - **Right to left:** set `dir="rtl"` on an element around the picker (it
   takes no `dir` prop). The grid, the range and the arrows lay out from the
   right, and the arrows’ chevrons point outward.
+- **The year input** stays where the locale puts the year in the title
+  (`1985年2月` in `ja-JP`), and shows and reads the year in the locale’s
+  digits (`١٩٨٥` in `ar-EG`) as well as ASCII ones.
 
 ## API Reference
 
@@ -193,6 +220,9 @@ type Props = {
 
     /** Default start date for single or range selection (Date object, ISO string, timestamp, or null) */
     defaultDateStart?: Date | string | number | null;
+
+    /** Let the year in each month’s title be edited (defaults to true) */
+    hasYearInput?: boolean;
 
     /** Initial month to display (number of months since January 1970) */
     initialMonth?: number;
@@ -247,12 +277,20 @@ type MonthCalendarProps = {
     isRange?: boolean;
     locale?: string; // BCP 47 tag (default: 'en-US')
     month: number; // Months since January 1970
+    monthLimitFirst?: number; // the first month the title’s year can go to
+    monthLimitLast?: number; // the last month the title’s year can go to
     onChange?: (date: string) => void;
     onChangeEndPreview?: (date: string) => void;
+    onChangeMonth?: (month: number) => void; // makes the title’s year editable
     title?: string; // in place of the formatted title, in locale’s language
+    useMonthAbbreviations?: boolean;
     weekStartsOn?: number; // 0 (Sunday) to 6 (default: the locale’s)
 };
 ```
+
+Passing `onChangeMonth` makes the year in the title editable, as in
+`DatePicker`. It’s called with the month to show, and isn’t when a `title`
+is passed or the limits allow only one year.
 
 ### Utility Functions
 

@@ -37,6 +37,7 @@ const FORMAT_OPTIONS = {
     titleShort: { month: 'short', year: 'numeric' },
     weekday: { weekday: 'short' },
     weekdayNarrow: { weekday: 'narrow' },
+    year: { year: 'numeric' },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export type FormatName = keyof typeof FORMAT_OPTIONS;
@@ -55,7 +56,7 @@ const formats = new Map<string, Intl.DateTimeFormat>();
  * - **Era:** added to a format with a year when the year is before 1;
  *   without it, year -1 (2 BC) would read as the year 2.
  */
-export const formatDate = (locale: string, name: FormatName, date: Date) => {
+const getDateFormat = (locale: string, name: FormatName, date: Date) => {
     const options: Intl.DateTimeFormatOptions = FORMAT_OPTIONS[name];
     const withEra = options.year != null && date.getUTCFullYear() < 1;
     const key = `${locale}|${name}|${withEra}`;
@@ -69,8 +70,15 @@ export const formatDate = (locale: string, name: FormatName, date: Date) => {
         });
         formats.set(key, format);
     }
-    return format.format(date);
+    return format;
 };
+
+export const formatDate = (locale: string, name: FormatName, date: Date) =>
+    getDateFormat(locale, name, date).format(date);
+
+/** formatDate’s text in its parts: a title’s month, year, era and the literals between */
+export const formatDateToParts = (locale: string, name: FormatName, date: Date) =>
+    getDateFormat(locale, name, date).formatToParts(date);
 
 /** a calendar day at midnight UTC, for formatDate */
 export const getUTCDate = (year: number, monthIndex: number, day: number) => {
@@ -211,6 +219,50 @@ export const formatDayNumber = (locale: string, day: number) => {
         numberFormats.set(locale, format);
     }
     return format.format(day);
+};
+
+/** a year as its field shows it: a signed whole number in the locale’s digits */
+export const formatYearNumber = formatDayNumber;
+
+const digitMaps = new Map<string, Map<string, string>>();
+
+/**
+ * A number as typed, in the locale’s digits (١٩٨٥ in ar-EG), ASCII ones or
+ * full-width ones (what a Japanese IME types), with ASCII digits and an
+ * ASCII minus. The bidi marks a locale puts around a sign are dropped.
+ */
+export const normalizeDigits = (locale: string, text: string) => {
+    let digits = digitMaps.get(locale);
+    if (digits == null) {
+        digits = new Map();
+        for (let digit = 0; digit < 10; digit++) {
+            digits.set(formatDayNumber(locale, digit), String(digit));
+        }
+        digitMaps.set(locale, digits);
+    }
+    return Array.from(text.normalize('NFKC'), (char) => digits.get(char) ?? char)
+        .join('')
+        .replace(/[\u061C\u200E\u200F]/g, '')
+        .replace(/\u2212/g, '-');
+};
+
+const yearFieldNames = new Map<string, string>();
+
+/** what the locale calls a year field (“year”, “année”), for its accessible name */
+export const getYearFieldName = (locale: string) => {
+    let name = yearFieldNames.get(locale);
+    if (name == null) {
+        try {
+            name =
+                new Intl.DisplayNames(locale, { type: 'dateTimeField' }).of('year') ??
+                'year';
+        } catch {
+            // an engine with no Intl.DisplayNames, or none for date fields
+            name = 'year';
+        }
+        yearFieldNames.set(locale, name);
+    }
+    return name;
 };
 
 type LocaleWithWeekInfo = {
