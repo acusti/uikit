@@ -8,8 +8,9 @@ Page Down for ten at a time). Hitting Enter/Return or blurring the field
 submits the change, and Escape discards it. The month stays the same where
 `monthLimitFirst` and `monthLimitLast` allow it, and two-up calendars stay
 consecutive. The year keeps its place in a `locale`’s title (`1985年2月` in
-`ja-JP`) and uses its digits. At rest the title looks exactly as before;
-the year shows an outline on hover and a dotted underline on touch screens.
+`ja-JP`) and uses its digits. At rest an editable title has 1px more space
+on each side of the year (3px in Japanese and Chinese); the year shows an
+outline on hover and a dotted underline on touch screens.
 
 The year is always editable, unless `monthLimitFirst` and `monthLimitLast`
 allow only one year. `MonthCalendar` gets the same behavior from its new

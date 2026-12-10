@@ -27,7 +27,9 @@ h3.uktmonthcalendar-month-title-text {
 /*
  * The year in an editable title: a button that looks like the text it
  * replaces, then a field. The button’s padding makes a 43px-tall target and
- * its negative margin takes the room back, so the title doesn’t move.
+ * its negative margin takes the room back, all but 1px a side, which keeps
+ * the outline and the field’s frame off the text beside the year. Japanese
+ * and Chinese get 3px, since they put no space there (2027年3月).
  */
 .uktmonthcalendar-month-title-year,
 .uktmonthcalendar-month-title-year-input {
@@ -46,14 +48,18 @@ h3.uktmonthcalendar-month-title-text {
 
 .uktmonthcalendar-month-title-year {
     appearance: none;
-    margin: -10px -6px;
+    margin: -10px -5px;
     padding: 10px 6px;
     cursor: text;
 
+    /* :where, so that restyling the margin takes no more specificity here */
+    &:where(:lang(ja), :lang(zh)) {
+        margin-inline: -3px;
+    }
+
     /*
-     * A text field’s outline, 3px around the year: on hover, and heavier
-     * for keyboard focus. The year sits 4–5px from the month name, so the
-     * outline can reach no further left without crossing it.
+     * a text field’s outline, 3px around the year: on hover, and heavier
+     * for keyboard focus
      */
     &::before {
         content: "";
@@ -103,7 +109,7 @@ h3.uktmonthcalendar-month-title-text {
  * supported
  */
 .uktmonthcalendar-month-title-year-input {
-    margin: -3px;
+    margin: -3px -2px;
     padding: 3px;
     border-radius: 4px;
     outline: 1px solid currentColor;
@@ -114,6 +120,10 @@ h3.uktmonthcalendar-month-title-text {
         width: auto;
         min-width: var(--uktmonthcalendar-year-width);
         field-sizing: content;
+    }
+
+    &:where(:lang(ja), :lang(zh)) {
+        margin-inline: 0;
     }
 }
 
