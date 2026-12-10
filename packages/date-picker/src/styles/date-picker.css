@@ -40,17 +40,37 @@
         transform: translateY(1px);
     }
 
+    /*
+     * a chevron in the text color, 2px below the button’s middle so it
+     * lines up with the letters of the month title beside it
+     */
     &.left-arrow,
     &.right-arrow {
         &:after {
-            content: "‹";
-            font-size: 24px;
-            line-height: 35px;
+            content: "";
+            display: block;
+            width: 6px;
+            height: 10px;
+            margin: auto;
+            translate: 0 2px;
+            background-color: currentColor;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 10'%3E%3Cpath d='M5 1 1 5l4 4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+                center / contain no-repeat;
         }
     }
 
     &.right-arrow:after {
-        content: "›";
+        rotate: 180deg;
+    }
+
+    /*
+     * right to left, previous is on the right, so each chevron points
+     * outward. :dir(rtl) would say this, but Lightning CSS lowers it to a
+     * list of :lang() selectors for the build’s targets, and a dir
+     * attribute doesn’t match those.
+     */
+    [dir="rtl"] &:not([dir="rtl"] [dir="ltr"] *):after {
+        scale: -1 1;
     }
 }
 
