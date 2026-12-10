@@ -188,7 +188,9 @@ export default function MonthCalendar({
                 <div className={`${ROOT_CLASS_NAME}-month-title`}>
                     <h3 className={`${ROOT_CLASS_NAME}-month-title-text`}>{title}</h3>
                 </div>
-                <div className={`${ROOT_CLASS_NAME}-month-week`}>
+                {/* hidden from screen readers: each day’s button names its weekday
+                    in full, and narrow headings would read as bare letters */}
+                <div aria-hidden="true" className={`${ROOT_CLASS_NAME}-month-week`}>
                     {DAYS.map((_, index) => {
                         const day = (weekStart + index) % 7;
                         return (
