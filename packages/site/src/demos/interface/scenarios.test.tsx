@@ -174,6 +174,29 @@ describe('DatePickerScenario', () => {
         ).toBeDefined();
         expect(screen.getByText(/Pick a check-in day\./)).toBeDefined();
     });
+
+    // ar-EG is the option whose calendar differs most: Arabic names and
+    // digits, a Saturday start, and a right-to-left layout
+    it('shows the calendar, and prints its code, in the locale picked', async () => {
+        const user = userEvent.setup();
+        render(<DatePickerScenario />);
+        const year = __BUILD_YEAR__ + 1;
+        const trigger = screen.getByRole('button', { name: /Locale/ });
+        await user.click(trigger);
+        const dropdown = trigger.closest<HTMLElement>('.uktdropdown')!;
+        await user.click(within(dropdown).getByText('ar-EG'));
+        const yearInArabic = new Intl.NumberFormat('ar-EG', {
+            useGrouping: false,
+        }).format(year);
+        const title = await screen.findByRole('heading', {
+            name: `يونيو ${yearInArabic}`,
+        });
+        expect(title.closest('[dir]')?.getAttribute('dir')).toBe('rtl');
+        // the printed code wraps the picker in the dir it needs to lay out so
+        expect(screen.getByText(/<div dir="rtl" lang="ar-EG">/).textContent).toMatch(
+            /locale="ar-EG"/,
+        );
+    });
 });
 
 describe('InputTextScenario', () => {
