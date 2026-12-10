@@ -323,6 +323,44 @@ describe('DatePicker.tsx', () => {
             expect(getMonthTitles()).toEqual(['February 1970']);
         });
 
+        // a dialog or popover the picker is in would close on an Escape that
+        // reached it; document is past any container it could be in
+        it('keeps Escape from the picker’s container', async () => {
+            const user = userEvent.setup();
+            const handleKeyDown = vi.fn<(key: string) => void>();
+            const listener = (event: KeyboardEvent) => handleKeyDown(event.key);
+            document.addEventListener('keydown', listener);
+            try {
+                render(<DatePicker defaultDateStart={FEBRUARY_1985} onChange={noop} />);
+                await editYear(user, '1985');
+                await user.keyboard('{Escape}');
+                expect(handleKeyDown).not.toHaveBeenCalledWith('Escape');
+            } finally {
+                document.removeEventListener('keydown', listener);
+            }
+        });
+
+        // fireEvent, because user-event has no composition events
+        it('leaves an Enter an IME is composing alone', async () => {
+            const user = userEvent.setup();
+            render(<DatePicker defaultDateStart={FEBRUARY_1985} onChange={noop} />);
+            const field = await editYear(user, '1985');
+            await user.keyboard('1962');
+            fireEvent.keyDown(field, { isComposing: true, key: 'Enter' });
+            expect(screen.queryByRole('spinbutton')).toBe(field);
+            expect(getMonthsShown()).toEqual(['February 1985']);
+        });
+
+        // Alt, Ctrl and Meta with an arrow are the browser’s or the OS’s keys
+        it('leaves Alt+↑ to the field', async () => {
+            const user = userEvent.setup();
+            render(<DatePicker defaultDateStart={FEBRUARY_1985} onChange={noop} />);
+            const field = await editYear(user, '1985');
+            await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+            expect((field as HTMLInputElement).value).toBe('1985');
+            expect(getMonthsShown()).toEqual(['February 1985']);
+        });
+
         it('doesn’t submit the form it’s in when Enter commits a year', async () => {
             const user = userEvent.setup();
             const handleSubmit = vi.fn<(event: SubmitEvent) => void>((event) =>
@@ -453,6 +491,23 @@ describe('DatePicker.tsx', () => {
                 await user.click(second);
                 await user.keyboard('2027{Enter}');
                 expect(getMonthTitles()).toEqual(['August 2027', 'September 2027']);
+            });
+
+            it('keeps the first month at its limit when the second’s year goes before it', async () => {
+                const user = userEvent.setup();
+                render(
+                    <DatePicker
+                        defaultDateStart="2027-02-14T12:00:00"
+                        isTwoUp
+                        monthLimitFirst={MARCH_2026}
+                        monthLimitLast={SEPTEMBER_2027}
+                        onChange={noop}
+                    />,
+                );
+                const [, second] = screen.getAllByRole('button', { name: '2027' });
+                await user.click(second);
+                await user.keyboard('2026{Enter}');
+                expect(getMonthTitles()).toEqual(['March 2026', 'April 2026']);
             });
 
             // the first month Date can show is January 271821 BC, and with no
