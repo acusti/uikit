@@ -6,7 +6,7 @@
 //
 // React never removes a hoisted <style> and Style caches fetches by URL, so
 // each test gives its mocked sheets distinct hrefs and URLs.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import StylingDemo from './StylingDemo.js';
@@ -52,6 +52,11 @@ function appendPrerenderedStyle(href: string, css: string) {
     document.head.append(style);
 }
 
+function expandRow(href: string) {
+    const row = screen.getByText(href).closest('li')!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Show CSS' }));
+}
+
 describe('the styling demo, after a production build', () => {
     it('adopts sheet-demo.css from the prerendered <style> without fetching either sheet', async () => {
         mockDemoSheet.href = 'test/adopted-demo.css';
@@ -66,13 +71,14 @@ describe('the styling demo, after a production build', () => {
         expect(fetchMock).not.toHaveBeenCalled();
         expect(document.body.textContent).toContain('Adopted from HTML · 0 fetches');
         expect(screen.getByText('adopted from HTML')).toBeTruthy();
-        expect(document.body.textContent).toContain(DEMO_CSS);
         expect(document.body.textContent).toContain('not fetched yet');
         expect(
             screen
                 .getAllByRole('link', { name: 'adopted-demo.css' })
                 .every((link) => link.getAttribute('href') === mockDemoSheet.url),
         ).toBe(true);
+        expandRow(mockDemoSheet.href);
+        expect(document.body.textContent).toContain(DEMO_CSS);
     });
 
     it('fetches sheet-demo.css when the page’s HTML didn’t have it', async () => {
@@ -87,7 +93,8 @@ describe('the styling demo, after a production build', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(fetchMock).toHaveBeenCalledWith(mockDemoSheet.url);
         expect(document.body.textContent).toContain('Fetched on navigation');
-        expect(screen.getByText('fetched')).toBeTruthy();
+        expect(screen.getByText('fetched on nav')).toBeTruthy();
+        expandRow(mockDemoSheet.href);
         expect(document.body.textContent).toContain(DEMO_CSS);
     });
 
@@ -110,6 +117,7 @@ describe('the styling demo, after a production build', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(fetchMock).toHaveBeenCalledWith(mockLazySheet.url);
         expect(screen.getByText('fetched on mount')).toBeTruthy();
+        expandRow(mockLazySheet.href);
         expect(document.body.textContent).toContain(LAZY_CSS);
         expect(
             document.head.querySelectorAll(`style[data-href="${mockLazySheet.href}"]`)

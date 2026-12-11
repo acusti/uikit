@@ -30,6 +30,26 @@ describe('the styling demo', () => {
             document.head.querySelector(`style[data-href="${DEMO_HREF}"]`),
         ).not.toBeNull();
         expect(document.head.querySelector(`style[data-href="${LAZY_HREF}"]`)).toBeNull();
+        // CSS stays collapsed until the user expands a row
+        expect(document.querySelector('.toolchain-head-code')).toBeNull();
+    });
+
+    it('expands and collapses a row’s live <style> tag on demand', async () => {
+        const user = userEvent.setup();
+        render(<StylingDemo />);
+
+        const toggle = screen.getByRole('button', { name: 'Show CSS' });
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        await user.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        expect(toggle.textContent).toBe('Hide CSS');
+        expect(document.querySelector('.toolchain-head-code')?.textContent).toContain(
+            `<style data-precedence="sheet-demo" data-href="${DEMO_HREF}">`,
+        );
+
+        await user.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(document.querySelector('.toolchain-head-code')).toBeNull();
     });
 
     it('switches the document.head inspector between this demo and the whole page', async () => {
@@ -111,13 +131,15 @@ describe('the styling demo', () => {
             `[data-sheet-demo][data-sheet-demo-edit="${secondHref}"] { .card { border-width: 6px; } }`,
         );
         expect(screen.getByText('RuntimeStyle · active')).toBeTruthy();
-        expect(screen.getByText('RuntimeStyle · retained')).toBeTruthy();
+        expect(screen.getByText('RuntimeStyle · inactive (kept by React)')).toBeTruthy();
 
         await user.click(screen.getByRole('button', { name: 'Reset' }));
         expect(document.querySelector('[data-sheet-demo-edit]')).toBeNull();
         expect(field.value).toBe('');
         expect(screen.queryByText('RuntimeStyle · active')).toBeNull();
-        expect(screen.getAllByText('RuntimeStyle · retained').length).toBe(2);
+        expect(
+            screen.getAllByText('RuntimeStyle · inactive (kept by React)').length,
+        ).toBe(2);
     });
 
     it('links to how this site is built by the id that demo carries', () => {
