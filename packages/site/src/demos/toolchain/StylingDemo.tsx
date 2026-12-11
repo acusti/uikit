@@ -64,7 +64,7 @@ export default function StylingDemo() {
             <Style sheet={toolchainSheet} />
             <div className="demo-cells toolchain-code-cells">
                 <div className="demo-cell">
-                    <h4 className="playground-label">In the prerendered HTML</h4>
+                    <h4 className="playground-label">Initial sheet</h4>
                     <Suspense fallback={<p className="demo-body">Loading sheet…</p>}>
                         <AdoptedCard
                             editCSS={deferredOverride}
@@ -88,8 +88,39 @@ export default function StylingDemo() {
                             <a href={sheetDemo.url}>{getFileName(sheetDemo.url)}</a>
                         )}
                     </div>
+                    <p className="toolchain-note">
+                        {headStyles == null || demoProvenance === 'adopted'
+                            ? 'Rendered on the server into this page’s HTML, so <Style> adopted it on load with zero network requests.'
+                            : demoProvenance === 'inlined'
+                              ? 'In dev, ?sheet imports stay inline for HMR. In production, stripClientCSS removes the CSS text from client JavaScript.'
+                              : 'You arrived from another page whose HTML didn’t include this sheet, so <Style> fetched it once. Reload directly to see it adopted from HTML.'}
+                    </p>
                     <div className="toolchain-edit">
-                        <div className="demo-options">
+                        <div className="toolchain-edit-header">
+                            <label
+                                className="demo-field-label"
+                                htmlFor={`${id}-override`}
+                            >
+                                Override with RuntimeStyle
+                            </label>
+                            <p className="toolchain-edit-hint">
+                                Dynamic CSS built in JavaScript. Each edit hoists a new{' '}
+                                <code>&lt;style&gt;</code> into <code>&lt;head&gt;</code>{' '}
+                                under its own <code>href</code>, leaving earlier ones
+                                behind.
+                            </p>
+                        </div>
+                        <InputText
+                            id={`${id}-override`}
+                            initialValue={override}
+                            maxHeight="7rem"
+                            maxLength={1000}
+                            multiLine
+                            onChangeValue={setOverride}
+                            placeholder=".card-circle { background: var(--magenta); }"
+                        />
+                        <div className="toolchain-edit-presets">
+                            <span className="toolchain-edit-presets-label">Try:</span>
                             {OVERRIDE_PRESETS.map((preset) => (
                                 <button
                                     aria-pressed={override.trim() === preset.css}
@@ -110,23 +141,6 @@ export default function StylingDemo() {
                                     Reset
                                 </button>
                             )}
-                        </div>
-                        <div className="demo-field">
-                            <label
-                                className="demo-field-label"
-                                htmlFor={`${id}-override`}
-                            >
-                                Override with RuntimeStyle
-                            </label>
-                            <InputText
-                                id={`${id}-override`}
-                                initialValue={override}
-                                maxHeight="7rem"
-                                maxLength={1000}
-                                multiLine
-                                onChangeValue={setOverride}
-                                placeholder=".card-circle { background: var(--magenta); }"
-                            />
                         </div>
                     </div>
                 </div>
@@ -272,15 +286,33 @@ function HeadInspector({
     styles: null | ReadonlyArray<HeadStyle>;
 }) {
     const [scope, setScope] = useState<'demo' | 'page'>('demo');
+    const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(
+        () => new Set(),
+    );
     const demoStyles =
         styles == null ? [] : styles.filter((style) => style.precedence === PRECEDENCE);
     const visible = styles == null ? null : scope === 'demo' ? demoStyles : styles;
+
+    const toggleExpanded = (key: string) => {
+        setExpandedKeys((previous) => {
+            const next = new Set(previous);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+        });
+    };
 
     return (
         <div className="demo-cells">
             <div className="demo-cell">
                 <div className="toolchain-head-bar">
-                    <h4 className="playground-label">Live in document.head</h4>
+                    <div className="toolchain-head-heading">
+                        <h4 className="playground-label">Live in document.head</h4>
+                        <p className="toolchain-edit-hint">
+                            Each row is a live <code>&lt;style data-href&gt;</code>{' '}
+                            element in <code>&lt;head&gt;</code>, in DOM order.
+                        </p>
+                    </div>
                     {styles == null ? null : (
                         <div className="demo-options">
                             <button
@@ -312,7 +344,9 @@ function HeadInspector({
                     </p>
                 ) : (
                     <ol className="toolchain-head-list">
-                        {visible.map((style) => {
+                        {visible.map((style, index) => {
+                            const key = `${style.precedence}:${style.href}`;
+                            const isExpanded = expandedKeys.has(key);
                             const badge = getStyleBadge({
                                 activeEditHref,
                                 demoProvenance,
@@ -321,15 +355,15 @@ function HeadInspector({
                             const assetURL = getAssetURL(style.href);
                             const tag = formatStyleTag(style);
                             return (
-                                <li
-                                    className="toolchain-head-item"
-                                    key={`${style.precedence}:${style.href}`}
-                                >
+                                <li className="toolchain-head-item" key={key}>
                                     <div className="toolchain-head-item-bar">
-                                        <span className="toolchain-head-href">
-                                            {style.href}
-                                        </span>
-                                        <div className="toolchain-head-facts">
+                                        <div className="toolchain-head-identity">
+                                            <span className="toolchain-head-index">
+                                                {index + 1}.
+                                            </span>
+                                            <span className="toolchain-head-href">
+                                                {style.href}
+                                            </span>
                                             {badge == null ? null : (
                                                 <span
                                                     className={`toolchain-badge${badge.tone === '' ? '' : ` toolchain-badge-${badge.tone}`}`}
@@ -337,9 +371,14 @@ function HeadInspector({
                                                     {badge.label}
                                                 </span>
                                             )}
-                                            <span>
-                                                precedence=&quot;{style.precedence}&quot;
-                                            </span>
+                                        </div>
+                                        <div className="toolchain-head-facts">
+                                            {scope === 'page' ? (
+                                                <span>
+                                                    precedence=&quot;{style.precedence}
+                                                    &quot;
+                                                </span>
+                                            ) : null}
                                             <span>
                                                 {formatBytes(getByteLength(style.css))}
                                             </span>
@@ -348,14 +387,24 @@ function HeadInspector({
                                                     {getFileName(assetURL)}
                                                 </a>
                                             )}
+                                            <button
+                                                aria-expanded={isExpanded}
+                                                className="demo-option"
+                                                onClick={() => toggleExpanded(key)}
+                                                type="button"
+                                            >
+                                                {isExpanded ? 'Hide CSS' : 'Show CSS'}
+                                            </button>
                                         </div>
                                     </div>
-                                    <pre
-                                        className="demo-code demo-code-ink toolchain-head-code"
-                                        tabIndex={0}
-                                    >
-                                        <code>{tag}</code>
-                                    </pre>
+                                    {isExpanded ? (
+                                        <pre
+                                            className="demo-code demo-code-ink toolchain-head-code"
+                                            tabIndex={0}
+                                        >
+                                            <code>{tag}</code>
+                                        </pre>
+                                    ) : null}
                                 </li>
                             );
                         })}
@@ -442,7 +491,7 @@ function getFetchTiming(sheet: StyleSheet): null | string {
     if (entry == null) return null;
     const parts: Array<string> = [];
     if (entry.encodedBodySize > 0) parts.push(formatBytes(entry.encodedBodySize));
-    if (entry.duration > 0) parts.push(`${Math.round(entry.duration)} ms`);
+    if (entry.duration > 0) parts.push(`${Math.round(entry.duration)}\u00A0ms`);
     return parts.length === 0 ? null : parts.join(', ');
 }
 
@@ -488,7 +537,7 @@ function getStyleBadge({
         if (demoProvenance === 'adopted') {
             return { label: 'adopted from HTML', tone: 'adopted' };
         }
-        return { label: 'fetched', tone: 'fetched' };
+        return { label: 'fetched on nav', tone: 'fetched' };
     }
     if (hrefs.includes(lazySheet.href)) {
         if (lazySheet.css != null) return { label: 'inlined (dev)', tone: '' };
@@ -497,7 +546,7 @@ function getStyleBadge({
     if (style.href.startsWith(EDIT_PREFIX)) {
         return style.href === activeEditHref
             ? { label: 'RuntimeStyle · active', tone: 'runtime' }
-            : { label: 'RuntimeStyle · retained', tone: '' };
+            : { label: 'RuntimeStyle · inactive (kept by React)', tone: '' };
     }
     return null;
 }
