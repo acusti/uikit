@@ -113,11 +113,6 @@
     list-style: square;
 }
 
-.toolchain-code-wrap {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
 .toolchain-note {
     padding: 0.75rem 1rem;
     border-top: var(--rule) solid var(--ink);
@@ -127,6 +122,7 @@
 /* the styling demo: SSR-adopted card, lazy client-only mount and live <head> */
 .toolchain-preview {
     display: flex;
+    flex: 1;
     align-items: center;
     justify-content: center;
     min-height: 14rem;
@@ -185,6 +181,13 @@
     line-height: 1.4;
 }
 
+.toolchain-edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 .toolchain-edit-presets {
     display: flex;
     flex-wrap: wrap;
@@ -232,12 +235,6 @@
 
 .toolchain-head-bar .demo-options {
     padding: 0;
-}
-
-.toolchain-head-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
 .toolchain-head-item + .toolchain-head-item {
@@ -313,7 +310,7 @@
     max-height: 9rem;
     margin: 0 1rem 0.875rem;
     overflow: auto;
-    border: var(--rule) solid var(--ink);
+    font-variant-ligatures: none;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
