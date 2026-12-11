@@ -28,19 +28,21 @@ const { mockDemoSheet, mockLazySheet } = vi.hoisted(() => ({
 vi.mock('./sheet-demo.css?sheet', () => ({ default: mockDemoSheet }));
 vi.mock('./sheet-lazy.css?sheet', () => ({ default: mockLazySheet }));
 
-const fetchMock = vi.fn<(url: string) => Promise<Response>>(async (url) => {
-    if (url === mockDemoSheet.url) return new Response(`${DEMO_CSS}\n`);
-    if (url === mockLazySheet.url) return new Response(`${LAZY_CSS}\n`);
-    return new Response('', { status: 404 });
-});
+const fetchMock = vi.fn<(url: string) => Promise<Response>>();
 
 beforeEach(() => {
+    fetchMock.mockImplementation(async (url) => {
+        if (url === mockDemoSheet.url) return new Response(`${DEMO_CSS}\n`);
+        if (url === mockLazySheet.url) return new Response(`${LAZY_CSS}\n`);
+        return new Response('', { status: 404 });
+    });
     vi.stubGlobal('fetch', fetchMock);
 });
 
 afterEach(() => {
     cleanup();
-    fetchMock.mockClear();
+    fetchMock.mockReset();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
 
@@ -54,16 +56,18 @@ function appendPrerenderedStyle(href: string, css: string) {
 
 function expandRow(href: string) {
     const row = screen.getByText(href).closest('li')!;
-    fireEvent.click(within(row).getByRole('button', { name: 'Show CSS' }));
+    fireEvent.click(within(row).getByRole('button', { name: `Show CSS for ${href}` }));
 }
 
 describe('the styling demo, after a production build', () => {
-    it('adopts sheet-demo.css from the prerendered <style> without fetching either sheet', async () => {
+    it('adopts a folded prerendered <style> without fetching either sheet and hides CSS until expanded', async () => {
         mockDemoSheet.href = 'test/adopted-demo.css';
         mockDemoSheet.url = '/assets/adopted-demo.css';
         mockLazySheet.href = 'test/adopted-lazy.css';
         mockLazySheet.url = '/assets/adopted-lazy.css';
-        appendPrerenderedStyle(mockDemoSheet.href, DEMO_CSS);
+        // SSR folds multiple sheets of the same precedence into one space-separated data-href
+        const foldedHref = `src/other.css ${mockDemoSheet.href}`;
+        appendPrerenderedStyle(foldedHref, DEMO_CSS);
 
         await act(async () => {
             render(<StylingDemo />);
@@ -77,33 +81,94 @@ describe('the styling demo, after a production build', () => {
                 .getAllByRole('link', { name: 'adopted-demo.css' })
                 .every((link) => link.getAttribute('href') === mockDemoSheet.url),
         ).toBe(true);
-        expandRow(mockDemoSheet.href);
+
+        expect(document.body.textContent).not.toContain(DEMO_CSS);
+        expandRow(foldedHref);
         expect(document.body.textContent).toContain(DEMO_CSS);
     });
 
-    it('fetches sheet-demo.css when the page’s HTML didn’t have it', async () => {
+    it('reports fetching while suspended, formats resource timing, and remembers navigation on revisit', async () => {
         mockDemoSheet.href = 'test/nav-demo.css';
         mockDemoSheet.url = '/assets/nav-demo.css';
         mockLazySheet.href = 'test/nav-lazy.css';
         mockLazySheet.url = '/assets/nav-lazy.css';
 
+        let resolveDemo!: (response: Response) => void;
+        fetchMock.mockImplementationOnce(
+            () =>
+                new Promise<Response>((resolve) => {
+                    resolveDemo = resolve;
+                }),
+        );
+
+        let resourceEntries: Array<Partial<PerformanceResourceTiming>> = [];
+        const getEntriesByName = vi
+            .spyOn(performance, 'getEntriesByName')
+            .mockImplementation((_name, type) =>
+                type === 'resource' ? (resourceEntries as Array<PerformanceEntry>) : [],
+            );
+
+        let view!: ReturnType<typeof render>;
+        await act(async () => {
+            view = render(<StylingDemo />);
+        });
+        // while suspended on client navigation, status does not prematurely claim fetched
+        expect(document.body.textContent).toContain('Loading sheet…');
+        expect(document.body.textContent).toContain('Fetching on navigation…');
+        expect(document.body.textContent).not.toContain('Adopted from HTML');
+
+        resourceEntries = [{ duration: 0.3, encodedBodySize: 572 }];
+        await act(async () => {
+            resolveDemo(new Response(`${DEMO_CSS}\n`));
+        });
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledWith(mockDemoSheet.url);
+        expect(getEntriesByName).toHaveBeenCalledWith(
+            new URL(mockDemoSheet.url, window.location.href).href,
+            'resource',
+        );
+        // sub-1ms duration formats as "< 1 ms" rather than "0 ms"
+        expect(document.body.textContent).toContain(
+            'Fetched on navigation (572 B, < 1\u00A0ms)',
+        );
+        expect(screen.getByText('fetched on nav')).toBeTruthy();
+        expect(document.body.textContent).not.toContain(DEMO_CSS);
+        expandRow(mockDemoSheet.href);
+        expect(document.body.textContent).toContain(DEMO_CSS);
+
+        // revisiting the page after client navigation still reports fetched even
+        // if the resource timing buffer has been cleared
+        resourceEntries = [];
+        view.unmount();
         await act(async () => {
             render(<StylingDemo />);
         });
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(fetchMock).toHaveBeenCalledWith(mockDemoSheet.url);
         expect(document.body.textContent).toContain('Fetched on navigation');
-        expect(screen.getByText('fetched on nav')).toBeTruthy();
-        expandRow(mockDemoSheet.href);
-        expect(document.body.textContent).toContain(DEMO_CSS);
+        expect(document.body.textContent).not.toContain('Adopted from HTML');
     });
 
-    it('fetches sheet-lazy.css once on first mount and never again on more instances or remount', async () => {
+    it('reports pending state, then fetches sheet-lazy.css once and deduplicates across instances and remount', async () => {
         mockDemoSheet.href = 'test/lazy-run-demo.css';
         mockDemoSheet.url = '/assets/lazy-run-demo.css';
         mockLazySheet.href = 'test/lazy-run-lazy.css';
         mockLazySheet.url = '/assets/lazy-run-lazy.css';
         appendPrerenderedStyle(mockDemoSheet.href, DEMO_CSS);
+
+        let resolveLazy!: (response: Response) => void;
+        fetchMock.mockImplementationOnce(
+            () =>
+                new Promise<Response>((resolve) => {
+                    resolveLazy = resolve;
+                }),
+        );
+        vi.spyOn(performance, 'getEntriesByName').mockImplementation((name, type) =>
+            type === 'resource' && name.endsWith(mockLazySheet.url)
+                ? ([
+                      { duration: 12.4, encodedBodySize: 544 },
+                  ] as unknown as Array<PerformanceEntry>)
+                : [],
+        );
 
         await act(async () => {
             render(<StylingDemo />);
@@ -113,10 +178,24 @@ describe('the styling demo, after a production build', () => {
         await act(async () => {
             fireEvent.click(screen.getByRole('button', { name: 'Mount component' }));
         });
+        expect(document.body.textContent).toContain('Fetching sheet…');
+        expect(document.body.textContent).toContain(
+            '1 mounted · 0 <style> in <head> · fetching…',
+        );
+        expect(document.body.textContent).not.toContain('not fetched yet');
+
+        await act(async () => {
+            resolveLazy(new Response(`${LAZY_CSS}\n`));
+        });
+
         expect(screen.getByText('#1')).toBeTruthy();
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(fetchMock).toHaveBeenCalledWith(mockLazySheet.url);
         expect(screen.getByText('fetched on mount')).toBeTruthy();
+        expect(document.body.textContent).toContain(
+            '1 mounted · 1 <style> in <head> · fetched once (544 B, 12\u00A0ms)',
+        );
+        expect(document.body.textContent).not.toContain(LAZY_CSS);
         expandRow(mockLazySheet.href);
         expect(document.body.textContent).toContain(LAZY_CSS);
         expect(
@@ -147,5 +226,27 @@ describe('the styling demo, after a production build', () => {
         });
         expect(screen.getByText('#1')).toBeTruthy();
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('surfaces fetch failures for both the initial and lazy sheets without retrying', async () => {
+        mockDemoSheet.href = 'test/fail-demo.css';
+        mockDemoSheet.url = '/assets/fail-demo.css';
+        mockLazySheet.href = 'test/fail-lazy.css';
+        mockLazySheet.url = '/assets/fail-lazy.css';
+        fetchMock.mockImplementation(async () => new Response('', { status: 404 }));
+
+        await act(async () => {
+            render(<StylingDemo />);
+        });
+        expect(document.body.textContent).toContain('Fetch failed');
+        expect(document.body.textContent).not.toContain('Fetched on navigation');
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Mount component' }));
+        });
+        expect(document.body.textContent).toContain(
+            '1 mounted · 0 <style> in <head> · fetch failed',
+        );
+        expect(document.body.textContent).toContain('The .css file couldn’t be loaded.');
     });
 });

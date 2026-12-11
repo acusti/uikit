@@ -2,7 +2,7 @@
 // React never removes a hoisted <style> from document.head, and the tests in
 // this file share one document: tests that check sheet-lazy.css before its
 // first mount run before the test that mounts it.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -21,6 +21,8 @@ describe('the styling demo', () => {
         render(<StylingDemo />);
         expect(screen.getByText(DEMO_HREF)).toBeTruthy();
         expect(screen.queryByText(LAZY_HREF)).toBeNull();
+        expect(screen.getByRole('group', { name: 'Override presets' })).toBeTruthy();
+        expect(screen.getByRole('group', { name: 'Inspector scope' })).toBeTruthy();
         expect(
             screen
                 .getByRole('button', { name: 'This demo (1)' })
@@ -32,23 +34,37 @@ describe('the styling demo', () => {
         expect(document.head.querySelector(`style[data-href="${LAZY_HREF}"]`)).toBeNull();
         // CSS stays collapsed until the user expands a row
         expect(document.querySelector('.toolchain-head-code')).toBeNull();
+        // dev mode copy acknowledges ?sheet stays inline for HMR
+        expect(document.body.textContent).toContain(
+            'In dev, ?sheet stays inline for HMR',
+        );
     });
 
-    it('expands and collapses a row’s live <style> tag on demand', async () => {
+    it('expands and collapses a row’s live <style> tag with accessible names', async () => {
         const user = userEvent.setup();
         render(<StylingDemo />);
 
-        const toggle = screen.getByRole('button', { name: 'Show CSS' });
-        expect(toggle.getAttribute('aria-expanded')).toBe('false');
-        await user.click(toggle);
-        expect(toggle.getAttribute('aria-expanded')).toBe('true');
-        expect(toggle.textContent).toBe('Hide CSS');
-        expect(document.querySelector('.toolchain-head-code')?.textContent).toContain(
+        const showButton = screen.getByRole('button', {
+            name: `Show CSS for ${DEMO_HREF}`,
+        });
+        expect(showButton.getAttribute('aria-expanded')).toBe('false');
+        await user.click(showButton);
+
+        const hideButton = screen.getByRole('button', {
+            name: `Hide CSS for ${DEMO_HREF}`,
+        });
+        expect(hideButton.getAttribute('aria-expanded')).toBe('true');
+        const codePane = screen.getByLabelText(`CSS for ${DEMO_HREF}`);
+        expect(codePane.textContent).toContain(
             `<style data-precedence="sheet-demo" data-href="${DEMO_HREF}">`,
         );
 
-        await user.click(toggle);
-        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        await user.click(hideButton);
+        expect(
+            screen
+                .getByRole('button', { name: `Show CSS for ${DEMO_HREF}` })
+                .getAttribute('aria-expanded'),
+        ).toBe('false');
         expect(document.querySelector('.toolchain-head-code')).toBeNull();
     });
 
@@ -62,17 +78,22 @@ describe('the styling demo', () => {
         expect(screen.getByText('src/demos/toolchain/toolchain.css')).toBeTruthy();
     });
 
-    it('mounts the lazy sheet on demand, deduplicates across instances, and keeps it on unmount', async () => {
+    it('mounts the lazy sheet on demand, deduplicates across instances, and preserves focus on unmount', async () => {
         const user = userEvent.setup();
         render(<StylingDemo />);
 
-        await user.click(screen.getByRole('button', { name: 'Mount component' }));
+        const unmountAll = screen.getByRole('button', { name: 'Unmount all' });
+        expect(unmountAll.hasAttribute('disabled')).toBe(true);
+
+        const mountButton = screen.getByRole('button', { name: 'Mount component' });
+        await user.click(mountButton);
         expect(screen.getByText('#1')).toBeTruthy();
         expect(screen.getByText(LAZY_HREF)).toBeTruthy();
         expect(
             document.head.querySelectorAll(`style[data-href="${LAZY_HREF}"]`).length,
         ).toBe(1);
         expect(screen.getByRole('button', { name: 'This demo (2)' })).toBeTruthy();
+        expect(unmountAll.hasAttribute('disabled')).toBe(false);
 
         const addAnother = screen.getByRole('button', { name: 'Mount another' });
         await user.click(addAnother);
@@ -88,8 +109,13 @@ describe('the styling demo', () => {
         expect(screen.getByText('#4')).toBeTruthy();
         expect(addAnother.hasAttribute('disabled')).toBe(true);
 
-        await user.click(screen.getByRole('button', { name: 'Unmount all' }));
+        await user.click(unmountAll);
         expect(screen.queryByText('#1')).toBeNull();
+        expect(unmountAll.hasAttribute('disabled')).toBe(true);
+        // focus returns to Mount component instead of dropping to document.body
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Mount component' }),
+        );
         // React retains the hoisted <style> in document.head after unmount
         expect(
             document.head.querySelectorAll(`style[data-href="${LAZY_HREF}"]`).length,
@@ -97,13 +123,22 @@ describe('the styling demo', () => {
         expect(document.body.textContent).toContain('0 mounted · 1 <style> in <head>');
     });
 
-    it('renders each RuntimeStyle override under its own href and marks earlier ones retained', async () => {
+    it('applies presets immediately, toggles them off on repeat click, and returns focus on Reset', async () => {
         const user = userEvent.setup();
         render(<StylingDemo />);
 
-        await user.click(screen.getByRole('button', { name: 'Magenta circle' }));
-        const firstWrapper = document.querySelector('[data-sheet-demo-edit]')!;
-        const firstHref = firstWrapper.getAttribute('data-sheet-demo-edit')!;
+        const magenta = screen.getByRole('button', { name: 'Magenta circle' });
+        const reset = screen.getByRole('button', { name: 'Reset' });
+        const field = screen.getByRole<HTMLTextAreaElement>('textbox', {
+            name: 'Override with RuntimeStyle',
+        });
+        expect(reset.hasAttribute('disabled')).toBe(true);
+
+        await user.click(magenta);
+        expect(magenta.getAttribute('aria-pressed')).toBe('true');
+        const firstHref = document
+            .querySelector('[data-sheet-demo-edit]')!
+            .getAttribute('data-sheet-demo-edit')!;
         expect(firstHref).toMatch(/^sheet-demo-edit-/);
         expect(screen.getByText('RuntimeStyle · active')).toBeTruthy();
         expect(
@@ -112,34 +147,76 @@ describe('the styling demo', () => {
             `[data-sheet-demo][data-sheet-demo-edit="${firstHref}"] { .card-circle { background: var(--magenta); } }`,
         );
 
-        // typing a custom rule (including an explicit [data-sheet-demo] prefix)
-        // produces a new href and leaves the earlier <style> retained in <head>
+        // clicking an already-pressed preset toggles it off
+        await user.click(magenta);
+        expect(magenta.getAttribute('aria-pressed')).toBe('false');
+        expect(document.querySelector('[data-sheet-demo-edit]')).toBeNull();
+        expect(field.value).toBe('');
+
+        // Reset clears an active preset and returns focus to the CSS input
+        await user.click(screen.getByRole('button', { name: 'Yellow card' }));
+        expect(reset.hasAttribute('disabled')).toBe(false);
+        await user.click(reset);
+        expect(document.querySelector('[data-sheet-demo-edit]')).toBeNull();
+        expect(field.value).toBe('');
+        expect(reset.hasAttribute('disabled')).toBe(true);
+        expect(document.activeElement).toBe(field);
+    });
+
+    it('hoists typed CSS only on Apply and handles [data-sheet-demo] and empty inputs safely', async () => {
+        const user = userEvent.setup();
+        render(<StylingDemo />);
+
         const field = screen.getByRole<HTMLTextAreaElement>('textbox', {
             name: 'Override with RuntimeStyle',
         });
-        await act(async () => {
-            fireEvent.change(field, {
-                target: { value: '[data-sheet-demo] .card { border-width: 6px; }' },
-            });
-        });
-        const secondWrapper = document.querySelector('[data-sheet-demo-edit]')!;
-        const secondHref = secondWrapper.getAttribute('data-sheet-demo-edit')!;
-        expect(secondHref).not.toBe(firstHref);
+        const apply = screen.getByRole('button', { name: 'Apply' });
+        const editStyleCount = () =>
+            document.head.querySelectorAll('style[data-href^="sheet-demo-edit-"]').length;
+        const before = editStyleCount();
+
+        // whitespace or bare [data-sheet-demo] never enables Apply or hoists an empty sheet
+        await user.type(field, '   [[data-sheet-demo]   ');
+        expect(apply.hasAttribute('disabled')).toBe(true);
+        expect(editStyleCount()).toBe(before);
+
+        // typing a full rule character-by-character hoists nothing until Apply is clicked
+        await user.clear(field);
+        await user.type(field, '[[data-sheet-demo] {{ background: var(--yellow); }');
+        expect(editStyleCount()).toBe(before);
+        expect(apply.hasAttribute('disabled')).toBe(false);
+
+        await user.click(apply);
+        expect(editStyleCount()).toBe(before + 1);
+        const rootEditHref = document
+            .querySelector('[data-sheet-demo-edit]')!
+            .getAttribute('data-sheet-demo-edit')!;
+        // [data-sheet-demo] becomes & for valid CSS Nesting (not invalid `{ { ... } }`)
+        expect(
+            document.head.querySelector(`style[data-href="${rootEditHref}"]`)
+                ?.textContent,
+        ).toBe(
+            `[data-sheet-demo][data-sheet-demo-edit="${rootEditHref}"] { & { background: var(--yellow); } }`,
+        );
+
+        // a second edit hoists a new href and marks the earlier one inactive
+        await user.clear(field);
+        await user.type(field, '[[data-sheet-demo] .card {{ border-width: 6px; }');
+        await user.click(apply);
+        expect(editStyleCount()).toBe(before + 2);
+        const secondHref = document
+            .querySelector('[data-sheet-demo-edit]')!
+            .getAttribute('data-sheet-demo-edit')!;
+        expect(secondHref).not.toBe(rootEditHref);
         expect(
             document.head.querySelector(`style[data-href="${secondHref}"]`)?.textContent,
         ).toBe(
-            `[data-sheet-demo][data-sheet-demo-edit="${secondHref}"] { .card { border-width: 6px; } }`,
+            `[data-sheet-demo][data-sheet-demo-edit="${secondHref}"] { & .card { border-width: 6px; } }`,
         );
         expect(screen.getByText('RuntimeStyle · active')).toBeTruthy();
-        expect(screen.getByText('RuntimeStyle · inactive (kept by React)')).toBeTruthy();
-
-        await user.click(screen.getByRole('button', { name: 'Reset' }));
-        expect(document.querySelector('[data-sheet-demo-edit]')).toBeNull();
-        expect(field.value).toBe('');
-        expect(screen.queryByText('RuntimeStyle · active')).toBeNull();
         expect(
             screen.getAllByText('RuntimeStyle · inactive (kept by React)').length,
-        ).toBe(2);
+        ).toBeGreaterThanOrEqual(1);
     });
 
     it('links to how this site is built by the id that demo carries', () => {
