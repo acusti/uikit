@@ -144,6 +144,7 @@ describe('the styling demo, after a production build', () => {
         await act(async () => {
             render(<StylingDemo />);
         });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(document.body.textContent).toContain('Fetched on navigation');
         expect(document.body.textContent).not.toContain('Adopted from HTML');
     });
@@ -235,18 +236,44 @@ describe('the styling demo, after a production build', () => {
         mockLazySheet.url = '/assets/fail-lazy.css';
         fetchMock.mockImplementation(async () => new Response('', { status: 404 }));
 
+        let view!: ReturnType<typeof render>;
         await act(async () => {
-            render(<StylingDemo />);
+            view = render(<StylingDemo />);
         });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(document.body.textContent).toContain('Fetch failed');
         expect(document.body.textContent).not.toContain('Fetched on navigation');
 
         await act(async () => {
             fireEvent.click(screen.getByRole('button', { name: 'Mount component' }));
         });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(document.body.textContent).toContain(
             '1 mounted · 0 <style> in <head> · fetch failed',
         );
         expect(document.body.textContent).toContain('The .css file couldn’t be loaded.');
+
+        // mounting another instance does not retry the failed lazy fetch
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Mount another' }));
+        });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(document.body.textContent).toContain(
+            '2 mounted · 0 <style> in <head> · fetch failed',
+        );
+
+        // revisiting the page preserves both failed states without retrying either fetch
+        view.unmount();
+        await act(async () => {
+            render(<StylingDemo />);
+        });
+        expect(document.body.textContent).toContain('Fetch failed');
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Mount component' }));
+        });
+        expect(document.body.textContent).toContain(
+            '1 mounted · 0 <style> in <head> · fetch failed',
+        );
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 });
