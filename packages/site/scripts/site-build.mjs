@@ -31,12 +31,10 @@ const SVG_REACT_EXAMPLES = 'virtual:svg-react-examples';
 // one example’s component in one variant, as the plugin builds it
 const SVG_REACT_COMPONENT = `${SVG_REACT_EXAMPLES}/component`;
 const COMPILER_RUNTIME = 'react/compiler-runtime';
-// the prefix of the virtual ids vite-plugin-svg-react gives a ?react import
-// (its internal VIRTUAL_PREFIX): change the two together
+/** the prefix of the virtual ids vite-plugin-svg-react gives a ?react import
+ * (its internal VIRTUAL_PREFIX): change the two together
+ */
 const SVG_REACT_PREFIX = '\0vite-plugin-svg-react:';
-
-/** the sheets the styling demo shows as written, from the site root */
-export const SOURCE_SHEETS = ['src/demos/toolchain/sheet-demo.css'];
 
 const toPosix = (path) => path.split(sep).join('/');
 
@@ -61,21 +59,6 @@ export function getInitialChunks(chunks) {
         }
     }
     return initial;
-}
-
-/**
- * The highlighters, and the styling demo’s printers, from the site’s source:
- * imported through a runner of their own, since they’re TypeScript
- * @param {string} root
- */
-async function importHighlighters(root) {
-    const options = { configFile: false, root };
-    const [code, markup, sheetCode] = await Promise.all([
-        runnerImport('/src/live/highlight.ts', options),
-        runnerImport('/src/live/highlightMarkup.ts', options),
-        runnerImport('/src/demos/toolchain/sheetCode.ts', options),
-    ]);
-    return { ...code.module, ...markup.module, ...sheetCode.module };
 }
 
 /**
@@ -281,8 +264,6 @@ export default function siteBuild({ root }) {
                 });
                 const javaScript = scripts.map(({ text }) => text).join('\n');
                 const sheets = [];
-                // each sheet’s text, as the prerendered HTML inlines it
-                const cssByHref = new Map();
                 for (const file of Object.values(bundle)) {
                     if (file.type !== 'asset' || !file.fileName.endsWith('.css'))
                         continue;
@@ -292,7 +273,6 @@ export default function siteBuild({ root }) {
                         original == null
                             ? null
                             : toPosix(relative(root, resolve(root, original)));
-                    if (href != null) cssByHref.set(href, css.trimEnd());
                     sheets.push({
                         // the path from the site root, as the sheet’s href has it
                         href,
@@ -326,34 +306,6 @@ export default function siteBuild({ root }) {
                     memoized.filter(
                         (item) => item.source === source && item.kind === kind,
                     ).length;
-                const sources = {};
-                const highlighted = {};
-                const {
-                    getClientImport,
-                    getStyleTag,
-                    highlightCSS,
-                    highlightHTML,
-                    highlight,
-                } = await importHighlighters(root);
-                for (const path of SOURCE_SHEETS) {
-                    const source = await readFile(join(root, path), 'utf8');
-                    sources[path] = source;
-                    const sheet = sheets.find((item) => item.href === path);
-                    // the styling demo’s three views of the sheet, as it prints them
-                    highlighted[path] = {
-                        client:
-                            sheet == null
-                                ? []
-                                : highlight(getClientImport(path, sheet.url)),
-                        html:
-                            sheet == null
-                                ? []
-                                : highlightHTML(
-                                      getStyleTag(path, cssByHref.get(path) ?? ''),
-                                  ),
-                        source: highlightCSS(source),
-                    };
-                }
                 const stats = {
                     compiler: {
                         kit: {
@@ -365,7 +317,7 @@ export default function siteBuild({ root }) {
                             hooks: count('site', 'hook'),
                         },
                     },
-                    css: { highlighted, sheets, sources },
+                    css: { sheets },
                     javaScript: {
                         bytes: scripts.reduce(
                             (total, { text }) => total + Buffer.byteLength(text),
@@ -375,12 +327,6 @@ export default function siteBuild({ root }) {
                             (total, chunk) => total + Buffer.byteLength(chunk.code),
                             0,
                         ),
-                        files: scripts
-                            .map(({ file, text }) => ({
-                                bytes: Buffer.byteLength(text),
-                                url: `/${file.fileName}`,
-                            }))
-                            .sort((first, second) => (first.url < second.url ? -1 : 1)),
                     },
                     svg: [...svgFiles].sort((first, second) => (first < second ? -1 : 1)),
                 };

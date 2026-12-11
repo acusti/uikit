@@ -10,7 +10,6 @@ import type { SiteStats } from './stats.js';
 const STATS: SiteStats = {
     compiler: { kit: { components: 11, hooks: 2 }, site: { components: 34, hooks: 1 } },
     css: {
-        highlighted: {},
         sheets: [
             {
                 bytes: 32_193,
@@ -20,9 +19,8 @@ const STATS: SiteStats = {
                 url: '/assets/tokens.css',
             },
         ],
-        sources: {},
     },
-    javaScript: { bytes: 403_800, entryBytes: 300_000, files: [] },
+    javaScript: { bytes: 403_800, entryBytes: 300_000 },
     svg: ['src/shapes/circle.svg', 'src/wordmark.svg'],
 };
 
