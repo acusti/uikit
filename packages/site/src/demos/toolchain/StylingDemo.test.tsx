@@ -1,220 +1,128 @@
 // @vitest-environment happy-dom
+// React never removes a hoisted <style> from document.head, and the tests in
+// this file share one document: tests that check sheet-lazy.css before its
+// first mount run before the test that mounts it.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import type * as stats from './stats.js';
-import type { SiteStats } from './stats.js';
 import { SITE_BUILD_ID } from '../ids.js';
 import StylingDemo from './StylingDemo.js';
 
-const STATS: SiteStats = {
-    compiler: { kit: { components: 0, hooks: 0 }, site: { components: 0, hooks: 0 } },
-    css: {
-        highlighted: {},
-        sheets: [
-            {
-                bytes: 900,
-                gzipBytes: 400,
-                href: 'src/demos/toolchain/sheet-demo.css',
-                inJavaScript: false,
-                url: '/assets/sheet-demo-abc.css',
-            },
-        ],
-        sources: {
-            'src/demos/toolchain/sheet-demo.css':
-                '[data-sheet-demo] .card { color: red; }',
-        },
-    },
-    javaScript: { bytes: 400_000, entryBytes: 300_000, files: [] },
-    svg: [],
-};
-
-vi.mock('./stats.js', async (importOriginal) => ({
-    ...(await importOriginal<typeof stats>()),
-    useSiteStats: () => current,
-}));
-
-let current: SiteStats = STATS;
+const DEMO_HREF = 'src/demos/toolchain/sheet-demo.css';
+const LAZY_HREF = 'src/demos/toolchain/sheet-lazy.css';
 
 afterEach(() => {
     cleanup();
-    current = STATS;
-    vi.unstubAllGlobals();
 });
 
 describe('the styling demo', () => {
-    it('shows the sheet as written, in the HTML and in the client’s JavaScript', () => {
+    it('inspects the demo’s hoisted sheet in document.head without mounting the lazy one', () => {
         render(<StylingDemo />);
-        const text = document.body.textContent;
-        expect(text).toContain('[data-sheet-demo] .card { color: red; }');
-        expect(text).toContain(
-            '<style data-precedence="sheet-demo" data-href="src/demos/toolchain/sheet-demo.css">',
-        );
-        expect(text).toContain('url: "/assets/sheet-demo-abc.css"');
-        expect(text).toContain('the sheet’s text isn’t in it');
-    });
-
-    it('shows the build’s highlighting only for the text it highlighted', () => {
-        const source = STATS.css.sources['src/demos/toolchain/sheet-demo.css'];
-        current = {
-            ...STATS,
-            css: {
-                ...STATS.css,
-                highlighted: {
-                    'src/demos/toolchain/sheet-demo.css': {
-                        client: [['{ stale }', 'tok-string']],
-                        html: [],
-                        source: [
-                            [source.slice(0, 19), ''],
-                            [source.slice(19, 23), 'tok-className'],
-                            [source.slice(23), ''],
-                        ],
-                    },
-                },
-            },
-        };
-        render(<StylingDemo />);
-        const highlighted = document.querySelectorAll('.code-highlight .tok-className');
-        expect([...highlighted].map((span) => span.textContent)).toEqual(['card']);
-        // segments for other text than the cell shows are left out
-        expect(document.querySelector('.tok-string')).toBeNull();
-    });
-
-    it('searches each JavaScript file for the sheet’s text, or any other', async () => {
-        current = {
-            ...STATS,
-            javaScript: {
-                ...STATS.javaScript,
-                files: [
-                    { bytes: 1000, url: '/assets/a.js' },
-                    { bytes: 2000, url: '/assets/b.js' },
-                ],
-            },
-        };
-        const texts: Record<string, string> = {
-            '/assets/a.js': 'const a = 1;',
-            '/assets/b.js': 'import { RuntimeStyle } from "x";',
-        };
-        const fetchFile = vi.fn<(url: string) => Promise<Response>>(
-            async (url) => new Response(texts[url]),
-        );
-        vi.stubGlobal('fetch', fetchFile);
-        const user = userEvent.setup();
-        render(<StylingDemo />);
-        const button = screen.getByRole('button', { name: 'Search 2 files' });
-        const field = screen.getByRole('textbox', {
-            name: 'Search the client’s JavaScript for',
-        });
-        await user.clear(field);
-        await user.type(field, '.card{{color:red}');
-        await user.click(button);
+        expect(screen.getByText(DEMO_HREF)).toBeTruthy();
+        expect(screen.queryByText(LAZY_HREF)).toBeNull();
         expect(
-            await screen.findByText('Not in any of the 2 files (3.0 KB).'),
-        ).toBeTruthy();
-        expect(fetchFile).toHaveBeenCalledWith('/assets/a.js');
-        expect(fetchFile).toHaveBeenCalledWith('/assets/b.js');
-
-        await user.clear(field);
-        await user.type(field, 'RuntimeStyle');
-        await user.click(button);
-        expect(await screen.findByText('Found in 1 of the 2 files.')).toBeTruthy();
-        const rows = screen.getAllByRole('listitem').map((row) => row.textContent);
-        expect(rows).toEqual(['a.js1.0 KBnot found', 'b.js2.0 KBfound']);
+            screen
+                .getByRole('button', { name: 'This demo (1)' })
+                .getAttribute('aria-pressed'),
+        ).toBe('true');
+        expect(
+            document.head.querySelector(`style[data-href="${DEMO_HREF}"]`),
+        ).not.toBeNull();
+        expect(document.head.querySelector(`style[data-href="${LAZY_HREF}"]`)).toBeNull();
     });
 
-    it('drops a search’s result once the field has changed since', async () => {
-        current = {
-            ...STATS,
-            javaScript: {
-                ...STATS.javaScript,
-                files: [{ bytes: 1000, url: '/assets/a.js' }],
-            },
-        };
-        let respond: (response: Response) => void = () => undefined;
-        vi.stubGlobal(
-            'fetch',
-            vi.fn<() => Promise<Response>>(
-                () =>
-                    new Promise((resolve) => {
-                        respond = resolve;
-                    }),
-            ),
-        );
+    it('switches the document.head inspector between this demo and the whole page', async () => {
         const user = userEvent.setup();
         render(<StylingDemo />);
-        const field = screen.getByRole('textbox', {
-            name: 'Search the client’s JavaScript for',
+
+        const wholePage = screen.getByRole('button', { name: /^Whole page \(/ });
+        await user.click(wholePage);
+        expect(wholePage.getAttribute('aria-pressed')).toBe('true');
+        expect(screen.getByText('src/demos/toolchain/toolchain.css')).toBeTruthy();
+    });
+
+    it('mounts the lazy sheet on demand, deduplicates across instances, and keeps it on unmount', async () => {
+        const user = userEvent.setup();
+        render(<StylingDemo />);
+
+        await user.click(screen.getByRole('button', { name: 'Mount component' }));
+        expect(screen.getByText('#1')).toBeTruthy();
+        expect(screen.getByText(LAZY_HREF)).toBeTruthy();
+        expect(
+            document.head.querySelectorAll(`style[data-href="${LAZY_HREF}"]`).length,
+        ).toBe(1);
+        expect(screen.getByRole('button', { name: 'This demo (2)' })).toBeTruthy();
+
+        const addAnother = screen.getByRole('button', { name: 'Mount another' });
+        await user.click(addAnother);
+        expect(screen.getByText('#2')).toBeTruthy();
+        expect(
+            document.head.querySelectorAll(`style[data-href="${LAZY_HREF}"]`).length,
+        ).toBe(1);
+        expect(document.body.textContent).toContain('2 mounted · 1 <style> in <head>');
+
+        // capped at 4 instances so the stage stays bounded
+        await user.click(addAnother);
+        await user.click(addAnother);
+        expect(screen.getByText('#4')).toBeTruthy();
+        expect(addAnother.hasAttribute('disabled')).toBe(true);
+
+        await user.click(screen.getByRole('button', { name: 'Unmount all' }));
+        expect(screen.queryByText('#1')).toBeNull();
+        // React retains the hoisted <style> in document.head after unmount
+        expect(
+            document.head.querySelectorAll(`style[data-href="${LAZY_HREF}"]`).length,
+        ).toBe(1);
+        expect(document.body.textContent).toContain('0 mounted · 1 <style> in <head>');
+    });
+
+    it('renders each RuntimeStyle override under its own href and marks earlier ones retained', async () => {
+        const user = userEvent.setup();
+        render(<StylingDemo />);
+
+        await user.click(screen.getByRole('button', { name: 'Magenta circle' }));
+        const firstWrapper = document.querySelector('[data-sheet-demo-edit]')!;
+        const firstHref = firstWrapper.getAttribute('data-sheet-demo-edit')!;
+        expect(firstHref).toMatch(/^sheet-demo-edit-/);
+        expect(screen.getByText('RuntimeStyle · active')).toBeTruthy();
+        expect(
+            document.head.querySelector(`style[data-href="${firstHref}"]`)?.textContent,
+        ).toBe(
+            `[data-sheet-demo][data-sheet-demo-edit="${firstHref}"] { .card-circle { background: var(--magenta); } }`,
+        );
+
+        // typing a custom rule (including an explicit [data-sheet-demo] prefix)
+        // produces a new href and leaves the earlier <style> retained in <head>
+        const field = screen.getByRole<HTMLTextAreaElement>('textbox', {
+            name: 'Override with RuntimeStyle',
         });
-        await user.type(field, 'a');
-        await user.click(screen.getByRole('button', { name: 'Search 1 files' }));
-        expect(screen.getByRole('status').textContent).toBe('Searching…');
-        // the visitor edits the field while the file is still on its way
-        await user.type(field, 'b');
-        await act(async () => respond(new Response('a')));
-        expect(screen.getByRole('status').textContent).toBe('');
-    });
+        await act(async () => {
+            fireEvent.change(field, {
+                target: { value: '[data-sheet-demo] .card { border-width: 6px; }' },
+            });
+        });
+        const secondWrapper = document.querySelector('[data-sheet-demo-edit]')!;
+        const secondHref = secondWrapper.getAttribute('data-sheet-demo-edit')!;
+        expect(secondHref).not.toBe(firstHref);
+        expect(
+            document.head.querySelector(`style[data-href="${secondHref}"]`)?.textContent,
+        ).toBe(
+            `[data-sheet-demo][data-sheet-demo-edit="${secondHref}"] { .card { border-width: 6px; } }`,
+        );
+        expect(screen.getByText('RuntimeStyle · active')).toBeTruthy();
+        expect(screen.getByText('RuntimeStyle · retained')).toBeTruthy();
 
-    it('says when a file couldn’t be fetched', async () => {
-        current = {
-            ...STATS,
-            javaScript: {
-                ...STATS.javaScript,
-                files: [{ bytes: 1000, url: '/assets/a.js' }],
-            },
-        };
-        vi.stubGlobal(
-            'fetch',
-            vi.fn<() => Promise<Response>>(async () => new Response('', { status: 404 })),
-        );
-        const user = userEvent.setup();
-        render(<StylingDemo />);
-        await user.type(
-            screen.getByRole('textbox', { name: 'Search the client’s JavaScript for' }),
-            'a',
-        );
-        await user.click(screen.getByRole('button', { name: 'Search 1 files' }));
-        expect(await screen.findByText(/couldn’t be fetched/)).toBeTruthy();
+        await user.click(screen.getByRole('button', { name: 'Reset' }));
+        expect(document.querySelector('[data-sheet-demo-edit]')).toBeNull();
+        expect(field.value).toBe('');
+        expect(screen.queryByText('RuntimeStyle · active')).toBeNull();
+        expect(screen.getAllByText('RuntimeStyle · retained').length).toBe(2);
     });
 
     it('links to how this site is built by the id that demo carries', () => {
         render(<StylingDemo />);
         const link = screen.getByRole('link', { name: 'how this site is built' });
         expect(link.getAttribute('href')).toBe(`/#${SITE_BUILD_ID}`);
-    });
-
-    it('renders each edit through RuntimeStyle, scoped to that edit alone', async () => {
-        render(<StylingDemo />);
-        const field = screen.getByRole<HTMLTextAreaElement>('textbox', {
-            name: 'Edit the sheet',
-        });
-        const edit = async (value: string) => {
-            await act(async () => {
-                fireEvent.change(field, { target: { value } });
-            });
-            const wrapper = document.querySelector('[data-sheet-demo-edit]')!;
-            const href = wrapper.getAttribute('data-sheet-demo-edit')!;
-            return { href, wrapper };
-        };
-        const first = await edit('[data-sheet-demo] .card { color: blue; }');
-        expect(document.body.textContent).toContain(
-            `<RuntimeStyle href="${first.href}">`,
-        );
-        const styles = () =>
-            [...document.querySelectorAll('style')].map((style) => style.textContent);
-        expect(styles()).toContain(
-            `[data-sheet-demo-edit="${first.href}"] .card { color: blue; }`,
-        );
-        // a later edit gets its own scope, so the earlier sheet no longer applies
-        const second = await edit('[data-sheet-demo] .card { }');
-        expect(second.href).not.toBe(first.href);
-        expect(second.wrapper.matches(`[data-sheet-demo-edit="${first.href}"]`)).toBe(
-            false,
-        );
-
-        fireEvent.click(screen.getByRole('button', { name: 'Back to the sheet' }));
-        expect(document.querySelector('[data-sheet-demo-edit]')).toBeNull();
-        expect(document.querySelector('[data-sheet-demo]')).not.toBeNull();
-        expect(field.value).toBe(STATS.css.sources['src/demos/toolchain/sheet-demo.css']);
     });
 });

@@ -5,8 +5,6 @@
 import { use } from 'react';
 import serverStats from 'virtual:site-stats';
 
-import type { Segment } from '../../Highlighted.js';
-
 export type SheetStats = {
     bytes: number;
     gzipBytes: number;
@@ -21,35 +19,17 @@ export type SheetStats = {
 export type SiteStats = {
     compiler: { kit: MemoizedCounts; site: MemoizedCounts };
     css: {
-        /**
-         * the styling demo’s views of each of its sheets, highlighted: the
-         * sheet as written, the <style> the HTML holds and what the client
-         * imports (sheetCode.ts prints each), by href
-         */
-        highlighted: Readonly<
-            Record<
-                string,
-                {
-                    client: ReadonlyArray<Segment>;
-                    html: ReadonlyArray<Segment>;
-                    source: ReadonlyArray<Segment>;
-                }
-            >
-        >;
         sheets: ReadonlyArray<SheetStats>;
-        /** the styling demo’s sheets as written, by href */
-        sources: Readonly<Record<string, string>>;
     };
     /**
-     * the client’s JavaScript: every file together, the entry and the chunks
-     * it imports, which every page loads (the rest loads with the pages that
-     * show it, such as a demo, or on demand, such as the live editor and the
-     * compiler’s worker), and each file
+     * the client’s JavaScript: every file together, and the entry and the
+     * chunks it imports, which every page loads (the rest loads with the pages
+     * that show it, such as a demo, or on demand, such as the live editor and
+     * the compiler’s worker)
      */
     javaScript: {
         bytes: number;
         entryBytes: number;
-        files: ReadonlyArray<{ bytes: number; url: string }>;
     };
     /** each SVG imported with ?react, by its path from the site root */
     svg: ReadonlyArray<string>;

@@ -1,35 +1,38 @@
 // @vitest-environment happy-dom
-// The demo in the browser after a production build, where a ?sheet carries
-// no text: it reads the <style> the prerendered HTML holds for the sheet, and
-// fetches the sheet only on a page whose HTML didn’t have one.
-import { act, cleanup, render, screen } from '@testing-library/react';
+// The demo in the browser after a production build, where every ?sheet carries
+// { href, url } with no CSS text: sheet-demo.css is adopted from the
+// prerendered <style> (or fetched on a client navigation), and sheet-lazy.css
+// is fetched only when the user mounts its component.
+//
+// React never removes a hoisted <style> and Style caches fetches by URL, so
+// each test gives its mocked sheets distinct hrefs and URLs.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as statsModule from './stats.js';
-import type { SiteStats } from './stats.js';
 import StylingDemo from './StylingDemo.js';
 
-const HREF = 'src/demos/toolchain/sheet-demo.css';
-const URL = '/assets/sheet-demo-abc.css';
-const CSS_TEXT = '[data-sheet-demo] .card { color: red; }';
+const DEMO_CSS = '[data-sheet-demo] .card { color: red; }';
+const LAZY_CSS = '[data-sheet-lazy] .stamp { color: blue; }';
 
-vi.mock('./sheet-demo.css?sheet', () => ({
-    default: {
+const { mockDemoSheet, mockLazySheet } = vi.hoisted(() => ({
+    mockDemoSheet: {
         href: 'src/demos/toolchain/sheet-demo.css',
-        url: '/assets/sheet-demo-abc.css',
+        url: '/assets/sheet-demo-1.css',
+    },
+    mockLazySheet: {
+        href: 'src/demos/toolchain/sheet-lazy.css',
+        url: '/assets/sheet-lazy-1.css',
     },
 }));
 
-vi.mock('./stats.js', async (importOriginal) => ({
-    ...(await importOriginal<typeof statsModule>()),
-    useSiteStats: () => stats,
-}));
+vi.mock('./sheet-demo.css?sheet', () => ({ default: mockDemoSheet }));
+vi.mock('./sheet-lazy.css?sheet', () => ({ default: mockLazySheet }));
 
-let stats: null | SiteStats = null;
-
-const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
-    async () => new Response(`${CSS_TEXT}\n`),
-);
+const fetchMock = vi.fn<(url: string) => Promise<Response>>(async (url) => {
+    if (url === mockDemoSheet.url) return new Response(`${DEMO_CSS}\n`);
+    if (url === mockLazySheet.url) return new Response(`${LAZY_CSS}\n`);
+    return new Response('', { status: 404 });
+});
 
 beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);
@@ -37,102 +40,104 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
-    document.head.querySelectorAll('style[data-href]').forEach((style) => style.remove());
     fetchMock.mockClear();
-    stats = null;
     vi.unstubAllGlobals();
 });
 
+function appendPrerenderedStyle(href: string, css: string) {
+    const style = document.createElement('style');
+    style.dataset.precedence = 'sheet-demo';
+    style.dataset.href = href;
+    style.textContent = css;
+    document.head.append(style);
+}
+
 describe('the styling demo, after a production build', () => {
-    it('reads the sheet’s text from the prerendered <style>, without a fetch', async () => {
-        const style = document.createElement('style');
-        style.dataset.href = HREF;
-        style.textContent = CSS_TEXT;
-        document.head.append(style);
+    it('adopts sheet-demo.css from the prerendered <style> without fetching either sheet', async () => {
+        mockDemoSheet.href = 'test/adopted-demo.css';
+        mockDemoSheet.url = '/assets/adopted-demo.css';
+        mockLazySheet.href = 'test/adopted-lazy.css';
+        mockLazySheet.url = '/assets/adopted-lazy.css';
+        appendPrerenderedStyle(mockDemoSheet.href, DEMO_CSS);
+
         await act(async () => {
             render(<StylingDemo />);
         });
-        expect(document.body.textContent).toContain(CSS_TEXT);
         expect(fetchMock).not.toHaveBeenCalled();
+        expect(document.body.textContent).toContain('Adopted from HTML · 0 fetches');
+        expect(screen.getByText('adopted from HTML')).toBeTruthy();
+        expect(document.body.textContent).toContain(DEMO_CSS);
+        expect(document.body.textContent).toContain('not fetched yet');
+        expect(
+            screen
+                .getAllByRole('link', { name: 'adopted-demo.css' })
+                .every((link) => link.getAttribute('href') === mockDemoSheet.url),
+        ).toBe(true);
     });
 
-    it('highlights the <style> <Style> inserted after a client-side navigation', async () => {
-        // that one holds the .css file, which ends in a line break
-        const style = document.createElement('style');
-        style.dataset.href = HREF;
-        style.textContent = `${CSS_TEXT}\n`;
-        document.head.append(style);
-        const tag = `<style data-precedence="sheet-demo" data-href="${HREF}">${CSS_TEXT}</style>`;
-        stats = {
-            compiler: {
-                kit: { components: 0, hooks: 0 },
-                site: { components: 0, hooks: 0 },
-            },
-            css: {
-                highlighted: {
-                    [HREF]: {
-                        client: [],
-                        html: [
-                            [tag.slice(0, 6), 'tok-typeName'],
-                            [tag.slice(6), ''],
-                        ],
-                        source: [],
-                    },
-                },
-                sheets: [],
-                sources: {},
-            },
-            javaScript: {
-                bytes: 10,
-                entryBytes: 10,
-                files: [{ bytes: 10, url: '/a.js' }],
-            },
-            svg: [],
-        };
+    it('fetches sheet-demo.css when the page’s HTML didn’t have it', async () => {
+        mockDemoSheet.href = 'test/nav-demo.css';
+        mockDemoSheet.url = '/assets/nav-demo.css';
+        mockLazySheet.href = 'test/nav-lazy.css';
+        mockLazySheet.url = '/assets/nav-lazy.css';
+
         await act(async () => {
             render(<StylingDemo />);
         });
-        expect(document.querySelector('.code-highlight .tok-typeName')?.textContent).toBe(
-            '<style',
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledWith(mockDemoSheet.url);
+        expect(document.body.textContent).toContain('Fetched on navigation');
+        expect(screen.getByText('fetched')).toBeTruthy();
+        expect(document.body.textContent).toContain(DEMO_CSS);
+    });
+
+    it('fetches sheet-lazy.css once on first mount and never again on more instances or remount', async () => {
+        mockDemoSheet.href = 'test/lazy-run-demo.css';
+        mockDemoSheet.url = '/assets/lazy-run-demo.css';
+        mockLazySheet.href = 'test/lazy-run-lazy.css';
+        mockLazySheet.url = '/assets/lazy-run-lazy.css';
+        appendPrerenderedStyle(mockDemoSheet.href, DEMO_CSS);
+
+        await act(async () => {
+            render(<StylingDemo />);
+        });
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Mount component' }));
+        });
+        expect(screen.getByText('#1')).toBeTruthy();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledWith(mockLazySheet.url);
+        expect(screen.getByText('fetched on mount')).toBeTruthy();
+        expect(document.body.textContent).toContain(LAZY_CSS);
+        expect(
+            document.head.querySelectorAll(`style[data-href="${mockLazySheet.href}"]`)
+                .length,
+        ).toBe(1);
+
+        // mounting a second instance reuses the hoisted <style> with zero fetches
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Mount another' }));
+        });
+        expect(screen.getByText('#2')).toBeTruthy();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(
+            document.head.querySelectorAll(`style[data-href="${mockLazySheet.href}"]`)
+                .length,
+        ).toBe(1);
+        expect(document.body.textContent).toContain(
+            '2 mounted · 1 <style> in <head> · fetched once',
         );
-        const field = screen.getByRole<HTMLTextAreaElement>('textbox', {
-            name: 'Search the client’s JavaScript for',
-        });
-        expect(field.value).toBe(CSS_TEXT);
-    });
 
-    it('fetches the sheet when the page’s HTML didn’t have it', async () => {
+        // unmounting and mounting again also needs zero fetches
         await act(async () => {
-            render(<StylingDemo />);
+            fireEvent.click(screen.getByRole('button', { name: 'Unmount all' }));
         });
-        expect(fetchMock).toHaveBeenCalledWith(URL);
-        expect(document.body.textContent).toContain(CSS_TEXT);
-    });
-
-    it('starts the JavaScript search from the sheet’s text', async () => {
-        const style = document.createElement('style');
-        style.dataset.href = HREF;
-        style.textContent = CSS_TEXT;
-        document.head.append(style);
-        stats = {
-            compiler: {
-                kit: { components: 0, hooks: 0 },
-                site: { components: 0, hooks: 0 },
-            },
-            css: { highlighted: {}, sheets: [], sources: {} },
-            javaScript: {
-                bytes: 10,
-                entryBytes: 10,
-                files: [{ bytes: 10, url: '/a.js' }],
-            },
-            svg: [],
-        };
         await act(async () => {
-            render(<StylingDemo />);
+            fireEvent.click(screen.getByRole('button', { name: 'Mount component' }));
         });
-        const field = screen.getByRole<HTMLTextAreaElement>('textbox', {
-            name: 'Search the client’s JavaScript for',
-        });
-        expect(field.value).toBe(CSS_TEXT);
+        expect(screen.getByText('#1')).toBeTruthy();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 });

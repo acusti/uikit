@@ -42,15 +42,6 @@ describe('getProbe', () => {
     });
 });
 
-describe('the lists the demos depend on', () => {
-    it('include the styling demo’s sheet', async () => {
-        const { SOURCE_SHEETS } = await import('./site-build.mjs');
-        const { default: sheetDemo } =
-            await import('../src/demos/toolchain/sheet-demo.css?sheet');
-        expect(SOURCE_SHEETS).toContain(sheetDemo.href);
-    });
-});
-
 describe('isDeclaredIn', () => {
     it('finds a function’s declaration, renamed by the bundler or not', () => {
         expect(isDeclaredIn('function Dropdown(t0) {}', 'Dropdown')).toBe(true);
