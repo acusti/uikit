@@ -57,7 +57,7 @@ npm install @acusti/sheets
 
 It needs React 19.2 or later and Vite 6 or later.
 
-## Setup
+## Quick Start
 
 Add the plugin to your Vite config. Turn on `stripClientCSS` for an app
 whose pages are all server-rendered:
@@ -72,29 +72,37 @@ export default defineConfig({
 });
 ```
 
-To get the TypeScript types of `?sheet` imports, add
-`@acusti/sheets/client` to `compilerOptions.types` in your `tsconfig.json`,
-or reference it from a `.d.ts` file:
+Import a stylesheet with `?sheet` and render it beside your component with
+`<Style>` (and add `@acusti/sheets/client` to `tsconfig.json` `types` for
+TypeScript):
 
-```ts
-/// <reference types="@acusti/sheets/client" />
+```tsx
+import { Style } from '@acusti/sheets';
+
+import cardSheet from './card.css?sheet';
+
+export default function Card() {
+    return (
+        <>
+            <Style sheet={cardSheet} />
+            <div className="card">…</div>
+        </>
+    );
+}
 ```
 
-### Plugin options
+### Key Options
 
-- **`prefix`** (string, default `''`): put ahead of every href. A library
-  built with this plugin needs one, such as its package name
-  (`@scope/ui/`), so its hrefs can’t match an app’s or another library’s
-  (see [Caveats](#caveats)).
-- **`root`** (string): the directory each sheet’s href is relative to,
-  resolved against the Vite root (the default). Left out, a sheet’s href is
-  its path from the Vite root, e.g. `src/card.css`. The server and client
-  builds must agree on it, since the client finds a server-rendered sheet
-  by its href.
-- **`stripClientCSS`** (boolean, default `false`): leave the CSS text out
-  of the client build. It applies only to `vite build` in an environment
-  whose consumer is the client; the server build and the dev server always
-  keep the text.
+- **`stripClientCSS`** (`boolean`, default `false`): Leaves CSS text out of
+  the client build; server renders inline the styles into HTML and
+  late-mounted sheets fetch their `.css` asset.
+- **`prefix`** (`string`, default `''`): Prepended to every sheet href;
+  libraries built with this plugin should set one (e.g. `'@scope/ui/'`) to
+  avoid href collisions (see [Caveats](#caveats)).
+- **`root`** (`string`): Directory each sheet’s href is relative to
+  (defaults to Vite’s root); server and client builds must agree on it.
+- **`precedence`** (`string`, `<Style>` prop): React `<style>` precedence
+  bucket controlling sheet order in `<head>`.
 
 ## How a `?sheet` import works
 

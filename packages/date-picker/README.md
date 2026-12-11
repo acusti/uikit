@@ -81,6 +81,23 @@ function DateRangePicker() {
 }
 ```
 
+### Key Props
+
+- **`onChange`**
+  (`(payload: { dateStart: string; dateEnd?: string }) => unknown`): Called
+  whenever the selected date or range changes, with ISO `YYYY-MM-DD`
+  strings.
+- **`isRange`** (`boolean`, default `false`): Enables selecting a start and
+  end date range with hover preview and automatic date swapping.
+- **`isTwoUp`** (`boolean`, default `false`): Renders two consecutive
+  months side by side.
+- **`defaultDateStart`** (`Date | string | number`): Initial selected date
+  (or range start) when the uncontrolled picker mounts.
+- **`defaultDateEnd`** (`Date | string | number`): Initial range end date
+  when `isRange` is enabled.
+- **`locale`** (`string`): BCP 47 locale tag used with `Intl` for month and
+  day names, digits, and first day of the week.
+
 ## Component Behavior
 
 The `DatePicker` component is **uncontrolled**, meaning it manages its own

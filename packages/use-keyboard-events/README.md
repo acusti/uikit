@@ -6,7 +6,65 @@
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/downloads-month/@acusti/use-keyboard-events)](https://npmx.dev/package/@acusti/use-keyboard-events)
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/updated/@acusti/use-keyboard-events)](https://npmx.dev/package/@acusti/use-keyboard-events)
 
-`useKeyboardEvents` is a React hook that takes the following payload:
+`useKeyboardEvents` is a React hook for document-level keyboard handlers
+layered by priority, with automatic handling of focused text inputs and
+same-origin iframes.
+
+## Installation
+
+```bash
+npm install @acusti/use-keyboard-events
+# or
+yarn add @acusti/use-keyboard-events
+```
+
+## Quick Start
+
+```tsx
+import useKeyboardEvents from '@acusti/use-keyboard-events';
+
+function Shortcuts({
+    onSave,
+    onClose,
+}: {
+    onSave: () => void;
+    onClose: () => void;
+}) {
+    useKeyboardEvents({
+        onKeyDown(event) {
+            if (event.key === 'Escape') {
+                onClose();
+                return false; // stop lower-priority handlers
+            }
+            if ((event.metaKey || event.ctrlKey) && event.key === 's') {
+                event.preventDefault();
+                onSave();
+            }
+        },
+        priority: 10,
+    });
+
+    return null;
+}
+```
+
+### Key Options
+
+- **`onKeyDown`** (`(event: KeyboardEvent) => unknown`): Listener called on
+  document `keydown` events; return `false` to prevent lower-priority
+  handlers from running.
+- **`onKeyUp`** (`(event: KeyboardEvent) => unknown`): Listener called on
+  document `keyup` events; return `false` to stop propagation to lower
+  priorities.
+- **`priority`** (`number`, default `0`): Layer priority between `-50` and
+  `50`; higher numbers run first.
+- **`ignoreUsedKeyboardEvents`** (`boolean`, default `true`): Skips calling
+  your handlers when focus is in an input, textarea, or contenteditable
+  element that uses the key event.
+
+## API Reference
+
+The hook takes the following payload:
 
 ```ts
 {

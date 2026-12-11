@@ -120,6 +120,23 @@ function AppMenu() {
 }
 ```
 
+### Key Props
+
+- **`children`** (`ReactNode`, required): Pass a single child for the
+  dropdown body (renders a default `<button>` trigger), or two children
+  where the first is the custom trigger and the second is the body. Mark
+  selectable items with `data-ukt-item` or `data-ukt-value`.
+- **`value`** (`string`): The currently selected item’s value, shown in the
+  trigger and highlighted when the menu opens.
+- **`onSelectItem`** (`(value: string) => unknown`): Called when the user
+  selects an item by clicking or pressing Enter.
+- **`isSearchable`** (`boolean`, default `false`): Renders a searchable
+  combobox trigger that filters and ranks items with `@acusti/matchmaking`.
+- **`openOnHover`** (`boolean`, default `false`): Opens the dropdown when
+  the pointer enters the trigger instead of requiring a click.
+- **`label`** (`string`): Text shown in the default trigger when no item is
+  selected, or in a nested submenu’s trigger item.
+
 ## Layout Model
 
 `Dropdown` uses CSS anchor positioning for placement and prefers a
