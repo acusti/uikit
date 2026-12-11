@@ -411,7 +411,7 @@ function HeadInspector({
             <div className="demo-cell">
                 <div className="toolchain-head-bar">
                     <div className="toolchain-head-heading">
-                        <h4 className="playground-label">Live in document.head</h4>
+                        <h4 className="toolchain-head-title">Live in document.head</h4>
                         <p className="toolchain-edit-hint">
                             Each row is a live <code>&lt;style data-href&gt;</code>{' '}
                             element in <code>&lt;head&gt;</code>, in DOM order.
