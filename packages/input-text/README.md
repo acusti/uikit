@@ -75,6 +75,22 @@ function SelectOnFocusInput() {
 }
 ```
 
+### Key Props
+
+- **`initialValue`** (`string`): Initial value for the semi-controlled
+  input; updates the displayed value whenever the prop changes.
+- **`multiLine`** (`boolean`, default `false`): Renders an auto-resizing
+  `<textarea>` instead of an `<input>`.
+- **`selectTextOnFocus`** (`boolean`, default `false`): Selects all text
+  when the input receives focus.
+- **`doubleClickToEdit`** (`boolean`, default `false`): Renders as
+  read-only until double-clicked (or Enter is pressed while focused).
+- **`discardOnEscape`** (`boolean`, default `false`): Pressing Escape
+  reverts to the last committed value and blurs the input.
+- **`submitOnEnter`** (`boolean`, default `false`): Pressing Enter submits
+  the enclosing form (Shift+Enter still inserts a newline when `multiLine`
+  is true).
+
 ## API Reference
 
 ### InputText Component

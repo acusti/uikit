@@ -60,28 +60,34 @@ dependencies).
 
 ```tsx
 import Dropdown from '@acusti/dropdown';
+import { useState } from 'react';
 
-// Simple dropdown with button trigger
+// Simple dropdown with a generated button trigger
 function SimpleDropdown() {
+    const [selected, setSelected] = useState('Option 1');
+
     return (
-        <Dropdown>
+        <Dropdown
+            value={selected}
+            onSubmitItem={({ value }) => setSelected(value)}
+        >
             <ul>
-                <li>Option 1</li>
-                <li>Option 2</li>
-                <li>Option 3</li>
+                <li data-ukt-item>Option 1</li>
+                <li data-ukt-item>Option 2</li>
+                <li data-ukt-item>Option 3</li>
             </ul>
         </Dropdown>
     );
 }
 
-// Custom trigger
+// Custom trigger (pass two children: trigger first, body second)
 function CustomTrigger() {
     return (
-        <Dropdown>
-            <button>My Custom Button</button>
+        <Dropdown onSubmitItem={({ value }) => handleAction(value)}>
+            <button>Actions</button>
             <ul>
-                <li>Option 1</li>
-                <li>Option 2</li>
+                <li data-ukt-item>Duplicate</li>
+                <li data-ukt-item>Delete</li>
             </ul>
         </Dropdown>
     );
@@ -95,7 +101,7 @@ import Dropdown, { Menubar } from '@acusti/dropdown';
 function AppMenu() {
     return (
         <Menubar>
-            <Dropdown>
+            <Dropdown onSubmitItem={({ value }) => runCommand(value)}>
                 File
                 <ul>
                     <li data-ukt-item>New</li>
@@ -108,7 +114,7 @@ function AppMenu() {
                     </Dropdown>
                 </ul>
             </Dropdown>
-            <Dropdown>
+            <Dropdown onSubmitItem={({ value }) => runCommand(value)}>
                 Edit
                 <ul>
                     <li data-ukt-item>Undo</li>
@@ -119,6 +125,34 @@ function AppMenu() {
     );
 }
 ```
+
+### Key Props
+
+- **`children`** (`ReactNode`, required): Pass a single child for the
+  dropdown body (renders a default `<button>` trigger), or two children
+  where the first is the custom trigger and the second is the body. Mark
+  selectable items with `data-ukt-item` or `data-ukt-value`.
+- **`value`** (`string | ItemValue`): The currently selected item’s value
+  (or [`ItemValue`](#item-types) `{ label, value }` pair), shown in the
+  trigger and highlighted when the menu opens.
+- **`onSubmitItem`** (`(payload: Item) => void`): Called when the user
+  submits a leaf item by clicking or pressing Enter or Space. Receives an
+  [`Item`](#item-types) with `{ value, label, element, event, path }`.
+- **`isSearchable`** (`boolean`, default `false`): Renders a searchable
+  combobox trigger that filters and ranks items with `@acusti/matchmaking`.
+- **`allowCreate`** (`boolean`, default `false`): Allows submitting a new
+  value typed into a searchable dropdown even when it doesn’t match any
+  existing item.
+- **`hasItems`** (`boolean`, default `true`): Set to `false` when the
+  dropdown body holds arbitrary interactive content (such as a form)
+  instead of selectable items — turns off item navigation, sets
+  `role="dialog"`, and keeps the popup open on clicks inside.
+- **`keepOpenOnSubmit`** (`boolean`, default `!hasItems`): Keeps the
+  dropdown open after an item is submitted, useful for multi-select menus.
+- **`openOnHover`** (`boolean`, default `false`): Opens the dropdown when
+  the pointer enters the trigger instead of requiring a click.
+- **`label`** (`string`): Text shown in the default trigger when no item is
+  selected, or in a nested submenu’s trigger item.
 
 ## Layout Model
 

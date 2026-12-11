@@ -20,17 +20,19 @@ and usefully parse an incomplete response as it streams in (see
 The [unit tests][] show the kinds of LLM responses and syntax errors that
 the package can fix and convert into a valid result.
 
-## Usage
+## Installation
 
-```
+```bash
 npm install @acusti/parsing
 # or
 yarn add @acusti/parsing
 ```
 
+## Quick Start
+
 Import `parseAsJSON` (it’s a named export) and pass a string to it:
 
-````js
+```js
 import { parseAsJSON } from '@acusti/parsing';
 
 // it might neglect to close the outer curly braces
@@ -54,6 +56,20 @@ const { preamble, value } =
 and preamble is:
 'Sure, here\'s an example of a JSON response for the "Contact Form" page:'
 */
+```
+
+### Key Exports
+
+- **`parseAsJSON`**
+  (`(text: string) => { preamble: string; value: unknown; postscript: string }`):
+  Extracts and repairs the first JSON object or array (or JSON code block)
+  in `text`, returning `value` (or `null` if unparseable) alongside any
+  surrounding `preamble` and `postscript` text.
+
+## More Examples
+
+````js
+import { parseAsJSON } from '@acusti/parsing';
 
 // it might prematurely close the outer JSON object even though the content continues
 parseAsJSON(

@@ -78,15 +78,17 @@ the default install stays dependency-free.
 [svgo]: https://github.com/svg/svgo
 [oxvg]: https://github.com/noahbald/oxvg
 
-## Usage
+## Installation
 
-```
+```bash
 npm install --save-dev @acusti/vite-plugin-svg-react
 # or
 yarn add --dev @acusti/vite-plugin-svg-react
 ```
 
-Add the plugin to your vite config:
+## Quick Start
+
+Add the plugin to your Vite config:
 
 ```ts
 // vite.config.ts
@@ -99,8 +101,8 @@ export default defineConfig({
 ```
 
 Then import SVG files with the `?react` query suffix to get a React
-component. The default export is a component that spreads its props onto
-the root `<svg>` element:
+component. The default export spreads its props onto the root `<svg>`
+element:
 
 ```tsx
 import Logo from './logo.svg?react';
@@ -110,11 +112,22 @@ export function Header() {
 }
 ```
 
-Note that react isn’t a dependency or peer dependency of this package: the
+### Key Options
+
+- **`svg`**
+  (`{ dimensions?: boolean; icon?: boolean | string | number; svgProps?: Record<string, string> }`):
+  Shapes the generated `<svg>` element: strip `width`/`height` with
+  `dimensions: false`, size to `1em` with `icon: true`, or attach default
+  props with `svgProps`.
+- **`optimize`** (`boolean | OptimizeOptions`, default `false`): Runs each
+  SVG through OXVG before converting it to a React component (requires the
+  optional `@oxvg/napi` peer; see [`optimize`](#optimize)).
+
+## TypeScript
+
+Note that React isn’t a dependency or peer dependency of this package: the
 emitted components import `react/jsx-runtime` (or `react/jsx-dev-runtime`
 in dev), which your app provides.
-
-### TypeScript
 
 The package ships a `client.d.ts` that types `*.svg?react` imports as
 `React.FC<React.SVGProps<SVGSVGElement>>`. Wire it up either via the

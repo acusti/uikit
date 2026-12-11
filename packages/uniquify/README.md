@@ -12,15 +12,15 @@ returns a string that is unique amongst those items, appending a counter
 behavior is based on how the macOS file system handles filename conflicts
 within a folder.
 
-## Usage
+## Installation
 
-```
+```bash
 npm install @acusti/uniquify
 # or
 yarn add @acusti/uniquify
 ```
 
-### Default Usage
+## Quick Start
 
 ```ts
 import uniquify from '@acusti/uniquify';
@@ -39,6 +39,23 @@ console.log(uniquify({ items, value: 'bear' }));
 console.log(uniquify({ items, value: 'bear 2' }));
 //=> 'bear 3'
 ```
+
+### Key Options
+
+- **`items`** (`Array<string> | Array<object>`, required): Existing values
+  to avoid colliding with; pair object arrays with `propertyPath`.
+- **`value`** (`string`, required): Candidate string to make unique among
+  `items`.
+- **`separator`** (`string`, default `' '`): String placed between the base
+  value and its counter or suffix (e.g. `'-'` for URL slugs).
+- **`suffix`** (`string`): Word appended after `separator` on a conflict
+  before counting (e.g. `'copy'` → `'Name copy'`, `'Name copy 2'`).
+- **`propertyPath`** (`Array<string>`): Nested key path to read when
+  `items` contains objects instead of strings.
+- **`caseSensitive`** (`boolean`, default `false`): Whether comparisons
+  treat uppercase and lowercase letters as distinct.
+
+## API Reference
 
 ### Payload Options
 
