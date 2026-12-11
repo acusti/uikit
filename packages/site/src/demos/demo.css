@@ -158,8 +158,13 @@
     font-weight: var(--weight-medium);
 }
 
-.demo-option:hover {
+.demo-option:hover:not(:disabled) {
     text-decoration: underline;
+}
+
+.demo-option:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
 }
 
 .demo-option[aria-pressed="true"] {

@@ -31,9 +31,8 @@ const SVG_REACT_EXAMPLES = 'virtual:svg-react-examples';
 // one example’s component in one variant, as the plugin builds it
 const SVG_REACT_COMPONENT = `${SVG_REACT_EXAMPLES}/component`;
 const COMPILER_RUNTIME = 'react/compiler-runtime';
-/** the prefix of the virtual ids vite-plugin-svg-react gives a ?react import
- * (its internal VIRTUAL_PREFIX): change the two together
- */
+// the prefix of the virtual ids vite-plugin-svg-react gives a ?react import
+// (its internal VIRTUAL_PREFIX): change the two together
 const SVG_REACT_PREFIX = '\0vite-plugin-svg-react:';
 
 const toPosix = (path) => path.split(sep).join('/');
@@ -242,7 +241,7 @@ export default function siteBuild({ root }) {
             // after Vite’s own, which takes its hash-update marker out of
             // each .css asset: this reads the sheets as they ship
             order: 'post',
-            async handler(_options, bundle) {
+            handler(_options, bundle) {
                 if (!isClientBuild(this.environment)) return;
                 const chunks = Object.values(bundle).filter(
                     (file) => file.type === 'chunk',
@@ -258,11 +257,11 @@ export default function siteBuild({ root }) {
                 // every JavaScript file the client can load: its chunks, and
                 // those emitted as assets, such as the compiler’s worker
                 const scripts = Object.values(bundle).flatMap((file) => {
-                    if (file.type === 'chunk') return [{ file, text: file.code }];
+                    if (file.type === 'chunk') return [file.code];
                     if (!file.fileName.endsWith('.js')) return [];
-                    return [{ file, text: Buffer.from(file.source).toString() }];
+                    return [Buffer.from(file.source).toString()];
                 });
-                const javaScript = scripts.map(({ text }) => text).join('\n');
+                const javaScript = scripts.join('\n');
                 const sheets = [];
                 for (const file of Object.values(bundle)) {
                     if (file.type !== 'asset' || !file.fileName.endsWith('.css'))
@@ -320,7 +319,7 @@ export default function siteBuild({ root }) {
                     css: { sheets },
                     javaScript: {
                         bytes: scripts.reduce(
-                            (total, { text }) => total + Buffer.byteLength(text),
+                            (total, text) => total + Buffer.byteLength(text),
                             0,
                         ),
                         entryBytes: [...initial].reduce(
