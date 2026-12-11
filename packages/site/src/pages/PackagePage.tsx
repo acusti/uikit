@@ -14,6 +14,7 @@ import { getDemosForPackage } from '../demos/index.js';
 import { PackagePlaygrounds, PLAYGROUND_PACKAGES } from '../playground/packages.js';
 import { getPackagePath, getStorybookDocsPath } from '../router.js';
 import Shape from '../shapes/Shape.js';
+import { usageBySlug } from '../usage/index.js';
 import packageSheet from './package.css?sheet';
 
 type Props = { item: Package };
@@ -29,6 +30,7 @@ export default function PackagePage({ item }: Props) {
     const npmURL = `https://www.npmjs.com/package/${item.name}`;
     const hasPlaygrounds = PLAYGROUND_PACKAGES.has(item.name);
     const demos = getDemosForPackage(item.name);
+    const Usage = usageBySlug[item.slug];
 
     return (
         <>
@@ -64,6 +66,9 @@ export default function PackagePage({ item }: Props) {
             </header>
             <section aria-label="Install" className="package-install">
                 <code className="package-command">npm install {item.name}</code>
+                <a className="package-install-link" href="#usage">
+                    Usage
+                </a>
                 <a className="package-install-link" href={repositoryURL}>
                     README
                 </a>
@@ -104,6 +109,18 @@ export default function PackagePage({ item }: Props) {
                     </p>
                 )}
             </section>
+            {Usage == null ? null : (
+                <section
+                    aria-labelledby="usage-title"
+                    className="package-usage"
+                    id="usage"
+                >
+                    <h2 className="package-section-title" id="usage-title">
+                        Usage
+                    </h2>
+                    <Usage />
+                </section>
+            )}
             <section aria-labelledby="works-with-title" className="package-works-with">
                 <h2 className="package-section-title" id="works-with-title">
                     Works with

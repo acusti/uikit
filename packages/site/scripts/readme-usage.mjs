@@ -1,0 +1,478 @@
+// Extracts each package’s Quick Start and Key Props/Options/Exports from its
+// README.md at build time, pre-highlighting code blocks with Lezer so the
+// rendered Usage section needs no Markdown parser or highlighter on the client.
+import { parser as cssParser } from '@lezer/css';
+import { classHighlighter, highlightCode } from '@lezer/highlight';
+import { parser as jsParser } from '@lezer/javascript';
+
+const tsxParser = jsParser.configure({ dialect: 'jsx ts' });
+
+const KEY_HEADING_RE = /^###\s+(Key\s+(?:Props|Options|Exports))\s*$/i;
+const HEADING_RE = /^(#{1,6})\s+(.+?)\s*#*$/;
+const FENCE_OPEN_RE = /^(`{3,})\s*([a-zA-Z0-9_-]*)\s*$/;
+const REF_DEF_SINGLE_RE = /^\[([^\]]+)\]:\s*(\S+)\s*$/;
+const REF_DEF_LABEL_RE = /^\[([^\]]+)\]:\s*$/;
+const KEY_NAME_RE = /^(?:\*\*`([^`]+)`\*\*|`([^`]+)`)\s*/;
+
+/**
+ * Parses a `- **\`name\`** (meta): description` bullet, supporting nested
+ * parentheses inside type signatures such as `((value: string) => unknown)`.
+ * @param {string} bullet
+ */
+function parseKeyBullet(bullet) {
+    const nameMatch = KEY_NAME_RE.exec(bullet);
+    if (nameMatch == null) return null;
+    const name = nameMatch[1] ?? nameMatch[2];
+    let rest = bullet.slice(nameMatch[0].length);
+    /** @type {string | undefined} */
+    let meta;
+
+    if (rest.startsWith('(')) {
+        let depth = 0;
+        let closeIndex = -1;
+        for (let i = 0; i < rest.length; i += 1) {
+            if (rest[i] === '(') depth += 1;
+            else if (rest[i] === ')') {
+                depth -= 1;
+                if (depth === 0) {
+                    closeIndex = i;
+                    break;
+                }
+            }
+        }
+        if (closeIndex === -1) return null;
+        meta = rest.slice(1, closeIndex).replaceAll('`', '').trim();
+        rest = rest.slice(closeIndex + 1).trimStart();
+    }
+
+    if (!rest.startsWith(':')) return null;
+    const description = rest.slice(1).trim();
+    if (description === '') return null;
+    return { description, meta, name };
+}
+
+const API_ANCHOR_PRIORITY = [
+    'api-reference',
+    'api',
+    'options',
+    'plugin-options',
+    'payload-options',
+];
+
+/**
+ * GitHub-style heading slug: lowercase, strip inline code/formatting and
+ * punctuation other than hyphens and spaces, replace spaces with hyphens.
+ * @param {string} heading
+ */
+export function slugifyHeading(heading) {
+    return heading
+        .trim()
+        .toLowerCase()
+        .replaceAll(/[`*_~]/g, '')
+        .replaceAll(/[^\p{L}\p{N}\s-]/gu, '')
+        .replaceAll(/\s+/g, '-');
+}
+
+/**
+ * @param {string} code
+ * @param {string} language
+ * @returns {Array<[string, string]>}
+ */
+export function highlightSnippet(code, language) {
+    const lang = language.toLowerCase();
+    let tree = null;
+    if (
+        lang === 'js' ||
+        lang === 'jsx' ||
+        lang === 'ts' ||
+        lang === 'tsx' ||
+        lang === 'javascript' ||
+        lang === 'typescript'
+    ) {
+        tree = tsxParser.parse(code);
+    } else if (lang === 'css') {
+        tree = cssParser.parse(code);
+    }
+    if (tree == null) return [[code, '']];
+
+    /** @type {Array<[string, string]>} */
+    const segments = [];
+    const push = (text, classes) => {
+        const last = segments.at(-1);
+        if (last != null && last[1] === '' && classes === '') {
+            last[0] += text;
+        } else {
+            segments.push([text, classes]);
+        }
+    };
+    highlightCode(code, tree, classHighlighter, push, () => push('\n', ''));
+    return segments;
+}
+
+/**
+ * Collects heading slugs and reference link definitions across a Markdown
+ * document, skipping fenced code blocks.
+ * @param {Array<string>} lines
+ */
+function scanDocument(lines) {
+    /** @type {Set<string>} */
+    const anchors = new Set();
+    /** @type {Map<string, number>} */
+    const anchorCounts = new Map();
+    /** @type {Map<string, string>} */
+    const refs = new Map();
+
+    let fenceCharCount = 0;
+    for (let i = 0; i < lines.length; i += 1) {
+        const line = lines[i];
+        if (fenceCharCount > 0) {
+            if (isFenceClose(line, fenceCharCount)) fenceCharCount = 0;
+            continue;
+        }
+        const fenceOpen = FENCE_OPEN_RE.exec(line);
+        if (fenceOpen != null) {
+            fenceCharCount = fenceOpen[1].length;
+            continue;
+        }
+
+        const headingMatch = HEADING_RE.exec(line);
+        if (headingMatch != null) {
+            const base = slugifyHeading(headingMatch[2]);
+            const count = anchorCounts.get(base) ?? 0;
+            anchorCounts.set(base, count + 1);
+            anchors.add(count === 0 ? base : `${base}-${count}`);
+            continue;
+        }
+
+        const singleRef = REF_DEF_SINGLE_RE.exec(line);
+        if (singleRef != null) {
+            refs.set(singleRef[1].trim().toLowerCase(), singleRef[2]);
+            continue;
+        }
+
+        const labelRef = REF_DEF_LABEL_RE.exec(line);
+        if (labelRef != null && i + 1 < lines.length) {
+            const nextLine = lines[i + 1].trim();
+            if (nextLine !== '' && !nextLine.includes(' ')) {
+                refs.set(labelRef[1].trim().toLowerCase(), nextLine);
+                i += 1;
+            }
+        }
+    }
+
+    return { anchors, refs };
+}
+
+/**
+ * @param {string} line
+ * @param {number} minBackticks
+ */
+function isFenceClose(line, minBackticks) {
+    const trimmed = line.trimEnd();
+    if (trimmed.length < minBackticks) return false;
+    for (let i = 0; i < trimmed.length; i += 1) {
+        if (trimmed[i] !== '`') return false;
+    }
+    return true;
+}
+
+/**
+ * Parses inline Markdown (`code`, **strong**, [links](url), [links][ref])
+ * and rewrites relative `#anchor` links against `readmeBaseURL`.
+ * @param {string} input
+ * @param {{ anchors: Set<string>, brokenAnchors: Array<string>, readmeBaseURL: string, refs: Map<string, string> }} context
+ */
+export function parseInline(input, context) {
+    /** @type {Array<{ kind: 'text', text: string } | { kind: 'code', text: string } | { kind: 'strong', text: string } | { kind: 'link', href: string, text: string }>} */
+    const nodes = [];
+    const pushText = (text) => {
+        if (text === '') return;
+        const last = nodes.at(-1);
+        if (last != null && last.kind === 'text') {
+            last.text += text;
+        } else {
+            nodes.push({ kind: 'text', text });
+        }
+    };
+
+    /** @param {string} rawHref */
+    const resolveHref = (rawHref) => {
+        if (!rawHref.startsWith('#')) return rawHref;
+        const anchor = rawHref.slice(1);
+        if (!context.anchors.has(anchor)) {
+            context.brokenAnchors.push(rawHref);
+        }
+        return `${context.readmeBaseURL}${rawHref}`;
+    };
+
+    /**
+     * @param {string} rawLabel
+     * @param {string} rawHref
+     */
+    const makeLink = (rawLabel, rawHref) => {
+        const href = resolveHref(rawHref);
+        if (
+            rawLabel.length > 2 &&
+            rawLabel.startsWith('`') &&
+            rawLabel.endsWith('`') &&
+            !rawLabel.slice(1, -1).includes('`')
+        ) {
+            return {
+                href,
+                isCode: true,
+                kind: 'link',
+                text: rawLabel.slice(1, -1),
+            };
+        }
+        return { href, kind: 'link', text: rawLabel };
+    };
+
+    let index = 0;
+    while (index < input.length) {
+        const ch = input[index];
+
+        // inline code
+        if (ch === '`') {
+            const close = input.indexOf('`', index + 1);
+            if (close > index + 1) {
+                nodes.push({ kind: 'code', text: input.slice(index + 1, close) });
+                index = close + 1;
+                continue;
+            }
+        }
+
+        // strong
+        if (ch === '*' && input[index + 1] === '*') {
+            const close = input.indexOf('**', index + 2);
+            if (close > index + 2) {
+                nodes.push({ kind: 'strong', text: input.slice(index + 2, close) });
+                index = close + 2;
+                continue;
+            }
+        }
+
+        // link: [text](url) or [text][ref] or [text][]
+        if (ch === '[') {
+            const closeBracket = input.indexOf(']', index + 1);
+            if (closeBracket > index + 1) {
+                const label = input.slice(index + 1, closeBracket);
+                const next = input[closeBracket + 1];
+                if (next === '(') {
+                    const closeParen = input.indexOf(')', closeBracket + 2);
+                    if (closeParen > closeBracket + 2) {
+                        const rawHref = input.slice(closeBracket + 2, closeParen).trim();
+                        nodes.push(makeLink(label, rawHref));
+                        index = closeParen + 1;
+                        continue;
+                    }
+                } else if (next === '[') {
+                    const closeRef = input.indexOf(']', closeBracket + 2);
+                    if (closeRef >= closeBracket + 2) {
+                        const refKey = (
+                            closeRef === closeBracket + 2
+                                ? label
+                                : input.slice(closeBracket + 2, closeRef)
+                        )
+                            .trim()
+                            .toLowerCase();
+                        const resolved = context.refs.get(refKey);
+                        if (resolved != null) {
+                            nodes.push(makeLink(label, resolved));
+                            index = closeRef + 1;
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+
+        pushText(ch);
+        index += 1;
+    }
+
+    return nodes;
+}
+
+/**
+ * Parses a package README.md into the Quick Start blocks and Key Props/Options/
+ * Exports disclosures shown on its package page.
+ * @param {string} markdown
+ * @param {string} readmeBaseURL e.g. https://github.com/acusti/uikit/tree/main/packages/dropdown
+ */
+export function parseReadmeUsage(markdown, readmeBaseURL) {
+    const lines = markdown.replaceAll('\r\n', '\n').split('\n');
+    const { anchors, refs } = scanDocument(lines);
+    /** @type {Array<string>} */
+    const brokenAnchors = [];
+    const inlineContext = { anchors, brokenAnchors, readmeBaseURL, refs };
+
+    // find `## Quick Start` outside fenced code blocks
+    let startLine = -1;
+    let endLine = lines.length;
+    let fenceCharCount = 0;
+    for (let i = 0; i < lines.length; i += 1) {
+        const line = lines[i];
+        if (fenceCharCount > 0) {
+            if (isFenceClose(line, fenceCharCount)) fenceCharCount = 0;
+            continue;
+        }
+        const fenceOpen = FENCE_OPEN_RE.exec(line);
+        if (fenceOpen != null) {
+            fenceCharCount = fenceOpen[1].length;
+            continue;
+        }
+        const heading = HEADING_RE.exec(line);
+        if (heading == null) continue;
+        if (startLine === -1) {
+            if (
+                heading[1] === '##' &&
+                heading[2].trim().toLowerCase() === 'quick start'
+            ) {
+                startLine = i + 1;
+            }
+        } else if (heading[1].length <= 2) {
+            endLine = i;
+            break;
+        }
+    }
+
+    if (startLine === -1) {
+        throw new Error('README is missing a `## Quick Start` section');
+    }
+
+    const sectionLines = lines.slice(startLine, endLine);
+
+    // split off the `### Key Props|Options|Exports` subsection if present
+    let keyHeadingIndex = -1;
+    let keyTitle = '';
+    fenceCharCount = 0;
+    for (let i = 0; i < sectionLines.length; i += 1) {
+        const line = sectionLines[i];
+        if (fenceCharCount > 0) {
+            if (isFenceClose(line, fenceCharCount)) fenceCharCount = 0;
+            continue;
+        }
+        const fenceOpen = FENCE_OPEN_RE.exec(line);
+        if (fenceOpen != null) {
+            fenceCharCount = fenceOpen[1].length;
+            continue;
+        }
+        const match = KEY_HEADING_RE.exec(line);
+        if (match != null) {
+            keyHeadingIndex = i;
+            keyTitle = match[1];
+            break;
+        }
+    }
+
+    if (keyHeadingIndex === -1) {
+        throw new Error(
+            'README `## Quick Start` is missing a `### Key Props`, `### Key Options`, or `### Key Exports` subsection',
+        );
+    }
+
+    const introLines = sectionLines.slice(0, keyHeadingIndex);
+    const keySectionLines = sectionLines.slice(keyHeadingIndex + 1);
+
+    // parse intro paragraphs and fenced code blocks
+    /** @type {Array<{ kind: 'paragraph', content: ReturnType<typeof parseInline> } | { kind: 'code', code: string, language: string, segments: Array<[string, string]> }>} */
+    const blocks = [];
+    /** @type {Array<string>} */
+    let paragraphLines = [];
+    const flushParagraph = () => {
+        if (paragraphLines.length === 0) return;
+        const text = paragraphLines.join(' ').trim();
+        paragraphLines = [];
+        if (text === '') return;
+        blocks.push({ content: parseInline(text, inlineContext), kind: 'paragraph' });
+    };
+
+    for (let i = 0; i < introLines.length; i += 1) {
+        const line = introLines[i];
+        const fenceOpen = FENCE_OPEN_RE.exec(line);
+        if (fenceOpen != null) {
+            flushParagraph();
+            const backtickCount = fenceOpen[1].length;
+            const language = fenceOpen[2];
+            /** @type {Array<string>} */
+            const codeLines = [];
+            i += 1;
+            while (i < introLines.length && !isFenceClose(introLines[i], backtickCount)) {
+                codeLines.push(introLines[i]);
+                i += 1;
+            }
+            const code = codeLines.join('\n').trimEnd();
+            blocks.push({
+                code,
+                kind: 'code',
+                language,
+                segments: highlightSnippet(code, language),
+            });
+            continue;
+        }
+
+        if (line.trim() === '') {
+            flushParagraph();
+            continue;
+        }
+
+        // skip reference link definitions if someone placed one inside the section
+        if (REF_DEF_SINGLE_RE.test(line)) continue;
+        if (REF_DEF_LABEL_RE.test(line)) {
+            i += 1;
+            continue;
+        }
+
+        paragraphLines.push(line.trim());
+    }
+    flushParagraph();
+
+    if (!blocks.some((block) => block.kind === 'code')) {
+        throw new Error('README `## Quick Start` must include at least one code block');
+    }
+
+    // parse key items up to any next heading
+    /** @type {Array<string>} */
+    const rawBullets = [];
+    for (const line of keySectionLines) {
+        if (HEADING_RE.test(line)) break;
+        if (/^[-*]\s+/.test(line)) {
+            rawBullets.push(line.replace(/^[-*]\s+/, '').trim());
+        } else if (line.trim() !== '' && rawBullets.length > 0) {
+            rawBullets[rawBullets.length - 1] += ` ${line.trim()}`;
+        }
+    }
+
+    if (rawBullets.length === 0) {
+        throw new Error(`README \`### ${keyTitle}\` must list at least one item`);
+    }
+
+    const keyItems = rawBullets.map((bullet) => {
+        const parsed = parseKeyBullet(bullet);
+        if (parsed == null) {
+            throw new Error(
+                `Invalid item in \`### ${keyTitle}\` (expected \`- **\\\`name\\\`** (meta): description\`): ${bullet}`,
+            );
+        }
+        const description = parseInline(parsed.description, inlineContext);
+        return parsed.meta == null
+            ? { description, name: parsed.name }
+            : { description, meta: parsed.meta, name: parsed.name };
+    });
+
+    if (brokenAnchors.length > 0) {
+        throw new Error(
+            `Broken README anchor link(s) in Quick Start: ${brokenAnchors.join(', ')}`,
+        );
+    }
+
+    const apiAnchor =
+        API_ANCHOR_PRIORITY.find((anchor) => anchors.has(anchor)) ?? 'readme';
+
+    return {
+        apiURL: `${readmeBaseURL}#${apiAnchor}`,
+        blocks,
+        keyItems,
+        keyTitle,
+    };
+}

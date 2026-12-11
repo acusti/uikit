@@ -156,6 +156,7 @@
 }
 
 .package-demos,
+.package-usage,
 .package-works-with {
     display: grid;
     padding: var(--gutter);
@@ -165,6 +166,10 @@
 
 .package-demos {
     min-height: 18rem;
+    border-bottom: var(--rule-heavy) solid var(--ink);
+}
+
+.package-usage {
     border-bottom: var(--rule-heavy) solid var(--ink);
 }
 
