@@ -3,9 +3,17 @@
 // component mounts on the client (then deduplicates across instances), and
 // live edits go through RuntimeStyle. A MutationObserver shows document.head
 // updating as you interact.
-import InputText from '@acusti/input-text';
-import { RuntimeStyle, Style, type StyleSheet } from '@acusti/styling';
-import { Suspense, useDeferredValue, useId, useState, useSyncExternalStore } from 'react';
+import InputText, { type InputElement } from '@acusti/input-text';
+import { RuntimeStyle, Style, StyleProvider, type StyleSheet } from '@acusti/styling';
+import {
+    type SubmitEvent,
+    Suspense,
+    useId,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react';
+import { flushSync } from 'react-dom';
 
 import DemoFrame from '../DemoFrame.js';
 import { SITE_BUILD_ID } from '../ids.js';
@@ -24,37 +32,125 @@ const OVERRIDE_PRESETS = [
     { css: '.card { border-style: dashed; }', label: 'Dashed border' },
 ] as const;
 
+type DemoSheetState = 'adopted' | 'failed' | 'fetched' | 'fetching' | 'inlined' | 'ssr';
+
 type HeadStyle = {
+    bytes: number;
     css: string;
     href: string;
     precedence: string;
 };
 
-type SheetProvenance = 'adopted' | 'fetched' | 'inlined';
+type LazySheetState = 'failed' | 'fetched' | 'fetching' | 'idle' | 'inlined' | 'ssr';
+
+const textEncoder = new TextEncoder();
+// remembered once per href across client-side navigations so revisiting this
+// page doesn’t confuse a previously fetched sheet with one from the HTML
+const initialHeadPresence = new Map<string, boolean>();
+// remembered once per href because Style caches failed fetches and only calls
+// onError on the first attempt
+const failedStyleHrefs = new Set<string>();
 
 let cachedSignature = '';
 let cachedStyles: ReadonlyArray<HeadStyle> = [];
 
 export default function StylingDemo() {
     const id = useId();
-    // checked before any child <Style> renders: true on a direct load of this
-    // page (whose SSR HTML already carries sheet-demo.css), false after a
-    // client navigation from another page that never rendered it
-    const [wasDemoInHTML] = useState(() => getHasStyleInHead(sheetDemo.href));
+    const overrideRef = useRef<InputElement>(null);
+    const mountButtonRef = useRef<HTMLButtonElement>(null);
+    const [wasDemoInHTML] = useState(() => recordInitialHeadPresence(sheetDemo.href));
+    const [failedHrefs, setFailedHrefs] = useState<ReadonlySet<string>>(
+        () => new Set(failedStyleHrefs),
+    );
     const [override, setOverride] = useState('');
-    const deferredOverride = useDeferredValue(override.trim());
-    const activeEditHref = deferredOverride === '' ? null : getEditHref(deferredOverride);
+    const [appliedOverride, setAppliedOverride] = useState('');
     const [lazyCount, setLazyCount] = useState(0);
     const headStyles = useHeadStyles();
 
-    const demoProvenance = getSheetProvenance(sheetDemo, wasDemoInHTML);
+    const normalizedDraft = normalizeOverrideCSS(override);
+    const canApply =
+        normalizedDraft !== appliedOverride &&
+        (normalizedDraft !== '' || appliedOverride !== '');
+    const activeEditHref = appliedOverride === '' ? null : getEditHref(appliedOverride);
+
+    const isDemoInHead =
+        headStyles != null &&
+        headStyles.some((style) => getHrefs(style.href).includes(sheetDemo.href));
+    const demoState: DemoSheetState =
+        headStyles == null
+            ? 'ssr'
+            : sheetDemo.css == null
+              ? failedHrefs.has(sheetDemo.href)
+                  ? 'failed'
+                  : isDemoInHead
+                    ? wasDemoInHTML
+                        ? 'adopted'
+                        : 'fetched'
+                    : 'fetching'
+              : 'inlined';
+    const demoTiming = demoState === 'fetched' ? getFetchTiming(sheetDemo) : null;
+
     const lazyInHeadCount =
         headStyles == null
             ? 0
             : headStyles.filter((style) => getHrefs(style.href).includes(lazySheet.href))
                   .length;
     const isLazyInHead = lazyInHeadCount > 0;
-    const lazyTiming = getFetchTiming(lazySheet);
+    const lazyState: LazySheetState =
+        headStyles == null
+            ? 'ssr'
+            : lazySheet.css == null
+              ? failedHrefs.has(lazySheet.href)
+                  ? 'failed'
+                  : isLazyInHead
+                    ? 'fetched'
+                    : lazyCount > 0
+                      ? 'fetching'
+                      : 'idle'
+              : 'inlined';
+    const lazyTiming = lazyState === 'fetched' ? getFetchTiming(lazySheet) : null;
+
+    const handleStyleError = (
+        _error: unknown,
+        sheet: { readonly href: string; readonly url: string },
+    ) => {
+        failedStyleHrefs.add(sheet.href);
+        setFailedHrefs((previous) => {
+            if (previous.has(sheet.href)) return previous;
+            const next = new Set(previous);
+            next.add(sheet.href);
+            return next;
+        });
+    };
+
+    const handleApplyOverride = (event: SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setAppliedOverride(normalizedDraft);
+        if (normalizedDraft === '') setOverride('');
+    };
+
+    const handlePresetClick = (css: string) => {
+        const normalized = normalizeOverrideCSS(css);
+        if (appliedOverride === normalized) {
+            setOverride('');
+            setAppliedOverride('');
+            return;
+        }
+        setOverride(css);
+        setAppliedOverride(normalized);
+    };
+
+    const handleReset = () => {
+        setOverride('');
+        setAppliedOverride('');
+        overrideRef.current?.focus();
+    };
+
+    const handleUnmountAll = () => {
+        // flush so Mount component is no longer disabled (at MAX_LAZY_INSTANCES) before focusing it
+        flushSync(() => setLazyCount(0));
+        mountButtonRef.current?.focus();
+    };
 
     return (
         <DemoFrame
@@ -62,163 +158,180 @@ export default function StylingDemo() {
             title="How sheets reach <head>"
         >
             <Style sheet={toolchainSheet} />
-            <div className="demo-cells toolchain-code-cells">
-                <div className="demo-cell">
-                    <h4 className="playground-label">Initial sheet</h4>
-                    <Suspense fallback={<p className="demo-body">Loading sheet…</p>}>
-                        <AdoptedCard
-                            editCSS={deferredOverride}
-                            editHref={activeEditHref}
-                        />
-                    </Suspense>
-                    <div className="toolchain-meta">
-                        <span>
-                            {headStyles == null
-                                ? sheetDemo.href
-                                : demoProvenance === 'inlined'
-                                  ? 'Inlined in dev (stripped in production)'
-                                  : demoProvenance === 'adopted'
-                                    ? 'Adopted from HTML · 0 fetches'
-                                    : formatFetchedMeta(
-                                          'Fetched on navigation',
-                                          getFetchTiming(sheetDemo),
-                                      )}
-                        </span>
-                        {headStyles == null || sheetDemo.url == null ? null : (
-                            <a href={sheetDemo.url}>{getFileName(sheetDemo.url)}</a>
-                        )}
-                    </div>
-                    <p className="toolchain-note">
-                        {headStyles == null || demoProvenance === 'adopted'
-                            ? 'Rendered on the server into this page’s HTML, so <Style> adopted it on load with zero network requests.'
-                            : demoProvenance === 'inlined'
-                              ? 'In dev, ?sheet imports stay inline for HMR. In production, stripClientCSS removes the CSS text from client JavaScript.'
-                              : 'You arrived from another page whose HTML didn’t include this sheet, so <Style> fetched it once. Reload directly to see it adopted from HTML.'}
-                    </p>
-                    <div className="toolchain-edit">
-                        <div className="toolchain-edit-header">
-                            <label
-                                className="demo-field-label"
-                                htmlFor={`${id}-override`}
+            <StyleProvider onError={handleStyleError}>
+                <div className="demo-cells toolchain-code-cells">
+                    <div className="demo-cell">
+                        <h4 className="playground-label">Initial sheet</h4>
+                        <div
+                            className="toolchain-preview"
+                            data-sheet-demo
+                            data-sheet-demo-edit={activeEditHref ?? undefined}
+                        >
+                            <Suspense
+                                fallback={<p className="demo-body">Loading sheet…</p>}
                             >
-                                Override with RuntimeStyle
-                            </label>
-                            <p className="toolchain-edit-hint">
-                                Dynamic CSS built in JavaScript. Each edit hoists a new{' '}
-                                <code>&lt;style&gt;</code> into <code>&lt;head&gt;</code>{' '}
-                                under its own <code>href</code>, leaving earlier ones
-                                behind.
-                            </p>
+                                <AdoptedCard
+                                    editCSS={appliedOverride}
+                                    editHref={activeEditHref}
+                                />
+                            </Suspense>
                         </div>
-                        <InputText
-                            id={`${id}-override`}
-                            initialValue={override}
-                            maxHeight="7rem"
-                            maxLength={1000}
-                            multiLine
-                            onChangeValue={setOverride}
-                            placeholder=".card-circle { background: var(--magenta); }"
-                        />
-                        <div className="toolchain-edit-presets">
-                            <span className="toolchain-edit-presets-label">Try:</span>
-                            {OVERRIDE_PRESETS.map((preset) => (
-                                <button
-                                    aria-pressed={override.trim() === preset.css}
-                                    className="demo-option"
-                                    key={preset.label}
-                                    onClick={() => setOverride(preset.css)}
-                                    type="button"
+                        <div className="toolchain-meta">
+                            <span>
+                                {formatDemoMeta({
+                                    demoState,
+                                    demoTiming,
+                                    href: sheetDemo.href,
+                                })}
+                            </span>
+                            {headStyles == null || sheetDemo.url == null ? null : (
+                                <a href={sheetDemo.url}>{getFileName(sheetDemo.url)}</a>
+                            )}
+                        </div>
+                        <p className="toolchain-note">{formatDemoNote(demoState)}</p>
+                        <form className="toolchain-edit" onSubmit={handleApplyOverride}>
+                            <div className="toolchain-edit-header">
+                                <label
+                                    className="demo-field-label"
+                                    htmlFor={`${id}-override`}
                                 >
-                                    {preset.label}
-                                </button>
-                            ))}
-                            {override === '' ? null : (
+                                    Override with RuntimeStyle
+                                </label>
+                                <p className="toolchain-edit-hint">
+                                    Dynamic CSS built in JavaScript. Each applied edit
+                                    hoists a new <code>&lt;style&gt;</code> into{' '}
+                                    <code>&lt;head&gt;</code> under its own{' '}
+                                    <code>href</code>, leaving earlier ones behind.
+                                </p>
+                            </div>
+                            <InputText
+                                id={`${id}-override`}
+                                initialValue={override}
+                                maxHeight="7rem"
+                                maxLength={1000}
+                                multiLine
+                                onChangeValue={setOverride}
+                                placeholder=".card-circle { background: var(--magenta); }"
+                                ref={overrideRef}
+                            />
+                            <div className="toolchain-edit-actions">
                                 <button
                                     className="demo-option"
-                                    onClick={() => setOverride('')}
+                                    disabled={!canApply}
+                                    type="submit"
+                                >
+                                    Apply
+                                </button>
+                                <button
+                                    className="demo-option"
+                                    disabled={override === '' && appliedOverride === ''}
+                                    onClick={handleReset}
                                     type="button"
                                 >
                                     Reset
                                 </button>
+                            </div>
+                            <div
+                                aria-label="Override presets"
+                                className="toolchain-edit-presets"
+                                role="group"
+                            >
+                                <span className="toolchain-edit-presets-label">Try:</span>
+                                {OVERRIDE_PRESETS.map((preset) => (
+                                    <button
+                                        aria-pressed={
+                                            appliedOverride ===
+                                            normalizeOverrideCSS(preset.css)
+                                        }
+                                        className="demo-option"
+                                        key={preset.label}
+                                        onClick={() => handlePresetClick(preset.css)}
+                                        type="button"
+                                    >
+                                        {preset.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </form>
+                    </div>
+                    <div className="demo-cell">
+                        <h4 className="playground-label">Fetched on demand</h4>
+                        <div className="toolchain-stage">
+                            {lazyCount === 0 ? (
+                                <p className="toolchain-placeholder">
+                                    {headStyles == null || lazySheet.css == null
+                                        ? 'Not mounted yet. Its sheet isn’t in this page’s HTML or its JavaScript.'
+                                        : 'Not mounted yet. In dev, ?sheet stays inline for HMR; in production, mounting fetches a separate .css file.'}
+                                </p>
+                            ) : (
+                                <Suspense
+                                    fallback={
+                                        <p className="demo-body">Fetching sheet…</p>
+                                    }
+                                >
+                                    <div className="toolchain-stamps" data-sheet-lazy>
+                                        {Array.from({ length: lazyCount }, (_, index) => (
+                                            <LazyStamp
+                                                index={index + 1}
+                                                key={index + 1}
+                                            />
+                                        ))}
+                                    </div>
+                                </Suspense>
                             )}
                         </div>
-                    </div>
-                </div>
-                <div className="demo-cell">
-                    <h4 className="playground-label">Fetched on demand</h4>
-                    <div className="toolchain-stage">
-                        {lazyCount === 0 ? (
-                            <p className="toolchain-placeholder">
-                                Not mounted yet. Its sheet isn’t in this page’s HTML or
-                                its JavaScript.
-                            </p>
-                        ) : (
-                            <Suspense
-                                fallback={<p className="demo-body">Fetching sheet…</p>}
-                            >
-                                <div className="toolchain-stamps" data-sheet-lazy>
-                                    {Array.from({ length: lazyCount }, (_, index) => (
-                                        <LazyStamp index={index + 1} key={index + 1} />
-                                    ))}
-                                </div>
-                            </Suspense>
-                        )}
-                    </div>
-                    <div className="toolchain-controls">
-                        <button
-                            className="demo-option"
-                            disabled={lazyCount >= MAX_LAZY_INSTANCES}
-                            onClick={() =>
-                                setLazyCount((count) =>
-                                    Math.min(count + 1, MAX_LAZY_INSTANCES),
-                                )
-                            }
-                            type="button"
-                        >
-                            {lazyCount === 0 ? 'Mount component' : 'Mount another'}
-                        </button>
-                        {lazyCount === 0 ? null : (
+                        <div className="toolchain-controls">
                             <button
                                 className="demo-option"
-                                onClick={() => setLazyCount(0)}
+                                disabled={lazyCount >= MAX_LAZY_INSTANCES}
+                                onClick={() =>
+                                    setLazyCount((count) =>
+                                        Math.min(count + 1, MAX_LAZY_INSTANCES),
+                                    )
+                                }
+                                ref={mountButtonRef}
+                                type="button"
+                            >
+                                {lazyCount === 0 ? 'Mount component' : 'Mount another'}
+                            </button>
+                            <button
+                                className="demo-option"
+                                disabled={lazyCount === 0}
+                                onClick={handleUnmountAll}
                                 type="button"
                             >
                                 Unmount all
                             </button>
-                        )}
+                        </div>
+                        <div className="toolchain-meta">
+                            <span>
+                                {formatLazySummary({
+                                    isLazyInHead,
+                                    lazyCount,
+                                    lazyState,
+                                    lazyStyleCount: lazyInHeadCount,
+                                    timing: lazyTiming,
+                                })}
+                            </span>
+                            {headStyles == null || lazySheet.url == null ? null : (
+                                <a href={lazySheet.url}>{getFileName(lazySheet.url)}</a>
+                            )}
+                        </div>
+                        <p className="toolchain-note">
+                            {formatLazyNote({
+                                isLazyInHead,
+                                lazyCount,
+                                lazyState,
+                            })}
+                        </p>
                     </div>
-                    <div className="toolchain-meta">
-                        <span>
-                            {headStyles == null
-                                ? '0 mounted'
-                                : formatLazySummary({
-                                      isInlined: lazySheet.css != null,
-                                      isLazyInHead,
-                                      lazyCount,
-                                      lazyStyleCount: lazyInHeadCount,
-                                      timing: lazyTiming,
-                                  })}
-                        </span>
-                        {headStyles == null || lazySheet.url == null ? null : (
-                            <a href={lazySheet.url}>{getFileName(lazySheet.url)}</a>
-                        )}
-                    </div>
-                    <p className="toolchain-note">
-                        {lazyCount > 0
-                            ? lazyCount === 1
-                                ? 'Mount another copy: React deduplicates by href, so <head> still holds one <style> and no second fetch fires.'
-                                : `${lazyCount} components share the same <Style> href — one <style> in <head>, zero extra fetches.`
-                            : isLazyInHead
-                              ? 'React keeps a hoisted <style> in <head> after unmount, so mounting again needs no new fetch.'
-                              : 'Mounting renders <Style sheet={lazySheet} /> for the first time, which suspends, fetches the .css file, and hoists one <style> into <head>.'}
-                    </p>
                 </div>
-            </div>
-            <HeadInspector
-                activeEditHref={activeEditHref}
-                demoProvenance={demoProvenance}
-                styles={headStyles}
-            />
+                <HeadInspector
+                    activeEditHref={activeEditHref}
+                    demoState={demoState}
+                    styles={headStyles}
+                />
+            </StyleProvider>
             <p className="demo-link">
                 The same, for every sheet on the site, is in{' '}
                 <a href={`/#${SITE_BUILD_ID}`}>how this site is built</a>.
@@ -235,16 +348,9 @@ function AdoptedCard({
     editCSS: string;
     editHref: null | string;
 }) {
-    const scopedCSS =
-        editHref == null
-            ? null
-            : `${SCOPE}[data-sheet-demo-edit="${editHref}"] { ${editCSS.replaceAll(SCOPE, '').trim()} }`;
+    const scopedCSS = editHref == null ? null : formatScopedOverride(editCSS, editHref);
     return (
-        <div
-            className="toolchain-preview"
-            data-sheet-demo
-            data-sheet-demo-edit={editHref ?? undefined}
-        >
+        <>
             <Style precedence={PRECEDENCE} sheet={sheetDemo} />
             {editHref == null || scopedCSS == null ? null : (
                 <RuntimeStyle href={editHref} precedence={PRECEDENCE}>
@@ -257,7 +363,7 @@ function AdoptedCard({
                 </div>
                 <p className="card-title">Sheet</p>
             </div>
-        </div>
+        </>
     );
 }
 
@@ -278,11 +384,11 @@ function LazyStamp({ index }: { index: number }) {
 /** live view of the hoisted <style data-href> elements in document.head */
 function HeadInspector({
     activeEditHref,
-    demoProvenance,
+    demoState,
     styles,
 }: {
     activeEditHref: null | string;
-    demoProvenance: SheetProvenance;
+    demoState: DemoSheetState;
     styles: null | ReadonlyArray<HeadStyle>;
 }) {
     const [scope, setScope] = useState<'demo' | 'page'>('demo');
@@ -314,7 +420,11 @@ function HeadInspector({
                         </p>
                     </div>
                     {styles == null ? null : (
-                        <div className="demo-options">
+                        <div
+                            aria-label="Inspector scope"
+                            className="demo-options"
+                            role="group"
+                        >
                             <button
                                 aria-pressed={scope === 'demo'}
                                 className="demo-option"
@@ -343,13 +453,13 @@ function HeadInspector({
                         No hoisted <code>&lt;style&gt;</code> tags yet.
                     </p>
                 ) : (
-                    <ol className="toolchain-head-list">
+                    <ol>
                         {visible.map((style, index) => {
                             const key = `${style.precedence}:${style.href}`;
                             const isExpanded = expandedKeys.has(key);
                             const badge = getStyleBadge({
                                 activeEditHref,
-                                demoProvenance,
+                                demoState,
                                 style,
                             });
                             const assetURL = getAssetURL(style.href);
@@ -379,9 +489,7 @@ function HeadInspector({
                                                     &quot;
                                                 </span>
                                             ) : null}
-                                            <span>
-                                                {formatBytes(getByteLength(style.css))}
-                                            </span>
+                                            <span>{formatBytes(style.bytes)}</span>
                                             {assetURL == null ? null : (
                                                 <a href={assetURL}>
                                                     {getFileName(assetURL)}
@@ -389,6 +497,7 @@ function HeadInspector({
                                             )}
                                             <button
                                                 aria-expanded={isExpanded}
+                                                aria-label={`${isExpanded ? 'Hide' : 'Show'} CSS for ${style.href}`}
                                                 className="demo-option"
                                                 onClick={() => toggleExpanded(key)}
                                                 type="button"
@@ -399,6 +508,7 @@ function HeadInspector({
                                     </div>
                                     {isExpanded ? (
                                         <pre
+                                            aria-label={`CSS for ${style.href}`}
                                             className="demo-code demo-code-ink toolchain-head-code"
                                             tabIndex={0}
                                         >
@@ -420,27 +530,99 @@ function formatBytes(bytes: number) {
     return bytes >= 1000 ? `${(bytes / 1000).toFixed(1)} KB` : `${bytes} B`;
 }
 
+function formatDemoMeta({
+    demoState,
+    demoTiming,
+    href,
+}: {
+    demoState: DemoSheetState;
+    demoTiming: null | string;
+    href: string;
+}) {
+    if (demoState === 'ssr') return href;
+    if (demoState === 'inlined') return 'Inlined in dev (stripped in production)';
+    if (demoState === 'adopted') return 'Adopted from HTML · 0 fetches';
+    if (demoState === 'fetching') return 'Fetching on navigation…';
+    if (demoState === 'failed') return 'Fetch failed';
+    return formatFetchedMeta('Fetched on navigation', demoTiming);
+}
+
+function formatDemoNote(demoState: DemoSheetState) {
+    if (demoState === 'ssr' || demoState === 'adopted') {
+        return 'Rendered on the server into this page’s HTML, so <Style> adopted it on load with zero network requests.';
+    }
+    if (demoState === 'inlined') {
+        return 'In dev, ?sheet imports stay inline for HMR. In production, stripClientCSS removes the CSS text from client JavaScript.';
+    }
+    if (demoState === 'fetching') {
+        return 'You arrived from another page whose HTML didn’t include this sheet, so <Style> is fetching its .css file now.';
+    }
+    if (demoState === 'failed') {
+        return 'The .css file couldn’t be loaded, so the card renders unstyled and <Style> won’t retry on every render.';
+    }
+    return 'You arrived from another page whose HTML didn’t include this sheet, so <Style> fetched it once. Reload directly to see it adopted from HTML.';
+}
+
 function formatFetchedMeta(label: string, timing: null | string) {
     return timing == null ? label : `${label} (${timing})`;
 }
 
-function formatLazySummary({
-    isInlined,
+function formatLazyNote({
     isLazyInHead,
     lazyCount,
+    lazyState,
+}: {
+    isLazyInHead: boolean;
+    lazyCount: number;
+    lazyState: LazySheetState;
+}) {
+    if (lazyState === 'failed') {
+        return 'The .css file couldn’t be loaded. <Style> renders nothing for a failed sheet and caches the failure so it won’t retry on every render.';
+    }
+    if (lazyState === 'fetching') {
+        return 'Suspended while <Style sheet={lazySheet} /> fetches the .css file before hoisting one <style> into <head>.';
+    }
+    if (lazyCount > 0) {
+        return lazyCount === 1
+            ? 'Mount another copy: React deduplicates by href, so <head> still holds one <style> and no second fetch fires.'
+            : `${lazyCount} components share the same <Style> href — one <style> in <head>, zero extra fetches.`;
+    }
+    if (isLazyInHead) {
+        return lazyState === 'inlined'
+            ? 'React keeps a hoisted <style> in <head> after unmount.'
+            : 'React keeps a hoisted <style> in <head> after unmount, so mounting again needs no new fetch.';
+    }
+    if (lazyState === 'inlined') {
+        return 'Mounting renders <Style sheet={lazySheet} /> for the first time, hoisting one <style> into <head> (in production, this fetches the stripped .css asset on demand).';
+    }
+    return 'Mounting renders <Style sheet={lazySheet} /> for the first time, which suspends, fetches the .css file, and hoists one <style> into <head>.';
+}
+
+function formatLazySummary({
+    isLazyInHead,
+    lazyCount,
+    lazyState,
     lazyStyleCount,
     timing,
 }: {
-    isInlined: boolean;
     isLazyInHead: boolean;
     lazyCount: number;
+    lazyState: LazySheetState;
     lazyStyleCount: number;
     timing: null | string;
 }) {
+    if (lazyState === 'ssr') return '0 mounted';
     const base = `${lazyCount} mounted · ${lazyStyleCount} <style> in <head>`;
-    if (!isLazyInHead) return isInlined ? base : `${base} · not fetched yet`;
-    if (isInlined) return `${base} · inlined in dev`;
+    if (lazyState === 'idle') return `${base} · not fetched yet`;
+    if (lazyState === 'fetching') return `${base} · fetching…`;
+    if (lazyState === 'failed') return `${base} · fetch failed`;
+    if (lazyState === 'inlined') return isLazyInHead ? `${base} · inlined in dev` : base;
     return `${base} · ${formatFetchedMeta('fetched once', timing)}`;
+}
+
+function formatScopedOverride(normalizedCSS: string, editHref: string) {
+    if (normalizedCSS === '') return null;
+    return `${SCOPE}[data-sheet-demo-edit="${editHref}"] { ${normalizedCSS} }`;
 }
 
 function formatStyleTag(style: HeadStyle) {
@@ -454,10 +636,6 @@ function getAssetURL(hrefAttribute: string): null | string {
     return null;
 }
 
-function getByteLength(text: string) {
-    return new TextEncoder().encode(text).length;
-}
-
 /** an href for an edit, new for every change, since React never updates a style’s text */
 function getEditHref(css: string) {
     let hash = 5381;
@@ -467,7 +645,9 @@ function getEditHref(css: string) {
     return `${EDIT_PREFIX}${(hash >>> 0).toString(36)}`;
 }
 
-function getFetchEntry(sheet: StyleSheet): null | PerformanceResourceTiming {
+function getFetchEntry(
+    sheet: StyleSheet,
+): null | { duration: number; encodedBodySize: number } {
     if (
         sheet.url == null ||
         typeof performance === 'undefined' ||
@@ -478,9 +658,17 @@ function getFetchEntry(sheet: StyleSheet): null | PerformanceResourceTiming {
     }
     try {
         const fullURL = new URL(sheet.url, window.location.href).href;
-        const entries = performance.getEntriesByName(fullURL);
+        const entries = performance.getEntriesByName(fullURL, 'resource');
         const last = entries.at(-1);
-        return last == null ? null : (last as PerformanceResourceTiming);
+        if (last == null) return null;
+        const resource = last as Partial<PerformanceResourceTiming>;
+        return {
+            duration: typeof resource.duration === 'number' ? resource.duration : 0,
+            encodedBodySize:
+                typeof resource.encodedBodySize === 'number'
+                    ? resource.encodedBodySize
+                    : 0,
+        };
     } catch {
         return null;
     }
@@ -491,7 +679,10 @@ function getFetchTiming(sheet: StyleSheet): null | string {
     if (entry == null) return null;
     const parts: Array<string> = [];
     if (entry.encodedBodySize > 0) parts.push(formatBytes(entry.encodedBodySize));
-    if (entry.duration > 0) parts.push(`${Math.round(entry.duration)}\u00A0ms`);
+    if (entry.duration > 0) {
+        const rounded = Math.round(entry.duration);
+        parts.push(rounded < 1 ? '< 1\u00A0ms' : `${rounded}\u00A0ms`);
+    }
     return parts.length === 0 ? null : parts.join(', ');
 }
 
@@ -513,28 +704,19 @@ function getHrefs(value: string) {
     return value.trim().split(/\s+/).filter(Boolean);
 }
 
-function getSheetProvenance(
-    sheet: StyleSheet,
-    wasInHTMLAtMount: boolean,
-): SheetProvenance {
-    if (sheet.css != null) return 'inlined';
-    if (getFetchEntry(sheet) != null) return 'fetched';
-    return wasInHTMLAtMount ? 'adopted' : 'fetched';
-}
-
 function getStyleBadge({
     activeEditHref,
-    demoProvenance,
+    demoState,
     style,
 }: {
     activeEditHref: null | string;
-    demoProvenance: SheetProvenance;
+    demoState: DemoSheetState;
     style: HeadStyle;
 }): null | { label: string; tone: '' | 'adopted' | 'fetched' | 'runtime' } {
     const hrefs = getHrefs(style.href);
     if (hrefs.includes(sheetDemo.href)) {
-        if (demoProvenance === 'inlined') return { label: 'inlined (dev)', tone: '' };
-        if (demoProvenance === 'adopted') {
+        if (demoState === 'inlined') return { label: 'inlined (dev)', tone: '' };
+        if (demoState === 'adopted') {
             return { label: 'adopted from HTML', tone: 'adopted' };
         }
         return { label: 'fetched on nav', tone: 'fetched' };
@@ -551,6 +733,14 @@ function getStyleBadge({
     return null;
 }
 
+function normalizeOverrideCSS(css: string) {
+    const trimmed = css.trim();
+    if (trimmed === '') return '';
+    // bare [data-sheet-demo] with no selector or rule block would hoist an empty sheet
+    if (trimmed.replaceAll(SCOPE, '').trim() === '') return '';
+    return trimmed.replaceAll(SCOPE, '&');
+}
+
 function readHeadStyles(): ReadonlyArray<HeadStyle> {
     const elements = document.head.querySelectorAll<HTMLStyleElement>('style[data-href]');
     let signature = '';
@@ -562,12 +752,25 @@ function readHeadStyles(): ReadonlyArray<HeadStyle> {
     }
     if (signature === cachedSignature) return cachedStyles;
     cachedSignature = signature;
-    cachedStyles = [...elements].map((element) => ({
-        css: (element.textContent ?? '').trimEnd(),
-        href: element.dataset.href ?? '',
-        precedence: element.dataset.precedence ?? '',
-    }));
+    cachedStyles = [...elements].map((element) => {
+        const css = (element.textContent ?? '').trimEnd();
+        return {
+            bytes: textEncoder.encode(css).length,
+            css,
+            href: element.dataset.href ?? '',
+            precedence: element.dataset.precedence ?? '',
+        };
+    });
     return cachedStyles;
+}
+
+function recordInitialHeadPresence(href: string) {
+    if (typeof document === 'undefined') return false;
+    const recorded = initialHeadPresence.get(href);
+    if (recorded != null) return recorded;
+    const present = getHasStyleInHead(href);
+    initialHeadPresence.set(href, present);
+    return present;
 }
 
 function subscribeHeadStyles(onStoreChange: () => void) {
