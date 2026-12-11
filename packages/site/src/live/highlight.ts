@@ -17,7 +17,7 @@ export function highlight(code: string): Array<Segment> {
     return toSegments(code, tsxParser.parse(code));
 }
 
-/** a parse’s tok-* classes as segments; highlightMarkup.ts shares it */
+/** a parse’s tok-* classes as segments; svg/highlight.ts shares it */
 export function toSegments(code: string, tree: Tree): Array<Segment> {
     const segments: Array<Segment> = [];
     const push = (text: string, classes: string) => {
