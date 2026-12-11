@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { parseReadmeUsage } from '../scripts/readme-usage.mjs';
 import {
     getBuiltOn,
     getOutsideDependencies,
@@ -118,6 +119,24 @@ describe('catalog', () => {
         expect(named.length).toBeGreaterThan(0);
         for (const title of named) {
             expect(titles).toContain(title);
+        }
+    });
+
+    it('gives every listed package a valid Quick Start and Key section in its README', () => {
+        for (const item of packages) {
+            const readme = readFileSync(
+                join(packagesDirectory, item.slug, 'README.md'),
+                'utf8',
+            );
+            const usage = parseReadmeUsage(
+                readme,
+                `https://github.com/acusti/uikit/tree/main/packages/${item.slug}`,
+            );
+            expect(
+                usage.blocks.some((block) => block.kind === 'code'),
+                item.name,
+            ).toBe(true);
+            expect(usage.keyItems.length, item.name).toBeGreaterThan(0);
         }
     });
 });

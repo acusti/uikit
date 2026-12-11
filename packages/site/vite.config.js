@@ -13,6 +13,7 @@ import { compilerOptions } from '../../vite.config.base.js';
 import { enforceBudget } from './scripts/budget.mjs';
 import { getChunkFiles, getModulePreloads } from './scripts/manifest.mjs';
 import { createCardRenderer } from './scripts/og.mjs';
+import { parseReadmeUsage } from './scripts/readme-usage.mjs';
 import siteBuild, { CODE_EDITOR_CHUNK, LEZER_CHUNK } from './scripts/site-build.mjs';
 import svgReactBrowser from './scripts/svg-react-browser.mjs';
 
@@ -77,6 +78,54 @@ function workspaceDependencies() {
         name: 'uikit-site:workspace-dependencies',
         resolveId(source) {
             return source === WORKSPACE_DEPENDENCIES ? resolvedId : null;
+        },
+    };
+}
+
+// Extracts each workspace package’s Quick Start and Key Props/Options/Exports
+// from its README.md, one virtual module per slug so each package page loads
+// only its own usage chunk instead of all thirteen
+const PACKAGE_USAGE_PREFIX = 'virtual:package-usage/';
+
+/** @returns {import('vite').Plugin} */
+function packageUsage() {
+    const resolvedPrefix = `\0${PACKAGE_USAGE_PREFIX}`;
+    return {
+        async load(id) {
+            if (!id.startsWith(resolvedPrefix)) return null;
+            const slug = id.slice(resolvedPrefix.length);
+            const file = join(root, '..', slug, 'README.md');
+            this.addWatchFile(file);
+            const markdown = await readFile(file, 'utf8');
+            const usage = parseReadmeUsage(
+                markdown,
+                `https://github.com/acusti/uikit/tree/main/packages/${slug}`,
+            );
+            // drop raw `code` strings: the UI renders only pre-highlighted `segments`
+            const data = {
+                ...usage,
+                blocks: usage.blocks.map((block) =>
+                    block.kind === 'code'
+                        ? {
+                              kind: block.kind,
+                              language: block.language,
+                              segments: block.segments,
+                          }
+                        : block,
+                ),
+            };
+            return [
+                "import { createElement } from 'react';",
+                "import PackageUsageView from '/src/usage/PackageUsage.tsx';",
+                `const usage = ${JSON.stringify(data)};`,
+                'export default function PackageUsage() {',
+                '    return createElement(PackageUsageView, { usage });',
+                '}',
+            ].join('\n');
+        },
+        name: 'uikit-site:package-usage',
+        resolveId(source) {
+            return source.startsWith(PACKAGE_USAGE_PREFIX) ? `\0${source}` : null;
         },
     };
 }
@@ -281,6 +330,7 @@ export default defineConfig({
         svgReact(),
         styleSheets({ stripClientCSS: true }),
         workspaceDependencies(),
+        packageUsage(),
         compiledSources(),
         siteBuild({ root }),
         svgReactBrowser({ root }),

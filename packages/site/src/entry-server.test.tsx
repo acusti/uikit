@@ -4,11 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { isCounterscaleEnabled } from './App.js';
 import { demos } from './demos/index.js';
 import { render } from './entry-server.js';
+import { usageBySlug } from './usage/index.js';
 
 // a URL for each lazy module the site has, standing in for its chunk
 const modulePreloads = Object.fromEntries(
     [
         ...demos.map((demo) => demo.Component.path),
+        ...Object.values(usageBySlug).map((usage) => usage.path),
         'src/playground/PackagePlaygrounds.tsx',
     ].map((path) => [path, [`/chunks/${path}.js`]]),
 );
@@ -26,15 +28,30 @@ async function getPreloads(pathname: string) {
 describe('render', () => {
     // each page preloads the chunks of what it renders, so hydration finds
     // them loaded or loading, and no others
-    it('preloads the chunks of the demos and Playgrounds a page shows', async () => {
+    it('preloads the chunks of the demos, Playgrounds and Usage a page shows', async () => {
         expect(await getPreloads('/packages/dropdown/')).toEqual([
             'src/demos/interface/DropdownScenario.tsx',
             'src/playground/PackagePlaygrounds.tsx',
+            'virtual:package-usage/dropdown',
         ]);
         expect(await getPreloads('/packages/parsing/')).toEqual([
             'src/demos/parsing/BreakThisJSON.tsx',
             'src/demos/parsing/ParsingStream.tsx',
+            'virtual:package-usage/parsing',
         ]);
+    });
+
+    it('renders the Usage section with jump link, code, disclosures and README API link', async () => {
+        const html = await render('/packages/dropdown/', {
+            bootstrapModules: ['/entry.js'],
+            modulePreloads,
+        });
+        expect(html).toContain('href="#usage"');
+        expect(html).toContain('id="usage"');
+        expect(html).toContain('<details class="usage-key-item">');
+        expect(html).toContain(
+            'href="https://github.com/acusti/uikit/tree/main/packages/dropdown#api-reference"',
+        );
     });
 
     it('preloads the home page’s featured demos', async () => {

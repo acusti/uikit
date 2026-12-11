@@ -1,0 +1,158 @@
+/*
+ * Basic usage section on a package page: Quick Start prose and highlighted
+ * code, followed by disclosable key props/options/exports and a link to the
+ * full README API reference.
+ */
+.usage-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    grid-column: 5 / -1;
+}
+
+.usage-prose {
+    max-width: 60ch;
+    font-size: var(--step-0);
+    line-height: var(--leading-body);
+}
+
+.usage-prose code,
+.usage-key-description code {
+    padding: 0.1em 0.35em;
+    border: var(--rule-thin) solid var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+}
+
+.usage-prose a,
+.usage-key-description a {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule-thin);
+    text-underline-offset: 0.15em;
+}
+
+.usage-code {
+    overflow-x: auto;
+    padding: 1.25rem 1.5rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    line-height: 1.55;
+    tab-size: 4;
+}
+
+.usage-keys {
+    margin-top: 0.5rem;
+}
+
+.usage-keys-title {
+    padding-bottom: 0.5rem;
+    border-bottom: var(--rule) solid var(--ink);
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+}
+
+.usage-key-item {
+    border-bottom: var(--rule-thin) solid var(--ink);
+}
+
+.usage-key-summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+    cursor: pointer;
+    gap: 1rem;
+    list-style: none;
+}
+
+.usage-key-summary::-webkit-details-marker {
+    display: none;
+}
+
+.usage-key-summary:hover .usage-key-name {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule-thin);
+    text-underline-offset: 0.15em;
+}
+
+.usage-key-heading {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem 0.75rem;
+}
+
+.usage-key-name {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: var(--weight-bold);
+}
+
+.usage-key-meta {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+}
+
+.usage-key-toggle {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: var(--step-0);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+}
+
+.usage-key-toggle::before {
+    content: "+";
+}
+
+.usage-key-item[open] .usage-key-toggle::before {
+    content: "−";
+}
+
+.usage-key-description {
+    max-width: 60ch;
+    padding-bottom: 0.875rem;
+    font-size: var(--step--1);
+    line-height: var(--leading-body);
+}
+
+.usage-api-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    padding: 0.625rem 1rem;
+    border: var(--rule) solid var(--ink);
+    font-size: var(--step--1);
+    font-weight: var(--weight-bold);
+    gap: 0.5rem;
+    letter-spacing: var(--tracking-caps);
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+.usage-api-link:hover {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.usage-api-arrow {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: square;
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+}
+
+@media (max-width: 47.999rem) {
+    .usage-body {
+        grid-column: 1 / -1;
+    }
+}

@@ -106,3 +106,11 @@ declare module 'virtual:oxvg-wasm-bytes' {
      */
     export function setWASMBytes(bytes: Uint8Array): void;
 }
+
+declare module 'virtual:package-usage/*' {
+    import type { ComponentType } from 'react';
+
+    /** a package’s Quick Start and Key Props/Options/Exports component */
+    const Usage: ComponentType<object>;
+    export default Usage;
+}
