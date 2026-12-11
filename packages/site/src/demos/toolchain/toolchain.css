@@ -120,15 +120,7 @@
 }
 
 /* the styling demo: SSR-adopted card, lazy client-only mount and live <head> */
-.toolchain-preview {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    min-height: 14rem;
-    padding: var(--gutter);
-}
-
+.toolchain-preview,
 .toolchain-stage {
     display: flex;
     flex: 1;

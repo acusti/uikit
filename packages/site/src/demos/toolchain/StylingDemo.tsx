@@ -68,9 +68,7 @@ export default function StylingDemo() {
     const headStyles = useHeadStyles();
 
     const normalizedDraft = normalizeOverrideCSS(override);
-    const canApply =
-        normalizedDraft !== appliedOverride &&
-        (normalizedDraft !== '' || appliedOverride !== '');
+    const canApply = normalizedDraft !== appliedOverride;
     const activeEditHref = appliedOverride === '' ? null : getEditHref(appliedOverride);
 
     const isDemoInHead =
@@ -583,6 +581,11 @@ function formatLazyNote({
         return 'Suspended while <Style sheet={lazySheet} /> fetches the .css file before hoisting one <style> into <head>.';
     }
     if (lazyCount > 0) {
+        if (lazyState === 'inlined') {
+            return lazyCount === 1
+                ? 'Mount another copy: React deduplicates by href, so <head> still holds one <style>.'
+                : `${lazyCount} components share the same <Style> href — still one <style> in <head>.`;
+        }
         return lazyCount === 1
             ? 'Mount another copy: React deduplicates by href, so <head> still holds one <style> and no second fetch fires.'
             : `${lazyCount} components share the same <Style> href — one <style> in <head>, zero extra fetches.`;

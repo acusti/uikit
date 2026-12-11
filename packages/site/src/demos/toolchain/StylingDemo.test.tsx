@@ -2,7 +2,7 @@
 // React never removes a hoisted <style> from document.head, and the tests in
 // this file share one document: tests that check sheet-lazy.css before its
 // first mount run before the test that mounts it.
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -213,10 +213,12 @@ describe('the styling demo', () => {
         ).toBe(
             `[data-sheet-demo][data-sheet-demo-edit="${secondHref}"] { & .card { border-width: 6px; } }`,
         );
-        expect(screen.getByText('RuntimeStyle · active')).toBeTruthy();
+        const rootRow = screen.getByText(rootEditHref).closest('li')!;
+        const secondRow = screen.getByText(secondHref).closest('li')!;
         expect(
-            screen.getAllByText('RuntimeStyle · inactive (kept by React)').length,
-        ).toBeGreaterThanOrEqual(1);
+            within(rootRow).getByText('RuntimeStyle · inactive (kept by React)'),
+        ).toBeTruthy();
+        expect(within(secondRow).getByText('RuntimeStyle · active')).toBeTruthy();
     });
 
     it('links to how this site is built by the id that demo carries', () => {
