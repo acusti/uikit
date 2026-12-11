@@ -46,6 +46,15 @@ const initials = getInitials('John Doe Smith'); // => 'JDS'
 const name = getNameFromEmail('john.doe@example.com'); // => 'John Doe'
 ```
 
+### Key Exports
+
+- **`capitalize`** (`(text: string) => string`): Capitalizes the first
+  letter of each word, matching CSS `text-transform: capitalize`.
+- **`getInitials`** (`(name: string, maxLength?: number) => string`):
+  Extracts uppercase initials from a name (defaults to `maxLength = 3`).
+- **`getNameFromEmail`** (`(email: string) => string`): Turns an email
+  address into a capitalized display name from its local part.
+
 ## API Reference
 
 ### `capitalize(text: string): string`

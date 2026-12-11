@@ -53,6 +53,16 @@ const sorted = sortByBestMatch({ items, text: 'a' });
 console.log(sorted); // ['apple', 'banana', 'date', 'cherry']
 ```
 
+### Key Exports
+
+- **`sortByBestMatch`**
+  (`({ items, text, excludeMismatches? }) => Array<string>`): Returns
+  `items` ordered from closest to weakest fuzzy match against `text`; pass
+  `excludeMismatches: true` to drop poor matches.
+- **`getBestMatch`**
+  (`({ items, text, excludeMismatches? }) => string | undefined`): Returns
+  only the top-ranked match from `items`, or `undefined` when none matches.
+
 ## API Reference
 
 ### `sortByBestMatch(options)`

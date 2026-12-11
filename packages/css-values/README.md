@@ -59,6 +59,19 @@ const unit = getUnitFromCSSValue({
 const number = getCSSValueAsNumber('24px'); // 24
 ```
 
+### Key Exports
+
+- **`getCSSValueWithUnit`**
+  (`({ cssValueType, value, defaultUnit? }) => string`): Adds the default
+  unit for a [`CSSValueType`](#types) (`'length'`, `'angle'`, `'time'`,
+  `'percent'`, or `'integer'`) when a value doesn’t already carry one.
+- **`getUnitFromCSSValue`** (`({ cssValueType, value }) => string`):
+  Extracts the unit suffix (e.g. `'rem'`, `'deg'`) from a CSS value string.
+- **`getCSSValueAsNumber`** (`(value: string | number) => number`): Parses
+  the leading numeric value from a CSS string.
+- **`getCSSTimeAsMilliseconds`** (`(value: string | number) => number`):
+  Converts a CSS time value (`'250ms'`, `'0.5s'`) to milliseconds.
+
 ## API Reference
 
 ### Types

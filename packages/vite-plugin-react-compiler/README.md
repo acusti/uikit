@@ -50,9 +50,9 @@ code that compiled before. This plugin pins a release that has been checked
 for exactly that, and skips releases whose regressions outweigh their fixes
 (see [Bindings version](#bindings-version)).
 
-## Usage
+## Installation
 
-```
+```bash
 npm install --save-dev @acusti/vite-plugin-react-compiler
 # or
 yarn add --dev @acusti/vite-plugin-react-compiler
@@ -69,7 +69,9 @@ introduced, and doesn’t work without it.
 [@acusti/vite-plugin-svg-react]:
     https://www.npmjs.com/package/@acusti/vite-plugin-svg-react
 
-Add the plugin to your vite config alongside your other Vite plugins:
+## Quick Start
+
+Add the plugin to your Vite config alongside your other Vite plugins:
 
 ```ts
 // vite.config.ts
@@ -82,7 +84,20 @@ export default defineConfig({
 });
 ```
 
-### Bindings version
+### Key Options
+
+- **`include`** (`FilterPattern`, default `/\.[jt]sx?$/`): Modules matched
+  for the React Compiler pass.
+- **`exclude`** (`FilterPattern`, default `/[/\\]node_modules[/\\]/`):
+  Modules skipped by the compiler pass.
+- **`compiler`** (`CompilerOptions`): Options forwarded verbatim to React
+  Compiler (`compilationMode`, `panicThreshold`, `target`,
+  `reportDiagnostics`, `environment`).
+- **`memoize`** (`boolean`, default `true`): Caches transform results per
+  module by content hash so multi-environment builds don’t recompile
+  identical files.
+
+## Bindings version
 
 The plugin depends on an exact, vetted version of [oxc-transform-react][].
 The bindings are on a fast-moving 0.x release train that tracks React

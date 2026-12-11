@@ -72,6 +72,28 @@ function StyleEditor() {
 }
 ```
 
+### Key Props
+
+- **`value`** (`string | number`, required): The current CSS value, such as
+  `'100px'` or `'45deg'`.
+- **`onSubmitValue`** (`(value: string) => unknown`, required): Called when
+  the user commits a valid value via Enter, blur, or arrow-key stepping.
+- **`cssValueType`**
+  (`'length' | 'angle' | 'time' | 'percent' | 'integer'`, default
+  `'length'`): Controls unit normalization and validation for the entered
+  value.
+- **`unit`** (`string`, defaults by `cssValueType`): Default unit appended
+  when a bare number is entered (e.g. `'rem'` instead of `'px'`).
+- **`min`** (`number`): Lower numeric bound enforced on submit and arrow
+  stepping.
+- **`max`** (`number`): Upper numeric bound enforced on submit and arrow
+  stepping.
+- **`step`** (`number`, default `1`): Increment applied on ↑/↓ arrow keys
+  (multiplied by 10 with Shift).
+- **`validator`** (`((value: string) => boolean) | RegExp`): Custom
+  validator for allowing non-numeric CSS keywords such as `'auto'` or
+  `'inherit'`.
+
 ## API Reference
 
 ### Props
