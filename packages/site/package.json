@@ -45,7 +45,6 @@
         "@acusti/vite-plugin-react-compiler": "workspace:^",
         "@acusti/vite-plugin-svg-react": "workspace:^",
         "@axe-core/playwright": "^4.14.1",
-        "@lezer/html": "^1.3.13",
         "@oxvg/napi": "^0.0.10",
         "@playwright/test": "^1.65.0",
         "@resvg/resvg-js": "^2.6.2",
