@@ -407,7 +407,7 @@ function HeadInspector({
     };
 
     return (
-        <div className="demo-cells">
+        <div className="demo-cells toolchain-head">
             <div className="demo-cell">
                 <div className="toolchain-head-bar">
                     <div className="toolchain-head-heading">

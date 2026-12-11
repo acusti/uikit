@@ -204,6 +204,11 @@
     gap: 0.375rem 1rem;
 }
 
+/* heavier rule above the inspector marks it as its own section under the demo cells */
+.toolchain-head {
+    border-top: var(--rule-heavy) solid var(--ink);
+}
+
 .toolchain-head-bar {
     display: flex;
     flex-wrap: wrap;
@@ -230,7 +235,7 @@
 }
 
 .toolchain-head-item + .toolchain-head-item {
-    border-top: var(--rule) solid var(--ink);
+    border-top: var(--rule-thin) solid var(--ink);
 }
 
 .toolchain-head-item-bar {
@@ -274,7 +279,7 @@
 
 .toolchain-badge {
     padding: 0.125rem 0.375rem;
-    border: var(--rule) solid var(--ink);
+    border: var(--rule-thin) dashed var(--ink);
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-mono);
@@ -283,16 +288,19 @@
 }
 
 .toolchain-badge-adopted {
+    border-style: solid;
     background: var(--cyan);
     color: var(--ink);
 }
 
 .toolchain-badge-fetched {
+    border-style: solid;
     background: var(--yellow);
     color: var(--ink);
 }
 
 .toolchain-badge-runtime {
+    border-style: solid;
     background: var(--magenta);
     color: var(--ink);
 }
