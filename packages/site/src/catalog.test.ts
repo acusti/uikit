@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { parseReadmeUsage } from '../scripts/readme-usage.mjs';
+import { getPackageRepositoryURL } from '../scripts/repository.mjs';
 import {
     getBuiltOn,
     getOutsideDependencies,
@@ -15,6 +16,7 @@ import {
     packages,
     unlisted,
 } from './catalog.js';
+import { usageBySlug } from './usage/index.js';
 
 const packagesDirectory = join(import.meta.dirname, '../..');
 
@@ -122,16 +124,16 @@ describe('catalog', () => {
         }
     });
 
-    it('gives every listed package a valid Quick Start and Key section in its README', () => {
+    it('gives every listed package a valid Quick Start, Key section and Usage chunk', () => {
+        expect(Object.keys(usageBySlug).toSorted()).toEqual(
+            packages.map((item) => item.slug).toSorted(),
+        );
         for (const item of packages) {
             const readme = readFileSync(
                 join(packagesDirectory, item.slug, 'README.md'),
                 'utf8',
             );
-            const usage = parseReadmeUsage(
-                readme,
-                `https://github.com/acusti/uikit/tree/main/packages/${item.slug}`,
-            );
+            const usage = parseReadmeUsage(readme, getPackageRepositoryURL(item.slug));
             expect(
                 usage.blocks.some((block) => block.kind === 'code'),
                 item.name,

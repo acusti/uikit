@@ -14,6 +14,7 @@ import { enforceBudget } from './scripts/budget.mjs';
 import { getChunkFiles, getModulePreloads } from './scripts/manifest.mjs';
 import { createCardRenderer } from './scripts/og.mjs';
 import { parseReadmeUsage } from './scripts/readme-usage.mjs';
+import { getPackageRepositoryURL } from './scripts/repository.mjs';
 import siteBuild, { CODE_EDITOR_CHUNK, LEZER_CHUNK } from './scripts/site-build.mjs';
 import svgReactBrowser from './scripts/svg-react-browser.mjs';
 
@@ -97,10 +98,7 @@ function packageUsage() {
             const file = join(root, '..', slug, 'README.md');
             this.addWatchFile(file);
             const markdown = await readFile(file, 'utf8');
-            const usage = parseReadmeUsage(
-                markdown,
-                `https://github.com/acusti/uikit/tree/main/packages/${slug}`,
-            );
+            const usage = parseReadmeUsage(markdown, getPackageRepositoryURL(slug));
             // drop raw `code` strings: the UI renders only pre-highlighted `segments`
             const data = {
                 ...usage,

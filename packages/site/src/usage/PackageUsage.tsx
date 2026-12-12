@@ -7,6 +7,7 @@ import usageSheet from './usage.css?sheet';
 
 export type InlineNode =
     | { readonly kind: 'code'; readonly text: string }
+    | { readonly kind: 'em'; readonly text: string }
     | {
           readonly href: string;
           readonly isCode?: boolean;
@@ -59,11 +60,7 @@ export default function PackageUsageView({ usage }: Props) {
                         </p>
                     ) : (
                         <Highlighted
-                            aria-label={
-                                block.language === ''
-                                    ? 'Usage example'
-                                    : `${block.language} usage example`
-                            }
+                            aria-label="Usage example"
                             className="usage-code"
                             // oxlint-disable-next-line react/no-array-index-key
                             key={index}
@@ -118,6 +115,10 @@ function renderInline(nodes: ReadonlyArray<InlineNode>) {
         if (node.kind === 'code') {
             // oxlint-disable-next-line react/no-array-index-key
             return <code key={index}>{node.text}</code>;
+        }
+        if (node.kind === 'em') {
+            // oxlint-disable-next-line react/no-array-index-key
+            return <em key={index}>{node.text}</em>;
         }
         if (node.kind === 'strong') {
             // oxlint-disable-next-line react/no-array-index-key
