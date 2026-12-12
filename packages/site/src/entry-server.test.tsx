@@ -10,7 +10,9 @@ import { usageBySlug } from './usage/index.js';
 const modulePreloads = Object.fromEntries(
     [
         ...demos.map((demo) => demo.Component.path),
-        ...Object.values(usageBySlug).map((usage) => usage.path),
+        ...Object.values(usageBySlug)
+            .filter((usage) => usage != null)
+            .map((usage) => usage.path),
         'src/playground/PackagePlaygrounds.tsx',
     ].map((path) => [path, [`/chunks/${path}.js`]]),
 );
@@ -48,6 +50,7 @@ describe('render', () => {
         });
         expect(html).toContain('href="#usage"');
         expect(html).toContain('id="usage"');
+        expect(html).toContain('class="code-highlight usage-code"');
         expect(html).toContain('<details class="usage-key-item">');
         expect(html).toContain(
             'href="https://github.com/acusti/uikit/tree/main/packages/dropdown#api-reference"',

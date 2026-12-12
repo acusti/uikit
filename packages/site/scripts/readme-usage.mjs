@@ -9,10 +9,13 @@ const tsxParser = jsParser.configure({ dialect: 'jsx ts' });
 
 const KEY_HEADING_RE = /^###\s+(Key\s+(?:Props|Options|Exports))\s*$/i;
 const HEADING_RE = /^(#{1,6})\s+(.+?)\s*#*$/;
-const FENCE_OPEN_RE = /^(`{3,})\s*([a-zA-Z0-9_-]*)\s*$/;
+// CommonMark backtick fence: language is the first token of the info string
+const FENCE_OPEN_RE = /^(`{3,})\s*([^\s`]*)(?:[^`]*)?$/;
 const REF_DEF_SINGLE_RE = /^\[([^\]]+)\]:\s*(\S+)\s*$/;
 const REF_DEF_LABEL_RE = /^\[([^\]]+)\]:\s*$/;
 const KEY_NAME_RE = /^(?:\*\*`([^`]+)`\*\*|`([^`]+)`)\s*/;
+const ABSOLUTE_URL_RE = /^(?:https?:|mailto:)/i;
+const RAW_HTML_TAG_RE = /^<\/?[a-z][a-z0-9-]*(?:\s[^>]*)?\/?>/i;
 
 /**
  * Parses a `- **\`name\`** (meta): description` bullet, supporting nested
@@ -61,15 +64,16 @@ const API_ANCHOR_PRIORITY = [
 
 /**
  * GitHub-style heading slug: lowercase, strip inline code/formatting and
- * punctuation other than hyphens and spaces, replace spaces with hyphens.
+ * punctuation other than hyphens, underscores and spaces, replace spaces with
+ * hyphens.
  * @param {string} heading
  */
 export function slugifyHeading(heading) {
     return heading
         .trim()
         .toLowerCase()
-        .replaceAll(/[`*_~]/g, '')
-        .replaceAll(/[^\p{L}\p{N}\s-]/gu, '')
+        .replaceAll(/[`*~]/g, '')
+        .replaceAll(/[^\p{L}\p{N}\s_-]/gu, '')
         .replaceAll(/\s+/g, '-');
 }
 
@@ -177,13 +181,32 @@ function isFenceClose(line, minBackticks) {
 }
 
 /**
- * Parses inline Markdown (`code`, **strong**, [links](url), [links][ref])
- * and rewrites relative `#anchor` links against `readmeBaseURL`.
+ * Finds the matching `)` for a Markdown link destination starting at `start`
+ * (right after `(`), allowing balanced parentheses inside the URL.
+ * @param {string} input
+ * @param {number} start
+ */
+function findClosingParen(input, start) {
+    let depth = 1;
+    for (let i = start; i < input.length; i += 1) {
+        if (input[i] === '(') depth += 1;
+        else if (input[i] === ')') {
+            depth -= 1;
+            if (depth === 0) return i;
+        }
+    }
+    return -1;
+}
+
+/**
+ * Parses inline Markdown (`code`, **strong**, *em*, [links](url), [links][ref]),
+ * rewrites relative links against `readmeBaseURL`, and rejects raw HTML tags
+ * outside inline code so unsupported syntax never renders silently as text.
  * @param {string} input
  * @param {{ anchors: Set<string>, brokenAnchors: Array<string>, readmeBaseURL: string, refs: Map<string, string> }} context
  */
 export function parseInline(input, context) {
-    /** @type {Array<{ kind: 'text', text: string } | { kind: 'code', text: string } | { kind: 'strong', text: string } | { kind: 'link', href: string, text: string }>} */
+    /** @type {Array<{ kind: 'text', text: string } | { kind: 'code', text: string } | { kind: 'em', text: string } | { kind: 'strong', text: string } | { href: string, isCode?: boolean, kind: 'link', text: string }>} */
     const nodes = [];
     const pushText = (text) => {
         if (text === '') return;
@@ -197,12 +220,15 @@ export function parseInline(input, context) {
 
     /** @param {string} rawHref */
     const resolveHref = (rawHref) => {
-        if (!rawHref.startsWith('#')) return rawHref;
-        const anchor = rawHref.slice(1);
-        if (!context.anchors.has(anchor)) {
-            context.brokenAnchors.push(rawHref);
+        if (rawHref.startsWith('#')) {
+            const anchor = rawHref.slice(1);
+            if (!context.anchors.has(anchor)) {
+                context.brokenAnchors.push(rawHref);
+            }
+            return `${context.readmeBaseURL}${rawHref}`;
         }
-        return `${context.readmeBaseURL}${rawHref}`;
+        if (ABSOLUTE_URL_RE.test(rawHref)) return rawHref;
+        return new URL(rawHref, `${context.readmeBaseURL}/`).href;
     };
 
     /**
@@ -241,12 +267,32 @@ export function parseInline(input, context) {
             }
         }
 
+        // raw HTML outside inline code isn’t rendered on the site
+        if (ch === '<') {
+            const htmlTag = RAW_HTML_TAG_RE.exec(input.slice(index));
+            if (htmlTag != null) {
+                throw new Error(
+                    `Unsupported raw HTML in README Quick Start: ${htmlTag[0]}`,
+                );
+            }
+        }
+
         // strong
         if (ch === '*' && input[index + 1] === '*') {
             const close = input.indexOf('**', index + 2);
             if (close > index + 2) {
                 nodes.push({ kind: 'strong', text: input.slice(index + 2, close) });
                 index = close + 2;
+                continue;
+            }
+        }
+
+        // emphasis (*text*)
+        if (ch === '*' && input[index + 1] !== '*' && input[index + 1] !== ' ') {
+            const close = input.indexOf('*', index + 1);
+            if (close > index + 1 && input[close - 1] !== ' ') {
+                nodes.push({ kind: 'em', text: input.slice(index + 1, close) });
+                index = close + 1;
                 continue;
             }
         }
@@ -258,7 +304,7 @@ export function parseInline(input, context) {
                 const label = input.slice(index + 1, closeBracket);
                 const next = input[closeBracket + 1];
                 if (next === '(') {
-                    const closeParen = input.indexOf(')', closeBracket + 2);
+                    const closeParen = findClosingParen(input, closeBracket + 2);
                     if (closeParen > closeBracket + 2) {
                         const rawHref = input.slice(closeBracket + 2, closeParen).trim();
                         nodes.push(makeLink(label, rawHref));
@@ -431,16 +477,40 @@ export function parseReadmeUsage(markdown, readmeBaseURL) {
         throw new Error('README `## Quick Start` must include at least one code block');
     }
 
-    // parse key items up to any next heading
+    // parse key items up to any next heading, rejecting nested bullets or
+    // trailing non-bullet prose after a blank line
     /** @type {Array<string>} */
     const rawBullets = [];
-    for (const line of keySectionLines) {
+    let sawBlankSinceBullet = false;
+    for (let i = 0; i < keySectionLines.length; i += 1) {
+        const line = keySectionLines[i];
         if (HEADING_RE.test(line)) break;
+        if (line.trim() === '') {
+            if (rawBullets.length > 0) sawBlankSinceBullet = true;
+            continue;
+        }
+        if (REF_DEF_SINGLE_RE.test(line)) continue;
+        if (REF_DEF_LABEL_RE.test(line)) {
+            i += 1;
+            continue;
+        }
+        if (/^\s+[-*]\s+/.test(line)) {
+            throw new Error(
+                `Nested list items are not supported in \`### ${keyTitle}\`: ${line.trim()}`,
+            );
+        }
         if (/^[-*]\s+/.test(line)) {
             rawBullets.push(line.replace(/^[-*]\s+/, '').trim());
-        } else if (line.trim() !== '' && rawBullets.length > 0) {
-            rawBullets[rawBullets.length - 1] += ` ${line.trim()}`;
+            sawBlankSinceBullet = false;
+            continue;
         }
+        if (rawBullets.length > 0 && !sawBlankSinceBullet) {
+            rawBullets[rawBullets.length - 1] += ` ${line.trim()}`;
+            continue;
+        }
+        throw new Error(
+            `Unexpected non-list content in \`### ${keyTitle}\`: ${line.trim()}`,
+        );
     }
 
     if (rawBullets.length === 0) {

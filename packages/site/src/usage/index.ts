@@ -4,7 +4,7 @@ import { type LazyModule, lazyModule } from '../lazyModule.js';
  * Each package’s Usage section in a chunk of its own, so a package page
  * loads only its own README excerpt rather than all thirteen.
  */
-export const usageBySlug: Readonly<Record<string, LazyModule<object>>> = {
+export const usageBySlug: Readonly<Partial<Record<string, LazyModule<object>>>> = {
     'css-value-input': lazyModule(
         'virtual:package-usage/css-value-input',
         () => import('virtual:package-usage/css-value-input'),

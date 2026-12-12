@@ -1,26 +1,35 @@
 import type { Segment } from '../src/Highlighted.js';
-import type { InlineNode, KeyItem } from '../src/usage/PackageUsage.js';
+import type {
+    InlineNode,
+    PackageUsageData,
+    UsageBlock,
+} from '../src/usage/PackageUsage.js';
 
-export type ParsedReadmeUsage = {
-    readonly apiURL: string;
+export type InlineParseContext = {
+    readonly anchors: Set<string>;
+    readonly brokenAnchors: Array<string>;
+    readonly readmeBaseURL: string;
+    readonly refs: Map<string, string>;
+};
+
+export type ParsedReadmeUsage = Omit<PackageUsageData, 'blocks'> & {
     readonly blocks: ReadonlyArray<ParsedUsageBlock>;
-    readonly keyItems: ReadonlyArray<KeyItem>;
-    readonly keyTitle: string;
 };
 
 export type ParsedUsageBlock =
-    | {
-          readonly code: string;
-          readonly kind: 'code';
-          readonly language: string;
-          readonly segments: ReadonlyArray<Segment>;
-      }
-    | {
-          readonly content: ReadonlyArray<InlineNode>;
-          readonly kind: 'paragraph';
-      };
+    | (Extract<UsageBlock, { kind: 'code' }> & { readonly code: string })
+    | Extract<UsageBlock, { kind: 'paragraph' }>;
+
+export function highlightSnippet(code: string, language: string): Array<Segment>;
+
+export function parseInline(
+    input: string,
+    context: InlineParseContext,
+): Array<InlineNode>;
 
 export function parseReadmeUsage(
     markdown: string,
     readmeBaseURL: string,
 ): ParsedReadmeUsage;
+
+export function slugifyHeading(heading: string): string;

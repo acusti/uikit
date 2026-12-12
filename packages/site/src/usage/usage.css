@@ -119,6 +119,13 @@
     display: none;
 }
 
+@media (forced-colors: active) {
+    .usage-key-toggle::before,
+    .usage-key-toggle::after {
+        background: CanvasText;
+    }
+}
+
 .usage-key-description {
     max-width: 75ch;
     padding: 0 2.5rem 0.875rem 0;

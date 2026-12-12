@@ -1,6 +1,7 @@
 import { Style } from '@acusti/sheets';
 import { type CSSProperties, Fragment } from 'react';
 
+import { getPackageRepositoryURL } from '../../scripts/repository.mjs';
 import {
     getBuiltOn,
     getGroup,
@@ -26,7 +27,7 @@ export default function PackagePage({ item }: Props) {
     const peers = getPeerDependencies(item);
     const usedBy = getUsedBy(item);
     const siblings = getPackagesInGroup(item.group).filter((other) => other !== item);
-    const repositoryURL = `https://github.com/acusti/uikit/tree/main/packages/${item.slug}#readme`;
+    const repositoryURL = `${getPackageRepositoryURL(item.slug)}#readme`;
     const npmURL = `https://www.npmjs.com/package/${item.name}`;
     const hasPlaygrounds = PLAYGROUND_PACKAGES.has(item.name);
     const demos = getDemosForPackage(item.name);

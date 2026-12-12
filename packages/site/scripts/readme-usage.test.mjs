@@ -10,12 +10,13 @@ import {
 const BASE = 'https://github.com/acusti/uikit/tree/main/packages/demo';
 
 describe('slugifyHeading', () => {
-    it('matches GitHub heading anchors', () => {
+    it('matches GitHub heading anchors including underscores', () => {
         expect(slugifyHeading('API Reference')).toBe('api-reference');
         expect(slugifyHeading('Why Vite ≥ 8 only?')).toBe('why-vite-8-only');
         expect(slugifyHeading('`sortByBestMatch(options)`')).toBe(
             'sortbybestmatchoptions',
         );
+        expect(slugifyHeading('foo_bar heading')).toBe('foo_bar-heading');
     });
 });
 
@@ -74,6 +75,38 @@ describe('parseInline', () => {
         const ctx = context();
         parseInline('See [Nowhere](#does-not-exist).', ctx);
         expect(ctx.brokenAnchors).toEqual(['#does-not-exist']);
+    });
+
+    it('resolves relative non-anchor links against readmeBaseURL and handles balanced parens', () => {
+        const ctx = context();
+        expect(
+            parseInline(
+                'Read [guide](./docs/guide.md) and [wiki](https://en.wikipedia.org/wiki/Foo_(bar)).',
+                ctx,
+            ),
+        ).toEqual([
+            { kind: 'text', text: 'Read ' },
+            { href: `${BASE}/docs/guide.md`, kind: 'link', text: 'guide' },
+            { kind: 'text', text: ' and ' },
+            {
+                href: 'https://en.wikipedia.org/wiki/Foo_(bar)',
+                kind: 'link',
+                text: 'wiki',
+            },
+            { kind: 'text', text: '.' },
+        ]);
+    });
+
+    it('parses *em* emphasis and throws on raw HTML tags outside inline code', () => {
+        const ctx = context();
+        expect(parseInline('Only *client* builds, not `<span>`.', ctx)).toEqual([
+            { kind: 'text', text: 'Only ' },
+            { kind: 'em', text: 'client' },
+            { kind: 'text', text: ' builds, not ' },
+            { kind: 'code', text: '<span>' },
+            { kind: 'text', text: '.' },
+        ]);
+        expect(() => parseInline('Bad <span>html</span>.', ctx)).toThrow(/raw HTML/);
     });
 });
 
@@ -219,5 +252,55 @@ describe('parseReadmeUsage', () => {
             '- **`value`**: the value.',
         ].join('\n');
         expect(() => parseReadmeUsage(md, BASE)).toThrow(/#missing/);
+    });
+
+    it('accepts fence info strings and skips reference definitions after Key items', () => {
+        const md = [
+            '## Quick Start',
+            '```ts title="example.ts"',
+            'demo();',
+            '```',
+            '### Key Options',
+            '- **`mode`**: see [Vite][].',
+            '',
+            '[vite]: https://vite.dev',
+        ].join('\n');
+        const usage = parseReadmeUsage(md, BASE);
+        expect(usage.blocks[0]).toMatchObject({ kind: 'code', language: 'ts' });
+        expect(usage.keyItems).toEqual([
+            {
+                description: [
+                    { kind: 'text', text: 'see ' },
+                    { href: 'https://vite.dev', kind: 'link', text: 'Vite' },
+                    { kind: 'text', text: '.' },
+                ],
+                name: 'mode',
+            },
+        ]);
+    });
+
+    it('rejects nested bullets and trailing prose in the Key section', () => {
+        const nested = [
+            '## Quick Start',
+            '```ts',
+            'demo();',
+            '```',
+            '### Key Options',
+            '- **`mode`**: outer.',
+            '  - inner bullet',
+        ].join('\n');
+        expect(() => parseReadmeUsage(nested, BASE)).toThrow(/Nested list items/);
+
+        const trailing = [
+            '## Quick Start',
+            '```ts',
+            'demo();',
+            '```',
+            '### Key Options',
+            '- **`mode`**: outer.',
+            '',
+            'Trailing paragraph that should not glue to mode.',
+        ].join('\n');
+        expect(() => parseReadmeUsage(trailing, BASE)).toThrow(/Unexpected non-list/);
     });
 });
