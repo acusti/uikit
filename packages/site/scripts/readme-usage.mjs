@@ -8,7 +8,7 @@ import { parser as jsParser } from '@lezer/javascript';
 const tsxParser = jsParser.configure({ dialect: 'jsx ts' });
 
 const KEY_HEADING_RE = /^###\s+(Key\s+(?:Props|Options|Exports))\s*$/i;
-const HEADING_RE = /^(#{1,6})\s+(.+?)\s*#*$/;
+const HEADING_RE = /^ {0,3}(#{1,6})\s+(.+?)\s*#*$/;
 // CommonMark backtick fence: language is the first token of the info string
 const FENCE_OPEN_RE = /^(`{3,})\s*([^\s`]*)(?:[^`]*)?$/;
 const REF_DEF_SINGLE_RE = /^\[([^\]]+)\]:\s*(\S+)\s*$/;
@@ -16,8 +16,10 @@ const REF_DEF_LABEL_RE = /^\[([^\]]+)\]:\s*$/;
 const KEY_NAME_RE = /^(?:\*\*`([^`]+)`\*\*|`([^`]+)`)\s*/;
 const ABSOLUTE_URL_RE = /^(?:https?:|mailto:)/i;
 const RAW_HTML_TAG_RE = /^<\/?[a-z][a-z0-9-]*(?:\s[^>]*)?\/?>/i;
-const AUTOLINK_RE = /^<(?:https?:\/\/|mailto:)[^>]+>/i;
-const UNSUPPORTED_INTRO_BLOCK_RE = /^(?:\s*(?:[-*+]|\d+[.)])\s+|\s*>|~{3,})/;
+// CommonMark URI and email autolinks
+const AUTOLINK_RE =
+    /^<(?:[a-z][a-z0-9+.-]{1,31}:[^\s<>]*|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/i;
+const UNSUPPORTED_INTRO_BLOCK_RE = /^(?:\s*(?:[-*+]|\d+[.)])\s+|\s*>| {0,3}~{3,})/;
 const UNSUPPORTED_KEY_LIST_RE = /^(?:\+|\d+[.)])\s+/;
 
 /**
@@ -291,7 +293,7 @@ export function parseInline(input, context) {
             const close = input.indexOf('**', index + 2);
             if (close > index + 2) {
                 const text = input.slice(index + 2, close);
-                if (/[`[\]]/.test(text)) {
+                if (/[`[\]*_]/.test(text)) {
                     throw new Error(
                         `Unsupported nested formatting inside **…** in README Quick Start: **${text}**`,
                     );
@@ -307,7 +309,7 @@ export function parseInline(input, context) {
             const close = input.indexOf('*', index + 1);
             if (close > index + 1 && input[close - 1] !== ' ') {
                 const text = input.slice(index + 1, close);
-                if (/[`[\]]/.test(text)) {
+                if (/[`[\]*_]/.test(text)) {
                     throw new Error(
                         `Unsupported nested formatting inside *…* in README Quick Start: *${text}*`,
                     );
@@ -325,16 +327,21 @@ export function parseInline(input, context) {
             input[index + 1] !== '_' &&
             input[index + 1] !== ' '
         ) {
-            const close = input.indexOf('_', index + 1);
-            const after = input[close + 1];
-            if (
-                close > index + 1 &&
-                input[close - 1] !== ' ' &&
-                (after == null || !/[\p{L}\p{N}_]/u.test(after))
-            ) {
-                throw new Error(
-                    `Unsupported _emphasis_ in README Quick Start (use *emphasis*): ${input.slice(index, close + 1)}`,
-                );
+            let searchFrom = index + 1;
+            while (searchFrom < input.length) {
+                const close = input.indexOf('_', searchFrom);
+                if (close === -1) break;
+                const after = input[close + 1];
+                if (
+                    close > index + 1 &&
+                    input[close - 1] !== ' ' &&
+                    (after == null || !/[\p{L}\p{N}_]/u.test(after))
+                ) {
+                    throw new Error(
+                        `Unsupported _emphasis_ in README Quick Start (use *emphasis*): ${input.slice(index, close + 1)}`,
+                    );
+                }
+                searchFrom = close + 1;
             }
         }
 
