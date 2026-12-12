@@ -494,7 +494,7 @@ export function parseReadmeUsage(markdown, readmeBaseURL) {
             i += 1;
             continue;
         }
-        if (/^\s+[-*]\s+/.test(line)) {
+        if (/^\s+(?:[-*+]|\d+[.)])\s+/.test(line)) {
             throw new Error(
                 `Nested list items are not supported in \`### ${keyTitle}\`: ${line.trim()}`,
             );

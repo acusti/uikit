@@ -291,6 +291,17 @@ describe('parseReadmeUsage', () => {
         ].join('\n');
         expect(() => parseReadmeUsage(nested, BASE)).toThrow(/Nested list items/);
 
+        const nestedOrdered = [
+            '## Quick Start',
+            '```ts',
+            'demo();',
+            '```',
+            '### Key Options',
+            '- **`mode`**: outer.',
+            '  1. ordered sub-item',
+        ].join('\n');
+        expect(() => parseReadmeUsage(nestedOrdered, BASE)).toThrow(/Nested list items/);
+
         const trailing = [
             '## Quick Start',
             '```ts',
