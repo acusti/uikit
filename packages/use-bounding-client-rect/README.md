@@ -102,10 +102,10 @@ type EmptyRect = {
 };
 type Rect = { bottom: number; left: number; right: number; top: number };
 
-const useBoundingClientRect: (element?: HTMLElement | null) => EmptyRect | Rect;
+export default function useBoundingClientRect(
+    element?: HTMLElement | null,
+): EmptyRect | Rect;
 ```
-
-The default export.
 
 - `element`: the element to measure. Pass `null` or `undefined` while there
   isn’t one.

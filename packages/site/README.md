@@ -50,9 +50,10 @@ doesn’t fit fails the build and `catalog.test.ts`. It needs:
   nested inside `**…**` or `*…*`.
 - A `### Key Props`, `### Key Options` or `### Key Exports` subsection at
   the end of Quick Start, made only of top-level `-` or `*` bullets in the
-  form ``- **`name`** (meta): description``. The `(meta)` part is optional,
-  and a description can continue on indented lines. Nested lists and other
-  content are errors.
+  form ``- **`name`** (meta): description``. The name of an optional prop
+  or option ends in `?`, as in TypeScript (``- **`value?`**``). The
+  `(meta)` part is optional, and a description can continue on indented
+  lines. Nested lists and other content are errors.
 - Anchor links in Quick Start that resolve to a heading in the README.
 
 The page links to the README’s `#api-reference` heading, falling back to

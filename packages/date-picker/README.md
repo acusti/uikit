@@ -18,9 +18,11 @@ of its own; if a plain date field is enough, the native
 `<input type="date">` is simpler. It needs React 19, which places the
 stylesheets it renders.
 
-See the
-[Storybook documentation and examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-datepicker-datepicker--docs),
-including a
+See it
+[in action, with usage](https://uikit.acusti.ca/packages/date-picker/), or
+try its props in the
+[Storybook examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-datepicker-datepicker--docs),
+which include a
 [booking range](https://uikit.acusti.ca/storybook/?path=/story/uikit-controls-datepicker-datepicker--booking-system-date-range),
 an
 [event scheduler](https://uikit.acusti.ca/storybook/?path=/story/uikit-controls-datepicker-datepicker--event-scheduler),
@@ -72,19 +74,20 @@ export function TripDates() {
   (`(payload: { dateEnd?: null | string; dateStart: string }) => void`,
   required): Called on each click on a day; see
   [What onChange reports](#what-onchange-reports).
-- **`isRange`** (`boolean`, default `defaultDateEnd != null`): Pick a start
-  and an end date rather than one date.
-- **`isTwoUp`** (`boolean`, default `false`): Show two months side by side.
-- **`defaultDateStart`** (`Date | null | number | string`): The date (or
+- **`isRange?`** (`boolean`, default `defaultDateEnd != null`): Pick a
+  start and an end date rather than one date.
+- **`isTwoUp?`** (`boolean`, default `false`): Show two months side by
+  side.
+- **`defaultDateStart?`** (`Date | null | number | string`): The date (or
   range start) selected when the picker mounts.
-- **`defaultDateEnd`** (`Date | null | number | string`): The range end
+- **`defaultDateEnd?`** (`Date | null | number | string`): The range end
   selected when the picker mounts.
-- **`monthLimitFirst`** (`number`): The earliest
+- **`monthLimitFirst?`** (`number`): The earliest
   [month number](#api-reference) the picker can go to.
-- **`monthLimitLast`** (`number`): The latest month number the picker can
+- **`monthLimitLast?`** (`number`): The latest month number the picker can
   show.
-- **`locale`** (`string`, default `'en-US'`): The BCP 47 tag to name months
-  and days in; see [Localization](#localization).
+- **`locale?`** (`string`, default `'en-US'`): The BCP 47 tag to name
+  months and days in; see [Localization](#localization).
 
 ## Usage
 

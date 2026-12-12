@@ -13,14 +13,13 @@ value with ↑/↓, and reports the result through `onSubmitValue` when the
 user commits it. It suits property panels in design tools, where values are
 typed or nudged with the arrow keys.
 
-For a plain number, a native `<input type="number">` is simpler. To parse
-or format CSS values outside React, use [`@acusti/css-values`][], which
-this component is built on, together with [`@acusti/input-text`][]. It
-needs React 19.
+It’s built on [`@acusti/input-text`][] and [`@acusti/css-values`][]. To
+parse or format CSS values outside React, css-values works on its own.
 
-See the
-[Storybook documentation and examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-CSSValueInput--docs)
-to try it.
+See it
+[in action, with usage](https://uikit.acusti.ca/packages/css-value-input/),
+or try its props in the
+[Storybook examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-CSSValueInput--docs).
 
 [`@acusti/css-values`]:
     https://github.com/acusti/uikit/tree/main/packages/css-values
@@ -37,22 +36,25 @@ It needs `react` and `react-dom` `^19` as peer dependencies.
 
 ## Quick Start
 
-Store each value from `onSubmitValue` and pass it back as `value`.
+The input keeps its own text: `value` sets it, and `onSubmitValue` reports
+each value the user commits.
 
 ```tsx
 import CSSValueInput from '@acusti/css-value-input';
-import { useState } from 'react';
 
-export function WidthField() {
-    const [width, setWidth] = useState('100px');
+type WidthFieldProps = {
+    onWidthChange: (width: string) => void;
+    width: string;
+};
 
+export function WidthField({ onWidthChange, width }: WidthFieldProps) {
     return (
         <CSSValueInput
             cssValueType="length"
             label="Width"
             max={1000}
             min={0}
-            onSubmitValue={setWidth}
+            onSubmitValue={onWidthChange}
             value={width}
         />
     );
@@ -61,44 +63,48 @@ export function WidthField() {
 
 ### Key Props
 
-- **`value`** (`string`): The committed value. It seeds the input and
-  replaces its text each time it changes. See
-  [How the value works](#how-the-value-works).
-- **`onSubmitValue`** (`(value: string) => unknown`, required): Called on
-  blur, unless the text is turned away, and on releasing ↑/↓, even if the
-  value didn’t change. See
+- **`value?`** (`string`): Sets the input’s text on mount and replaces it
+  each time it changes. See [How the value works](#how-the-value-works).
+- **`onSubmitValue`** (`(value: string) => unknown`): Called on blur,
+  unless the text is turned away, and on releasing ↑/↓, even if the value
+  didn’t change. See
   [When onSubmitValue is called](#when-onsubmitvalue-is-called).
-- **`cssValueType`**
+- **`cssValueType?`**
   (`'length' | 'angle' | 'time' | 'percent' | 'integer'`, default
   `'length'`): Which units are recognized, and the default unit.
-- **`unit`** (`string`, default by type): The unit for a bare number when
+- **`unit?`** (`string`, default by type): The unit for a bare number when
   the last submitted value has none; `''` keeps numbers unitless.
-- **`min`** (`number`): The lowest number allowed, applied on blur and when
-  stepping.
-- **`max`** (`number`): The highest number allowed, applied on blur and
+- **`min?`** (`number`): The lowest number allowed, applied on blur and
   when stepping.
-- **`step`** (`number`, default `1`): The amount ↑/↓ add or subtract; Shift
-  multiplies it by 10.
-- **`validator`** (`RegExp` or `(value: string) => boolean`): Accepts text
+- **`max?`** (`number`): The highest number allowed, applied on blur and
+  when stepping.
+- **`step?`** (`number`, default `1`): The amount ↑/↓ add or subtract;
+  Shift multiplies it by 10.
+- **`validator?`** (`RegExp` or `(value: string) => boolean`): Accepts text
   that isn’t a number, such as `auto`.
 
 ## Usage
 
 ### How the value works
 
-`value` isn’t controlled. It seeds the input, and what the user types stays
-there until `value` changes to something new; a re-render with the same
-`value` leaves the text alone. Pass each value from `onSubmitValue` back
-into `value`, so that setting it from elsewhere updates the input and so
-that values stepped with ↑/↓ count as committed when the user presses
-Escape (see [Keyboard behavior](#keyboard-behavior)).
+`value` is semi-controlled. It sets the input’s text on mount and replaces
+it each time `value` changes to something new. In between, the text is the
+user’s: a re-render with the same `value` leaves it alone, so you don’t
+need to keep each submitted value in state and pass it back. To set the
+input from elsewhere, pass a new `value`. Passing the same `value` again
+doesn’t undo what the user typed.
+
+Passing each submitted value back does change one thing: values stepped
+with ↑/↓ then count as committed, so Escape keeps them (see
+[Keyboard behavior](#keyboard-behavior)).
 
 ### When onSubmitValue is called
 
-- **On blur**, whether or not the value changed. Enter and Escape blur the
-  input, as do Tab and clicking away. The text is normalized first (see
+- **On blur**, whether or not the value changed: from Tab, clicking away,
+  Enter or Escape. The text is normalized first (see
   [Numbers and units](#numbers-and-units)). An empty input submits `''`
-  unless `allowEmpty` is `false`.
+  unless `allowEmpty` is `false`. Escape discards the text before it blurs
+  the input, so it submits the value the input had, not what was typed.
 - **On the `keyup` of ↑ or ↓**, with the input’s text as it is. This skips
   normalization and `validator`, so text that isn’t a number, such as
   `abc`, is submitted unchanged.
@@ -138,12 +144,12 @@ a validator can’t turn away `10abc`, which becomes `10px`.
   the input, which calls `onSubmitValue`. The form is submitted first, so
   its `submit` handler reads the text as typed (`5`, not `5px`); use
   `onSubmitValue` for the normalized value.
-- **Escape** puts back the committed value (`value`, or the text when the
-  input last lost focus, whichever is more recent) and blurs the input, so
-  `onSubmitValue` is called with that value. ↑/↓ submit without blurring,
-  so if you don’t pass `onSubmitValue` back into `value`, Escape goes back
-  past the steps: from `10px`, ↑ ↑ Escape submits `11px`, `12px`, then
-  `10px`.
+- **Escape** discards the edit: it puts back the committed value (`value`,
+  or the text when the input last lost focus, whichever is more recent),
+  then blurs the input, which calls `onSubmitValue` with that value. ↑/↓
+  submit without blurring, so Escape discards steps too: from `10px`, ↑ ↑
+  Escape submits `11px`, `12px`, then `10px`. If you pass each submitted
+  value back as `value`, the steps are committed and Escape keeps `12px`.
 - The text is selected when the input gets focus.
 
 ↑/↓ that an IME uses to move through its candidates are left to the IME.
@@ -304,12 +310,9 @@ export type Props = AriaAttributes & {
 };
 ```
 
-The default export. `Props` is also exported:
-`import CSSValueInput, { type Props } from '@acusti/css-value-input'`.
-
-- `onSubmitValue` (required): called with the value the user commits. See
+- `onSubmitValue`: called with the value the user commits. See
   [When onSubmitValue is called](#when-onsubmitvalue-is-called).
-- `value`: the committed value. See
+- `value`: sets the input’s text. See
   [How the value works](#how-the-value-works).
 - `cssValueType`: `'length'`, `'angle'`, `'time'`, `'percent'` or
   `'integer'`. Default `'length'`.

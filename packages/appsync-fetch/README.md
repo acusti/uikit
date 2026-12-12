@@ -59,16 +59,17 @@ const { data, errors } = await appsyncFetch<ListItemsQuery>(url, {
 - **`query`** (`string`): The GraphQL query, sent with `variables` as the
   JSON body. The other request options are post’s; see
   [Requests and responses](#requests-and-responses).
-- **`variables`** (`object`): The query’s variables.
-- **`accessKeyId`** (`string`, third argument): If you leave it out, all
+- **`variables?`** (`object`): The query’s variables.
+- **`accessKeyId?`** (`string`, third argument): If you leave it out, all
   three credentials are read from `AWS_ACCESS_KEY_ID`,
   `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`; see
   [Credentials](#credentials).
-- **`secretAccessKey`** (`string`, third argument): Read from the
+- **`secretAccessKey?`** (`string`, third argument): Read from the
   environment only when `accessKeyId` is left out.
-- **`sessionToken`** (`string`, third argument): For temporary credentials.
-  Read from the environment only when `accessKeyId` is left out.
-- **`region`** (`string`, third argument): Defaults to the `REGION`
+- **`sessionToken?`** (`string`, third argument): For temporary
+  credentials. Read from the environment only when `accessKeyId` is left
+  out.
+- **`region?`** (`string`, third argument): Defaults to the `REGION`
   environment variable, then the region in the URL.
 
 ## Usage

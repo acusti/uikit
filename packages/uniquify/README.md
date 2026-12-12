@@ -36,16 +36,16 @@ uniquify({ items, value: 'bear 2' }); // 'bear 3'
 
 ### Key Options
 
-- **`items`** (`ReadonlyArray<string>` or array of objects, required): The
-  existing values to avoid; for objects, also pass `propertyPath`.
-- **`value`** (`string`, required): The name to make unique.
-- **`separator`** (`string`, default `' '`): Goes between the name and its
+- **`items`** (`ReadonlyArray<string>` or array of objects): The existing
+  values to avoid; for objects, also pass `propertyPath`.
+- **`value`** (`string`): The name to make unique.
+- **`separator?`** (`string`, default `' '`): Goes between the name and its
   counter or suffix, e.g. `'-'` for URL slugs.
-- **`suffix`** (`string`): A word to add before counting, e.g. `'copy'`
+- **`suffix?`** (`string`): A word to add before counting, e.g. `'copy'`
   gives `'Name copy'`, then `'Name copy 2'`.
-- **`propertyPath`** (`Array<string>`): The path to the name inside each
+- **`propertyPath?`** (`Array<string>`): The path to the name inside each
   object in `items`.
-- **`caseSensitive`** (`boolean`, default `false`): Treat `'Bear'` and
+- **`caseSensitive?`** (`boolean`, default `false`): Treat `'Bear'` and
   `'bear'` as different names.
 
 ## Usage
