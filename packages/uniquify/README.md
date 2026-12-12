@@ -43,8 +43,8 @@ uniquify({ items, value: 'bear 2' }); // 'bear 3'
   counter or suffix, e.g. `'-'` for URL slugs.
 - **`suffix?`** (`string`): A word to add before counting, e.g. `'copy'`
   gives `'Name copy'`, then `'Name copy 2'`.
-- **`propertyPath?`** (`Array<string>`): The path to the name inside each
-  object in `items`.
+- **`propertyPath?`** (`ReadonlyArray<string>`): The path to the name
+  inside each object in `items`.
 - **`caseSensitive?`** (`boolean`, default `false`): Treat `'Bear'` and
   `'bear'` as different names.
 
