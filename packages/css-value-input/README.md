@@ -66,7 +66,7 @@ export function WidthField({ onWidthChange, width }: WidthFieldProps) {
 - **`value?`** (`string`): Sets the input’s text on mount and replaces it
   each time it changes. See [How the value works](#how-the-value-works).
 - **`onSubmitValue`** (`(value: string) => unknown`): Called on blur, even
-  if the value didn’t change, unless the text is turned away, and on
+  if the value didn’t change (unless the changed text is invalid) and on
   releasing ↑/↓ after a step. See
   [When onSubmitValue is called](#when-onsubmitvalue-is-called).
 - **`cssValueType?`**
@@ -107,8 +107,8 @@ doesn’t undo what the user typed.
 
 Text that isn’t a number and that `validator` doesn’t accept is not
 submitted on blur: the input goes back to the last submitted value. With no
-`validator`, all such text is turned away. Because `onSubmitValue` is
-called even when nothing changed, compare with your state if you only want
+`validator`, all such text is invalid. Because `onSubmitValue` is called
+even when nothing changed, compare with your state if you only want
 changes.
 
 ### Numbers and units
@@ -127,7 +127,7 @@ which defaults to `parseFloat`) is normalized:
   `Math.floor` (`-2.5` becomes `-3`) and any unit is dropped.
 
 `validator` is only consulted for text that doesn’t start with a number, so
-a validator can’t turn away `10abc`, which becomes `10px`.
+a validator can’t make `10abc` invalid: it becomes `10px`.
 
 ### Keyboard behavior
 
@@ -206,7 +206,7 @@ export function WidthField() {
 ```
 
 `auto` and `calc(100% - 2rem)` are submitted as typed; other text that
-isn’t a number, such as `fit-content`, is turned away.
+isn’t a number, such as `fit-content`, is invalid.
 
 ### Integers
 
