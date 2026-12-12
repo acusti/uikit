@@ -159,7 +159,7 @@ same `code`.
 
 ### Unitless numbers
 
-`unit=""` keeps bare numbers bare, as `line-height` wants. A typed unit is
+`unit=""` keeps bare numbers bare, e.g. for `line-height`. A typed unit is
 still kept.
 
 ```tsx
