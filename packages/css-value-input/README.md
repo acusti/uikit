@@ -6,7 +6,7 @@
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/downloads-month/@acusti/css-value-input)](https://npmx.dev/package/@acusti/css-value-input)
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/updated/@acusti/css-value-input)](https://npmx.dev/package/@acusti/css-value-input)
 
-`CSSValueInput` is a React text input for one CSS value of a given type: a
+`CSSValueInput` is a React text input for CSS values of a given type: a
 length, angle, time, percentage or integer. It adds a unit to a bare
 number, keeps the unit already in use, clamps to `min` and `max`, steps the
 value with ↑/↓, and reports the result through `onSubmitValue` when the
