@@ -112,6 +112,10 @@ export function Header() {
 }
 ```
 
+Note that React isn’t a dependency or peer dependency of this package: the
+emitted components import `react/jsx-runtime` (or `react/jsx-dev-runtime`
+in dev), which your app provides.
+
 ### Key Options
 
 - **`svg`**
@@ -124,10 +128,6 @@ export function Header() {
   optional `@oxvg/napi` peer; see [`optimize`](#optimize)).
 
 ## TypeScript
-
-Note that React isn’t a dependency or peer dependency of this package: the
-emitted components import `react/jsx-runtime` (or `react/jsx-dev-runtime`
-in dev), which your app provides.
 
 The package ships a `client.d.ts` that types `*.svg?react` imports as
 `React.FC<React.SVGProps<SVGSVGElement>>`. Wire it up either via the
@@ -148,7 +148,7 @@ project (e.g. `src/vite-env.d.ts`):
 /// <reference types="@acusti/vite-plugin-svg-react/client" />
 ```
 
-### Options
+## Options
 
 The plugin takes an optional options object with two properties:
 `optimize`, documented below, and `svg`, which shapes the generated `<svg>`
@@ -171,7 +171,7 @@ svgReact({
 - `svgProps` adds extra props to the root `<svg>` (string values, or
   `{expression}` strings inserted verbatim)
 
-#### `optimize`
+### `optimize`
 
 Off by default. Set `optimize: true` to run each SVG through OXVG before
 it’s converted to a component:

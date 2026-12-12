@@ -94,15 +94,15 @@ export default function Card() {
 ### Key Options
 
 - **`stripClientCSS`** (`boolean`, default `false`): Leaves CSS text out of
-  the client build; server renders inline the styles into HTML and
-  late-mounted sheets fetch their `.css` asset.
+  the client build. It applies only to `vite build` in an environment whose
+  consumer is the client; the server build and the dev server always keep
+  the text, and sheets rendered only on the client fetch their `.css`
+  asset.
 - **`prefix`** (`string`, default `''`): Prepended to every sheet href;
   libraries built with this plugin should set one (e.g. `'@scope/ui/'`) to
   avoid href collisions (see [Caveats](#caveats)).
 - **`root`** (`string`): Directory each sheet’s href is relative to
   (defaults to Vite’s root); server and client builds must agree on it.
-- **`precedence`** (`string`, `<Style>` prop): React `<style>` precedence
-  bucket controlling sheet order in `<head>`.
 
 ## How a `?sheet` import works
 

@@ -83,7 +83,9 @@ function SimpleDropdown() {
 // Custom trigger (pass two children: trigger first, body second)
 function CustomTrigger() {
     return (
-        <Dropdown onSubmitItem={({ value }) => handleAction(value)}>
+        <Dropdown
+            onSubmitItem={({ value }) => console.log('Action:', value)}
+        >
             <button>Actions</button>
             <ul>
                 <li data-ukt-item>Duplicate</li>
@@ -101,7 +103,9 @@ import Dropdown, { Menubar } from '@acusti/dropdown';
 function AppMenu() {
     return (
         <Menubar>
-            <Dropdown onSubmitItem={({ value }) => runCommand(value)}>
+            <Dropdown
+                onSubmitItem={({ value }) => console.log('File:', value)}
+            >
                 File
                 <ul>
                     <li data-ukt-item>New</li>
@@ -114,7 +118,9 @@ function AppMenu() {
                     </Dropdown>
                 </ul>
             </Dropdown>
-            <Dropdown onSubmitItem={({ value }) => runCommand(value)}>
+            <Dropdown
+                onSubmitItem={({ value }) => console.log('Edit:', value)}
+            >
                 Edit
                 <ul>
                     <li data-ukt-item>Undo</li>
@@ -129,9 +135,10 @@ function AppMenu() {
 ### Key Props
 
 - **`children`** (`ReactNode`, required): Pass a single child for the
-  dropdown body (renders a default `<button>` trigger), or two children
-  where the first is the custom trigger and the second is the body. Mark
-  selectable items with `data-ukt-item` or `data-ukt-value`.
+  dropdown body (renders a default `<button>` trigger, or a search input
+  when `isSearchable` is true), or two children where the first is the
+  custom trigger and the second is the body. Mark selectable items with
+  `data-ukt-item` or `data-ukt-value`.
 - **`value`** (`string | ItemValue`): The currently selected item’s value
   (or [`ItemValue`](#item-types) `{ label, value }` pair), shown in the
   trigger and highlighted when the menu opens.
@@ -146,13 +153,14 @@ function AppMenu() {
 - **`hasItems`** (`boolean`, default `true`): Set to `false` when the
   dropdown body holds arbitrary interactive content (such as a form)
   instead of selectable items — turns off item navigation, sets
-  `role="dialog"`, and keeps the popup open on clicks inside.
+  `role="dialog"` (unless `isSearchable`), and keeps the popup open on
+  clicks inside.
 - **`keepOpenOnSubmit`** (`boolean`, default `!hasItems`): Keeps the
   dropdown open after an item is submitted, useful for multi-select menus.
 - **`openOnHover`** (`boolean`, default `false`): Opens the dropdown when
   the pointer enters the trigger instead of requiring a click.
-- **`label`** (`string`): Text shown in the default trigger when no item is
-  selected, or in a nested submenu’s trigger item.
+- **`label`** (`ReactNode`): Content shown in the default trigger when no
+  item is selected, or in a nested submenu’s trigger item.
 
 ## Layout Model
 
