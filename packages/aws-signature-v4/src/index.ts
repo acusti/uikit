@@ -22,7 +22,9 @@ const decoder = new TextDecoder();
 
 const DEFAULT_ALGORITHM = 'SHA-256';
 const DEFAULT_SERVICE = 'appsync';
-const REGION = typeof process === 'undefined' ? '' : (process.env.REGION ?? '');
+
+const readEnv = (name: string) =>
+    typeof process === 'undefined' ? '' : (process.env[name] ?? '');
 
 const decodeArrayBuffer = (buffer: ArrayBuffer, encoding: string) => {
     const uint8Array = new Uint8Array(buffer);
@@ -155,6 +157,24 @@ const getRegionFromResource = (resource: string) => {
     return region ?? '';
 };
 
+/**
+ * Resolve the region to sign for when none is passed. In order:
+ * 1. REGION, set deliberately by the caller.
+ * 2. The region named in an amazonaws.com host, which is the one the request
+ *    has to be signed for, so it outranks AWS_REGION: Lambda sets AWS_REGION to
+ *    its own region, which a call to an API in another region must not use.
+ * 3. AWS_REGION, for hosts that name no region (e.g. an AppSync custom domain).
+ *
+ * The environment is read on each call, so a value set after import counts.
+ */
+const getDefaultRegion = (resource: string) => {
+    const region = readEnv('REGION');
+    if (region !== '') return region;
+    const regionFromResource = getRegionFromResource(resource);
+    if (regionFromResource !== '') return regionFromResource;
+    return readEnv('AWS_REGION');
+};
+
 const getCredentialScope = ({
     dateString,
     region,
@@ -243,7 +263,7 @@ const getHeadersWithAuthorization = async (
     fetchOptions: FetchOptions,
     {
         accessKeyId,
-        region = REGION === '' ? getRegionFromResource(resource) : REGION,
+        region = getDefaultRegion(resource),
         secretAccessKey,
         service = DEFAULT_SERVICE,
         sessionToken,
