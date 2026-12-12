@@ -6,77 +6,41 @@
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/downloads-month/@acusti/vite-plugin-react-compiler)](https://npmx.dev/package/@acusti/vite-plugin-react-compiler)
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/updated/@acusti/vite-plugin-react-compiler)](https://npmx.dev/package/@acusti/vite-plugin-react-compiler)
 
-A [Vite][] plugin that runs [React Compiler][] via [oxc-transform-react][],
-the native Node bindings for the oxc project’s Rust port of the compiler —
-a drop-in alternative to the Babel-based React Compiler build path.
+`vite-plugin-react-compiler` is a [Vite][] plugin that runs [React
+Compiler][] on your modules through [oxc-transform-react][], the native
+Node bindings for oxc’s Rust port of the compiler, in place of the Babel
+plugin. It was extracted from the build tooling of [Outlyne][], where it
+runs in production.
 
-It was extracted from the build tooling of [Outlyne][], where it runs in
-production.
+`@vitejs/plugin-react` (6.1 and later) can run the same bindings with its
+`compiler: true` option, and for a plain Vite and React app that may be all
+you need. Use this plugin when your setup doesn’t run
+`@vitejs/plugin-react`, such as React Router in framework mode, which runs
+`@react-router/dev/vite` in its place, or when you want a version of the
+bindings that has been checked against real code (see
+[Bindings version](#bindings-version)).
 
 [vite]: https://vite.dev
 [react compiler]: https://react.dev/learn/react-compiler
 [oxc-transform-react]: https://www.npmjs.com/package/oxc-transform-react
 [outlyne]: https://outlyne.com
 
-## Why this exists
-
-Vite ships a native React Compiler integration now: as of
-`@vitejs/plugin-react` 6.1, passing `compiler: true` runs
-[oxc-transform-react][] — the same Rust bindings this plugin uses — instead
-of Babel. For a plain Vite + React app, that flag may be all you need,
-apart from choosing which version of the bindings to run (see below).
-
-The catch is that `compiler: true` is an option of `@vitejs/plugin-react`
-itself, and plenty of setups don’t run that plugin. React Router in
-framework mode is the common case: it runs `@react-router/dev/vite` in
-place of `@vitejs/plugin-react`, which means no `compiler: true`, and no
-`reactCompilerPreset` Babel fallback either, since that’s
-`@vitejs/plugin-react`’s too. Swap in a different React/JSX plugin and
-native React Compiler support goes with it.
-
-This plugin is the compiler pass, decoupled from `@vitejs/plugin-react` so
-it can run under any of them: a `transform`-hook plugin that calls
-oxc-transform-react directly, with `enforce: 'pre'` (the position
-`@vitejs/plugin-react`’s own native pass occupies) and emits JSX untouched
-(`jsx: 'preserve'`), so whatever plugin is handling JSX/refresh downstream
-stays in charge of that. (oxc-transform-react strips TypeScript syntax
-itself, matching how the Babel path uses @babel/preset-typescript.)
-
-It also curates which bindings release you run. With `compiler: true`, you
-install oxc-transform-react yourself, so picking a version and checking it
-against your code is up to you. The bindings move fast, and a release that
-fixes a dozen miscompiles can also start skipping, or failing the build on,
-code that compiled before. This plugin pins a release that has been checked
-for exactly that, and skips releases whose regressions outweigh their fixes
-(see [Bindings version](#bindings-version)).
-
 ## Installation
 
 ```bash
 npm install --save-dev @acusti/vite-plugin-react-compiler
-# or
-yarn add --dev @acusti/vite-plugin-react-compiler
-# or
-pnpm add --save-dev @acusti/vite-plugin-react-compiler
-# or
-bun add --dev @acusti/vite-plugin-react-compiler
 ```
 
-Like [@acusti/vite-plugin-svg-react][], this plugin requires Vite ≥ 8: it
-plugs into the native oxc/rolldown transform pipeline that Vite 8
-introduced, and doesn’t work without it.
-
-[@acusti/vite-plugin-svg-react]:
-    https://www.npmjs.com/package/@acusti/vite-plugin-svg-react
+It needs Vite 8 or later as a peer dependency.
 
 ## Quick Start
 
-Add the plugin to your Vite config alongside your other Vite plugins:
+Add the plugin to your Vite config next to your other plugins:
 
 ```ts
 // vite.config.ts
-import { reactRouter } from '@react-router/dev/vite';
 import reactCompiler from '@acusti/vite-plugin-react-compiler';
+import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -86,107 +50,71 @@ export default defineConfig({
 
 ### Key Options
 
-- **`include`** (`FilterPattern`, default `/\.[jt]sx?$/`): Modules matched
-  for the React Compiler pass.
+- **`include`** (`FilterPattern`, default `/\.[jt]sx?$/`): Modules to
+  compile.
 - **`exclude`** (`FilterPattern`, default `/[/\\]node_modules[/\\]/`):
-  Modules skipped by the compiler pass.
-- **`compiler`** (`CompilerOptions`): Non-callback React Compiler options
-  (`compilationMode`, `panicThreshold`, `target`, `reportDiagnostics`,
-  `environment`, and array-valued `sources`; see [Options](#options)).
-- **`memoize`** (`boolean`, default `true`): Caches transform results per
-  module by content hash so multi-environment builds don’t recompile
-  identical files.
+  Modules to skip; wins over `include`.
+- **`compiler`** (`ReactCompilerOptions`): React Compiler options, by the
+  same names as babel-plugin-react-compiler’s.
+- **`compiler.reportDiagnostics`** (`boolean`, default `false`): Prints
+  what the compiler skipped, and why, as build warnings.
+- **`compiler.panicThreshold`**
+  (`'none' | 'critical_errors' | 'all_errors'`, default `'none'`): Which
+  diagnostics fail the build.
+- **`memoize`** (`boolean`, default `true`): Reuses the result for a file
+  whose content hasn’t changed.
 
-## Bindings version
+## Usage
 
-The plugin depends on an exact, vetted version of [oxc-transform-react][].
-The bindings are on a fast-moving 0.x release train that tracks React
-Compiler main. Most of each release is bug fixes, as the Rust port chases
-parity with the widely used Babel plugin, but not all of it. So each new
-version is checked before a plugin release ships it:
+### Where it runs
 
-- a suite of tests pins the compiler fixes the plugin relies on, and the
-  gaps upstream still has (see
-  [Caveats, and results from production](#caveats-and-results-from-production))
-- every JavaScript and TypeScript file in this repo and its dependencies is
-  compiled with the old and new bindings, and the outputs are compared
-- fixes are checked at runtime against the uncompiled code and
-  babel-plugin-react-compiler@1.0.0
+The plugin runs with `enforce: 'pre'`, the position where
+`@vitejs/plugin-react` runs its own compiler pass, so it runs ahead of
+ordinary plugins wherever you list it. It leaves JSX as written, so the
+plugin that handles JSX and Fast Refresh downstream stays in charge of
+them. oxc-transform-react strips TypeScript syntax itself, as the Babel
+setup does with `@babel/preset-typescript`.
 
-A release whose regressions, such as newly skipping or failing code it has
-no reason to reject, outweigh its fixes is skipped in favor of the next one
-that fixes them. Regressions that ship anyway, and changes to what compiles
-because the new behavior is correct, are called out in the plugin’s
-changelog and tracked in the upstream-tracking suite. If you need a
-different version, use your package manager’s `overrides` (npm, pnpm, bun)
-or `resolutions` (yarn) to force it.
+Module ids are filtered and cached by file path, without any `?query`
+suffix Vite adds, so `include` and `exclude` never see a query.
 
-### Options
+### Errors and skipped code
 
-The plugin takes an optional options object with four properties:
+A fatal compiler error, such as a parse failure, rejected options or a
+diagnostic that `panicThreshold` escalates, fails the build with the
+error’s location, as a Babel syntax error would. Otherwise, when the
+compiler can’t compile a component or hook, it leaves that function as
+written and the build goes on, as the Babel plugin does with
+`panicThreshold: 'none'`.
 
-- **`include`** / **`exclude`**: standard Vite
-  [`createFilter`](https://vite.dev/guide/api-plugin#filtering-include-exclude-pattern)
-  patterns selecting which modules get the compiler pass. Defaults:
-  `include: /\.[jt]sx?$/`, `exclude: /[/\\]node_modules[/\\]/`.
-- **`compiler`**: options passed verbatim to React Compiler, using the same
-  names as [babel-plugin-react-compiler][compiler options]:
-  `compilationMode`, `panicThreshold` (defaults to `'none'`), `target`
-  (defaults to `'19'`), `environment` flags like
-  `enableTreatRefLikeIdentifiersAsRefs`, and so on. Callback-valued options
-  (e.g. `logger`, function-valued `sources`) don’t cross the native
-  boundary and aren’t supported; `sources` accepts an array of filename
-  substrings instead, and `reportDiagnostics` (below) covers the common use
-  of `logger`, seeing what the compiler skipped.
-- **`memoize`**: cache transform results per module id, keyed by a content
-  hash (bounded to one entry per file). Multi-environment builds (e.g.
-  React Router apps building client + SSR environments) run every transform
-  once per environment; the cache makes the repeat passes free. Defaults to
-  `true`.
+Those bail-outs are silent by default. To see them, turn on
+`reportDiagnostics`: each one, and each react-hooks lint suppression that
+opts a function out, is printed as a warning with the compiler’s code frame
+and position. With `memoize` on, a file’s diagnostics are printed once per
+distinct content, not once per environment. oxc’s own non-fatal diagnostics
+are always printed as warnings.
 
 ```ts
-reactCompiler({
-    exclude: [/node_modules/, /\.stories\./],
-    compiler: {
-        environment: { enableTreatRefLikeIdentifiersAsRefs: true },
-    },
-});
-```
+import reactCompiler from '@acusti/vite-plugin-react-compiler';
 
-If the compiler reports a fatal error (a parse failure, rejected options,
-or a diagnostic escalated by `panicThreshold`), the plugin fails the build
-via `this.error(...)`, just like a Babel syntax error would. Nonfatal
-compiler bail-outs behave as they do with the Babel plugin under
-`panicThreshold: 'none'`: the affected function is left uncompiled and the
-build continues.
-
-Those bail-outs are silent by default. To see what the compiler skipped and
-why, set `compiler: { reportDiagnostics: true }`: each recoverable
-diagnostic (a bail-out, or a react-hooks lint suppression that opts a
-function out) is printed as a warning in your build or dev server output,
-with the compiler’s code frame and its position in the file, and the build
-continues.
-
-```ts
 reactCompiler({ compiler: { reportDiagnostics: true } });
 ```
 
-With `memoize` on, a file’s diagnostics are reported once per distinct
-content, not once per environment. With `panicThreshold` set to
-`'critical_errors'` or `'all_errors'`, the diagnostic that escalates fails
-the build through `this.error(...)` as described above instead of warning.
+### Memoization dependencies
 
 Like React Compiler main, and unlike babel-plugin-react-compiler@1.0.0, the
-compiler also skips a component or hook whose `useMemo` or `useCallback`
-dependency list is missing a dependency or lists an extra one, so its
-memoization updates exactly as written. With `reportDiagnostics` on, each
-one is reported as “Found missing memoization dependencies” or “Found extra
-memoization dependencies”; with `panicThreshold` set to `'critical_errors'`
-or `'all_errors'`, that diagnostic fails the build. To compile those
+compiler skips a component or hook whose `useMemo` or `useCallback`
+dependency list is missing a dependency or has an extra one, so its
+memoization updates exactly as written. With `reportDiagnostics` on, it
+reports “Found missing memoization dependencies” or “Found extra
+memoization dependencies”, and with `panicThreshold` set to
+`'critical_errors'` or `'all_errors'`, the build fails. To compile those
 components with the dependencies the compiler infers instead, as the Babel
 plugin does, turn the check off:
 
 ```ts
+import reactCompiler from '@acusti/vite-plugin-react-compiler';
+
 reactCompiler({
     compiler: {
         environment: { validateExhaustiveMemoizationDependencies: false },
@@ -194,35 +122,97 @@ reactCompiler({
 });
 ```
 
+### Bindings version
+
+The plugin depends on an exact, vetted version of oxc-transform-react. The
+bindings are on a fast 0.x release train that tracks React Compiler main.
+Most of each release fixes bugs, as the Rust port catches up with the Babel
+plugin, but a release can also start skipping, or failing the build on,
+code that compiled before. So each new version is checked before a plugin
+release ships it:
+
+- a suite of tests pins the compiler fixes the plugin relies on, and the
+  gaps upstream still has
+- every JavaScript and TypeScript file in this repo and its dependencies is
+  compiled with the old and new bindings, and the outputs are compared
+- fixes are checked at runtime against the uncompiled code and
+  babel-plugin-react-compiler@1.0.0
+
+A release whose regressions outweigh its fixes is skipped for the next one
+that fixes them. Regressions that ship anyway, and changes to what compiles
+because the new behavior is correct, are called out in the plugin’s
+changelog. To run a different version, force it with your package manager’s
+`overrides` (npm, pnpm, bun) or `resolutions` (yarn).
+
+## API Reference
+
+### vitePluginReactCompiler
+
+```ts
+import type { Plugin } from 'vite';
+
+export default function vitePluginReactCompiler(options?: Options): Plugin;
+```
+
+The default export. It returns a plugin with a `transform` hook.
+
+### Options
+
+```ts
+import type { ReactCompilerOptions } from 'oxc-transform-react';
+import type { FilterPattern } from 'vite';
+
+type Options = {
+    exclude?: FilterPattern;
+    include?: FilterPattern;
+    memoize?: boolean;
+    compiler?: ReactCompilerOptions;
+};
+```
+
+`Options` is exported as a type. `ReactCompilerOptions` comes from
+oxc-transform-react and isn’t re-exported, so to type a `compiler` object
+on its own, use `NonNullable<Options['compiler']>`.
+
+- `include`, `exclude`: Vite [`createFilter`][createfilter] patterns for
+  which modules get the compiler pass. `exclude` wins. Defaults
+  `/\.[jt]sx?$/` and `/[/\\]node_modules[/\\]/`.
+- `compiler`: passed to React Compiler as is, with the same names as
+  [babel-plugin-react-compiler’s options][compiler options]:
+  `compilationMode`, `panicThreshold` (default `'none'`), `target` (default
+  `'19'`), `reportDiagnostics` (default `false`), `environment` flags and
+  so on. Options that take a function can’t cross into the native bindings:
+  a `logger` is ignored without an error, and a function for `sources`
+  fails the transform with an opaque error from the bindings. `sources`
+  takes an array of filename substrings instead, and an empty array turns
+  compilation off for every file.
+- `memoize`: caches each file’s result by a hash of its content, one entry
+  per file, so multi-environment builds (such as React Router’s client and
+  SSR builds) compile each file once. A failed transform isn’t cached.
+  Default `true`.
+
+[createfilter]:
+    https://vite.dev/guide/api-plugin#filtering-include-exclude-pattern
 [compiler options]:
     https://react.dev/reference/react-compiler/configuration
 
-## Caveats, and results from production
+## Caveats
 
-The Rust port of React Compiler and the oxc-transform-react bindings are
-experimental and explicitly labeled as such upstream. Measure and verify
-against the Babel plugin before trusting it (the `__COMPILER_RUNTIME.c`
-memo cache calls in output are easy to diff).
+The Rust port of React Compiler and its oxc-transform-react bindings are
+labeled experimental upstream. Check its output against the Babel plugin
+before relying on it; the memo cache calls in the output (`_c(…)`, from
+`react/compiler-runtime`) are easy to diff.
 
 Because the Rust port tracks React Compiler main rather than the 1.0.0
-release, it differs from babel-plugin-react-compiler@1.0.0 in both
-directions: it compiles some code the Babel plugin bails on
-(template-literal object keys, conditionals inside try/catch), and it skips
-components and hooks whose manual memoization has missing or extra
-dependencies, which the Babel plugin compiles (see [Options](#options)).
-Alongside the plugin’s own tests, this repo runs an upstream-tracking suite
-against the pinned bindings version: it pins both kinds of divergence, pins
-Babel-parity fixes as they land (react-hooks lint suppressions opt
-functions out of compilation since 0.144.0), and tracks known upstream gaps
-as they arise, re-verified on every bindings bump before it ships in a
-plugin release (see [Bindings version](#bindings-version)).
+release, it differs from babel-plugin-react-compiler@1.0.0 both ways: it
+compiles some code the Babel plugin bails on (template-literal object keys,
+conditionals inside try/catch), and it skips code with
+[mismatched memoization dependencies](#memoization-dependencies) that the
+Babel plugin compiles. The repo’s upstream-tracking suite pins both kinds
+of difference and is rerun on every bindings bump.
 
-Measured at launch, on oxc-transform-react 0.142.0, in the production Vite
-8 + React Router app this plugin was extracted from, against
-babel-plugin-react-compiler@1.0.0 across 987 source files:
-
-- **Full memoization parity with zero regressions** — every function the
-  Babel plugin compiled, the Rust port compiled too, and it compiled a
-  strict superset.
-- **The compiler pass was ~16x faster** than the Babel pass.
-- **The full production build was ~2.5x faster** (53s → 21s).
+Measured at launch, on oxc-transform-react 0.142.0, in the Vite 8 and React
+Router app this plugin was extracted from (987 source files), the Rust port
+compiled every function the Babel plugin compiled, and more; the compiler
+pass was about 16 times faster than Babel’s, and the full production build
+went from 53 s to 21 s.

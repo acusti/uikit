@@ -6,18 +6,16 @@
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/downloads-month/@acusti/uniquify)](https://npmx.dev/package/@acusti/uniquify)
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/updated/@acusti/uniquify)](https://npmx.dev/package/@acusti/uniquify)
 
-`uniquify` is a function that takes an array of items and a string and
-returns a string that is unique amongst those items, appending a counter
-(or incrementing an existing counter) if necessary. Much of the default
-behavior is based on how the macOS file system handles filename conflicts
-within a folder.
+`uniquify` returns a version of a name that doesn’t collide with any of the
+names you already have, appending a counter (`'bear 2'`) or incrementing
+the one that’s there (`'bear 3'`). Use it for new file names, URL slugs and
+copies of layers or documents. Its defaults follow how macOS names a file
+that conflicts with another in the same folder.
 
 ## Installation
 
 ```bash
 npm install @acusti/uniquify
-# or
-yarn add @acusti/uniquify
 ```
 
 ## Quick Start
@@ -27,146 +25,126 @@ import uniquify from '@acusti/uniquify';
 
 let items = ['bear', 'chickaree', 'coyote', 'marmot', 'pika'];
 
-console.log(uniquify({ items, value: 'chipmunk' }));
-//=> 'chipmunk'
-console.log(uniquify({ items, value: 'bear' }));
-//=> 'bear 2'
+uniquify({ items, value: 'chipmunk' }); // 'chipmunk'
+uniquify({ items, value: 'bear' }); // 'bear 2'
 
 items = [...items, 'bear 2'];
 
-console.log(uniquify({ items, value: 'bear' }));
-//=> 'bear 3'
-console.log(uniquify({ items, value: 'bear 2' }));
-//=> 'bear 3'
+uniquify({ items, value: 'bear' }); // 'bear 3'
+uniquify({ items, value: 'bear 2' }); // 'bear 3'
 ```
 
 ### Key Options
 
-- **`items`** (`Array<string> | Array<object>`, required): Existing values
-  to avoid colliding with; pair object arrays with `propertyPath`.
-- **`value`** (`string`, required): Candidate string to make unique among
-  `items`.
-- **`separator`** (`string`, default `' '`): String placed between the base
-  value and its counter or suffix (e.g. `'-'` for URL slugs).
-- **`suffix`** (`string`): Word appended after `separator` on a conflict
-  before counting (e.g. `'copy'` → `'Name copy'`, `'Name copy 2'`).
-- **`propertyPath`** (`Array<string>`): Nested key path to read when
-  `items` contains objects instead of strings.
-- **`caseSensitive`** (`boolean`, default `false`): Whether comparisons
-  treat uppercase and lowercase letters as distinct.
+- **`items`** (`ReadonlyArray<string>` or array of objects, required): The
+  existing values to avoid; for objects, also pass `propertyPath`.
+- **`value`** (`string`, required): The name to make unique.
+- **`separator`** (`string`, default `' '`): Goes between the name and its
+  counter or suffix, e.g. `'-'` for URL slugs.
+- **`suffix`** (`string`): A word to add before counting, e.g. `'copy'`
+  gives `'Name copy'`, then `'Name copy 2'`.
+- **`propertyPath`** (`Array<string>`): The path to the name inside each
+  object in `items`.
+- **`caseSensitive`** (`boolean`, default `false`): Treat `'Bear'` and
+  `'bear'` as different names.
 
-## API Reference
+## Usage
 
-### Payload Options
+### When a trailing number is a counter
 
-This is the type signature for the payload you pass to `uniquify`. Only
-`items` and `value` are required:
-
-```ts
-type Payload = {
-    items: Array<string> | Array<object>; // for Array<object>, pass propertyPath also
-    value: string;
-    // Options:
-    caseSensitive?: boolean; // defaults to false
-    forceSuffix?: boolean; // append suffix even if value is free; defaults to false
-    identify1AsCounter?: boolean; // a trailing 1–99 is always a counter: “about-1” → “about-2”
-    propertyPath?: Array<string>; // the path of the property to compare
-    propertyPathAlternate?: Array<string>; // a second path, for items without the first
-    separator?: string; // defaults to ' '
-    suffix?: string; // appended (after separator) to a value that is taken
-};
-```
-
-They can be used like so:
+A number at the end of `value` is only taken as a counter when it’s between
+2 and 99 and another item has the same name with no number or a different
+counter. Otherwise the number is part of the name, and the counter goes
+after it:
 
 ```ts
 import uniquify from '@acusti/uniquify';
 
-let routes = ['home', 'about', 'contact'];
-
-console.log(
-    uniquify({
-        items: routes,
-        separator: '-',
-        value: 'about',
-    }),
-);
-//=> 'about-2'
-
-let files = [
-    { file: { name: 'Ticket Receipt' } },
-    { file: { name: 'Manifesto' } },
-];
-
-console.log(
-    uniquify({
-        items: files,
-        propertyPath: ['file', 'name'],
-        value: 'Ticket Receipt',
-    }),
-);
-//=> 'Ticket Receipt 2'
-console.log(
-    uniquify({
-        items: files,
-        propertyPath: ['file', 'name'],
-        value: 'ticket receipt',
-    }),
-);
-//=> 'ticket receipt 2'
-console.log(
-    uniquify({
-        caseSensitive: true,
-        items: files,
-        propertyPath: ['file', 'name'],
-        value: 'ticket receipt',
-    }),
-);
-//=> 'ticket receipt'
-console.log(
-    uniquify({
-        items: files,
-        propertyPath: ['file', 'name'],
-        suffix: 'copy',
-        value: 'Ticket Receipt',
-    }),
-);
-//=> 'Ticket Receipt copy'
-console.log(
-    uniquify({
-        items: files,
-        propertyPath: ['file', 'name'],
-        suffix: 'copy',
-        value: 'Ticket Receipt 2',
-    }),
-);
-//=> 'Ticket Receipt 2' (it isn’t taken)
-console.log(
-    uniquify({
-        forceSuffix: true, // <= changed
-        items: files,
-        propertyPath: ['file', 'name'],
-        suffix: 'copy',
-        value: 'Ticket Receipt 2',
-    }),
-);
-//=> 'Ticket Receipt 2 copy'
-
-files = [...files, { file: { name: 'Ticket Receipt copy' } }];
-
-console.log(
-    uniquify({
-        items: files,
-        propertyPath: ['file', 'name'],
-        suffix: 'copy',
-        value: 'Ticket Receipt',
-    }),
-);
-//=> 'Ticket Receipt copy 2'
+uniquify({ items: ['Model 3'], value: 'Model 3' }); // 'Model 3 2'
+uniquify({ items: ['Model', 'Model 3'], value: 'Model 3' }); // 'Model 4'
+uniquify({ items: ['bear 100'], value: 'bear 100' }); // 'bear 100 2'
 ```
 
-A value that already ends in the suffix, with or without a counter after
-it, doesn’t get it again: with “Ticket Receipt copy” taken, “Ticket Receipt
-copy” gives “Ticket Receipt copy 2”. A taken value that ends in a number
-gets the suffix after the number: with “Ticket Receipt 2” taken, it gives
-“Ticket Receipt 2 copy”.
+Pass `identify1AsCounter: true` to treat any trailing 1 to 99 in `value` as
+a counter without looking for siblings, so `'about-1'` becomes `'about-2'`.
+
+### Objects and suffixes
+
+```ts
+import uniquify from '@acusti/uniquify';
+
+const files = [
+    { file: { name: 'Ticket Receipt' } },
+    { file: { name: 'Ticket Receipt copy' } },
+];
+
+uniquify({
+    items: files,
+    propertyPath: ['file', 'name'],
+    value: 'Ticket Receipt',
+});
+// 'Ticket Receipt 2'
+
+uniquify({
+    items: files,
+    propertyPath: ['file', 'name'],
+    suffix: 'copy',
+    value: 'Ticket Receipt',
+});
+// 'Ticket Receipt copy 2'
+```
+
+With a `suffix`, a value that’s free comes back unchanged unless you also
+pass `forceSuffix: true`. A value that already ends in the suffix, with or
+without a counter, doesn’t get it twice. A taken value that ends in a
+number gets the suffix after the number: with `'Ticket Receipt 2'` taken,
+`'Ticket Receipt 2'` gives `'Ticket Receipt 2 copy'`.
+
+## API Reference
+
+### uniquify
+
+```ts
+function uniquify(payload: {
+    items:
+        | ReadonlyArray<Record<string, unknown> | null | undefined>
+        | ReadonlyArray<string | null | undefined>;
+    value: string;
+    caseSensitive?: boolean;
+    forceSuffix?: boolean;
+    identify1AsCounter?: boolean;
+    propertyPath?: ReadonlyArray<string>;
+    propertyPathAlternate?: ReadonlyArray<string>;
+    separator?: string;
+    suffix?: string;
+}): string;
+```
+
+The default export. It takes one options object and returns `value`
+unchanged if nothing in `items` matches it, or else the first free variant.
+
+- `items`: strings, or objects to read with `propertyPath`. `null`,
+  `undefined` and items whose path doesn’t lead to a string are skipped.
+  Object items must be plain records; for an array of an interface type,
+  map it to the names first.
+- `value`: the name to make unique.
+- `caseSensitive`: compare names with case. Default `false`.
+- `forceSuffix`: add `suffix` even when `value` is free. Does nothing
+  without `suffix`. Default `false`.
+- `identify1AsCounter`: treat a trailing 1 to 99 in `value` as a counter
+  without checking for siblings. Default `false`.
+- `propertyPath`: the path to each object’s name.
+- `propertyPathAlternate`: a second path, read for items that have nothing
+  at `propertyPath`.
+- `separator`: placed before a counter or suffix. Default `' '`.
+- `suffix`: added after `separator` when `value` is taken, before any
+  counter.
+
+### escapeRegExp
+
+```ts
+function escapeRegExp(str: string): string;
+```
+
+A named export that escapes the RegExp special characters in `str`, so it
+can be matched literally: `escapeRegExp('a.b')` returns `'a\\.b'`.
