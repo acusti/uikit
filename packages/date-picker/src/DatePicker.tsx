@@ -3,6 +3,7 @@ import { Fragment, useRef, useState } from 'react';
 
 import { resolveLocale } from './intl.js';
 import MonthCalendar from './MonthCalendar.js';
+import { toLocalMidnightISOString } from './parse-date.js';
 import styles from './styles/date-picker.css?inline';
 import { getMonthFromDate } from './utils.js';
 import { MONTH_FIRST, MONTH_LAST } from './YearInput.js';
@@ -47,11 +48,6 @@ export type Props = {
 
 const ROOT_CLASS_NAME = 'uktdatepicker';
 
-const normalizeDate = (date: Date | null | number | string | undefined) => {
-    if (date == null || date === '') return null;
-    return typeof date === 'string' ? date : new Date(date).toISOString();
-};
-
 export default function DatePicker({
     className,
     defaultDateEnd,
@@ -73,8 +69,8 @@ export default function DatePicker({
     // In two-up view we see 1 more month, so monthLimitLast needs to be 1 less
     const monthLimitLast =
         isTwoUp && _monthLimitLast != null ? _monthLimitLast - 1 : _monthLimitLast;
-    const defaultDateEndNormalized = normalizeDate(defaultDateEnd);
-    const defaultDateStartNormalized = normalizeDate(defaultDateStart);
+    const defaultDateEndNormalized = toLocalMidnightISOString(defaultDateEnd);
+    const defaultDateStartNormalized = toLocalMidnightISOString(defaultDateStart);
     const [dateEnd, setDateEnd] = useState(defaultDateEndNormalized);
     const [dateStart, setDateStart] = useState(defaultDateStartNormalized);
     const updatingDateEndRef = useRef(false);

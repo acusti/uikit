@@ -28,6 +28,127 @@ const MAY_2027 = getMonthFromDate(new Date(2027, 4, 1));
 const SEPTEMBER_2027 = getMonthFromDate(new Date(2027, 8, 1));
 
 describe('DatePicker.tsx', () => {
+    describe('with default dates', () => {
+        afterEach(() => {
+            vi.unstubAllEnvs();
+        });
+
+        type Payload = { dateEnd?: null | string; dateStart: string };
+
+        const clickDay = (day: number) => {
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: new RegExp(`, January ${day}, 2024$`),
+                }),
+            );
+        };
+
+        for (const timeZone of ['America/Los_Angeles', 'Asia/Tokyo']) {
+            it(`opens on the month of a date-only default in ${timeZone}`, () => {
+                vi.stubEnv('TZ', timeZone);
+                // UTC midnight on February 1 is still January west of UTC
+                render(<DatePicker defaultDateStart="2024-02-01" onChange={noop} />);
+                expect(getMonthTitles()).toEqual(['February 2024']);
+            });
+
+            it(`reports a date-only default as the local midnight a clicked day is reported as, in ${timeZone}`, () => {
+                vi.stubEnv('TZ', timeZone);
+                const onChange = vi.fn<(payload: Payload) => void>();
+                render(
+                    <DatePicker
+                        defaultDateStart="2024-01-15"
+                        isRange
+                        onChange={onChange}
+                    />,
+                );
+                clickDay(20);
+                expect(onChange).toHaveBeenLastCalledWith({
+                    dateEnd: new Date(2024, 0, 20).toISOString(),
+                    dateStart: new Date(2024, 0, 15).toISOString(),
+                });
+            });
+        }
+
+        it('reports a default with a time of day as that day’s local midnight', () => {
+            vi.stubEnv('TZ', 'America/Los_Angeles');
+            const onChange = vi.fn<(payload: Payload) => void>();
+            render(
+                <DatePicker
+                    defaultDateStart="2024-01-15T15:30:00"
+                    isRange
+                    onChange={onChange}
+                />,
+            );
+            // the same day as the default is not before it, so it becomes the end
+            clickDay(15);
+            expect(onChange).toHaveBeenLastCalledWith({
+                dateEnd: new Date(2024, 0, 15).toISOString(),
+                dateStart: new Date(2024, 0, 15).toISOString(),
+            });
+        });
+
+        it('reports a Date or timestamp default as that day’s local midnight', () => {
+            vi.stubEnv('TZ', 'Asia/Tokyo');
+            const onChange = vi.fn<(payload: Payload) => void>();
+            const { unmount } = render(
+                <DatePicker
+                    defaultDateStart={new Date(2024, 0, 15, 22, 45)}
+                    isRange
+                    onChange={onChange}
+                />,
+            );
+            clickDay(10);
+            // a day before the start swaps them
+            expect(onChange).toHaveBeenLastCalledWith({
+                dateEnd: new Date(2024, 0, 15).toISOString(),
+                dateStart: new Date(2024, 0, 10).toISOString(),
+            });
+            unmount();
+            render(
+                <DatePicker
+                    defaultDateStart={new Date(2024, 0, 15, 22, 45).getTime()}
+                    isRange
+                    onChange={onChange}
+                />,
+            );
+            clickDay(20);
+            expect(onChange).toHaveBeenLastCalledWith({
+                dateEnd: new Date(2024, 0, 20).toISOString(),
+                dateStart: new Date(2024, 0, 15).toISOString(),
+            });
+        });
+
+        it('opens on the month of a date-only default end with showEndInitially', () => {
+            vi.stubEnv('TZ', 'America/Los_Angeles');
+            render(
+                <DatePicker
+                    defaultDateEnd="2024-03-01"
+                    defaultDateStart="2024-01-15"
+                    onChange={noop}
+                    showEndInitially
+                />,
+            );
+            expect(getMonthTitles()).toEqual(['March 2024']);
+        });
+
+        it('treats an invalid default as no date', () => {
+            const onChange = vi.fn<(payload: Payload) => void>();
+            render(
+                <DatePicker
+                    defaultDateStart="not a date"
+                    initialMonth={648}
+                    isRange
+                    onChange={onChange}
+                />,
+            );
+            clickDay(20);
+            expect(onChange).toHaveBeenLastCalledWith({
+                dateEnd: null,
+                dateStart: new Date(2024, 0, 20).toISOString(),
+            });
+        });
+    });
+
     it('opens two-up on the last two months when the start date is in the last', () => {
         render(
             <DatePicker
