@@ -142,9 +142,10 @@ function AppMenu() {
   custom trigger and the second is the body. Mark selectable items with
   `data-ukt-item` or `data-ukt-value`.
 - **`value`** (`string | ItemValue`): The dropdown’s controlled value (a
-  bare string or [`ItemValue`](#item-types) `{ label, value }` pair). Used
-  to track the selected item (skipping `onSubmitItem` if re-submitted) and
-  shown as the search input’s value when `isSearchable` is true.
+  bare string or [`ItemValue`](#item-types) `{ label, value }` pair). Marks
+  the matching item as selected when the menu opens (skipping
+  `onSubmitItem` if re-submitted), and sets the search input’s value when
+  `isSearchable` is true.
 - **`onSubmitItem`** (`(payload: Item) => void`): Called when the user
   submits a leaf item by clicking or pressing Enter or Space. Receives an
   [`Item`](#item-types) with `{ value, label, element, event, path }`.

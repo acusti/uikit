@@ -108,8 +108,14 @@ describe('parseInline', () => {
         ]);
         expect(() => parseInline('Bad <span>html</span>.', ctx)).toThrow(/raw HTML/);
         expect(() => parseInline('Visit <https://vite.dev>.', ctx)).toThrow(/autolink/);
+        expect(() => parseInline('Visit <ftp://example.com>.', ctx)).toThrow(/autolink/);
+        expect(() => parseInline('Mail <dev@example.com>.', ctx)).toThrow(/autolink/);
         expect(() => parseInline('Use _italic_ text.', ctx)).toThrow(/_emphasis_/);
+        expect(() => parseInline('Use _snake_case_ text.', ctx)).toThrow(/_emphasis_/);
         expect(() => parseInline('Bold **`code`** here.', ctx)).toThrow(
+            /nested formatting/,
+        );
+        expect(() => parseInline('Bold **outer *inner* text** here.', ctx)).toThrow(
             /nested formatting/,
         );
         expect(() => parseInline('Read [a](./a.md "Title").', ctx)).toThrow(/link title/);
@@ -356,7 +362,9 @@ describe('parseReadmeUsage', () => {
             '- a bullet list',
             '> a blockquote',
             '#### A sub-heading',
+            '  #### An indented sub-heading',
             '~~~ts',
+            '  ~~~ts',
             '    indentedCode();',
         ];
         for (const badLine of cases) {
