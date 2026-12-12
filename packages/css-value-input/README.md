@@ -65,9 +65,9 @@ export function WidthField({ onWidthChange, width }: WidthFieldProps) {
 
 - **`value?`** (`string`): Sets the input’s text on mount and replaces it
   each time it changes. See [How the value works](#how-the-value-works).
-- **`onSubmitValue`** (`(value: string) => unknown`): Called on blur,
-  unless the text is turned away, and on releasing ↑/↓, even if the value
-  didn’t change. See
+- **`onSubmitValue`** (`(value: string) => unknown`): Called on blur, even
+  if the value didn’t change, unless the text is turned away, and on
+  releasing ↑/↓ after a step. See
   [When onSubmitValue is called](#when-onsubmitvalue-is-called).
 - **`cssValueType?`**
   (`'length' | 'angle' | 'time' | 'percent' | 'integer'`, default
@@ -101,9 +101,9 @@ doesn’t undo what the user typed.
   [Numbers and units](#numbers-and-units)). An empty input submits `''`
   unless `allowEmpty` is `false`. Escape discards the text before it blurs
   the input, so it submits the last committed value, not what was typed.
-- **On the `keyup` of ↑ or ↓**, with the input’s text as it is. This skips
-  normalization and `validator`, so text that isn’t a number, such as
-  `abc`, is submitted unchanged.
+- **On the `keyup` of ↑ or ↓**, when its keydown stepped the value. Text
+  that ↑/↓ can’t step, such as `abc` or a value already at `max`, isn’t
+  submitted.
 
 Text that isn’t a number and that `validator` doesn’t accept is not
 submitted on blur: the input goes back to the last submitted value. With no
