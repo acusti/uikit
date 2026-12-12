@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Activity } from 'react';
+import { Activity, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import CSSValueInput, { type Props } from './CSSValueInput.js';
@@ -396,6 +396,136 @@ describe('CSSValueInput.tsx', () => {
             expect(onSubmitValue).toHaveBeenCalledWith('10px');
         });
 
+        it('reverts typed text that ↑ could not step on Escape', async () => {
+            const user = userEvent.setup();
+            const onSubmitValue = vi.fn<(value: string) => void>();
+            render(<CSSValueInput onSubmitValue={onSubmitValue} value="10px" />);
+            const input = screen.getByRole('textbox') as HTMLInputElement;
+
+            await user.clear(input);
+            await user.type(input, 'abc{ArrowUp}');
+            expect(onSubmitValue).not.toHaveBeenCalled();
+
+            await user.keyboard('{Escape}');
+            expect(input.value).toBe('10px');
+            expect(onSubmitValue.mock.calls).toEqual([['10px']]);
+        });
+
+        it('reverts typed text that ↑ could not step on blur', async () => {
+            const user = userEvent.setup();
+            const onSubmitValue = vi.fn<(value: string) => void>();
+            render(<CSSValueInput onSubmitValue={onSubmitValue} value="10px" />);
+            const input = screen.getByRole('textbox') as HTMLInputElement;
+
+            await user.clear(input);
+            await user.type(input, 'abc{ArrowUp}');
+            expect(onSubmitValue).not.toHaveBeenCalled();
+
+            await user.tab();
+            expect(input.value).toBe('10px');
+            expect(onSubmitValue).not.toHaveBeenCalled();
+        });
+
+        it('does not submit on ↑/↓ keyup when already at max, but still submits after auto-repeat reaches max', async () => {
+            const user = userEvent.setup();
+            const onSubmitValue = vi.fn<(value: string) => void>();
+            render(<CSSValueInput max={10} onSubmitValue={onSubmitValue} value="9px" />);
+            const input = screen.getByRole('textbox') as HTMLInputElement;
+            input.focus();
+
+            // keydown steps 9px → 10px, repeat hits max, keyup still submits 10px
+            fireEvent.keyDown(input, { key: 'ArrowUp' });
+            fireEvent.keyDown(input, { key: 'ArrowUp' });
+            fireEvent.keyUp(input, { key: 'ArrowUp' });
+            expect(input.value).toBe('10px');
+            expect(onSubmitValue.mock.calls).toEqual([['10px']]);
+
+            // already at max: neither keydown nor keyup submits
+            await user.type(input, '{ArrowUp}');
+            expect(input.value).toBe('10px');
+            expect(onSubmitValue).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not submit an unstepped ↑ after Escape restores a value blur cannot submit', async () => {
+            const user = userEvent.setup();
+            const onSubmitValue = vi.fn<(value: string) => void>();
+            render(<CSSValueInput onSubmitValue={onSubmitValue} value="auto" />);
+            const input = screen.getByRole('textbox') as HTMLInputElement;
+
+            await user.clear(input);
+            await user.type(input, '5');
+            fireEvent.keyDown(input, { key: 'ArrowUp' });
+            fireEvent.keyDown(input, { key: 'Escape' });
+            expect(input.value).toBe('auto');
+
+            await user.click(input);
+            await user.keyboard('{ArrowUp}');
+            expect(onSubmitValue).not.toHaveBeenCalled();
+        });
+
+        it('does not submit on ↑ keyup when props.value changed after the keydown', () => {
+            const onSubmitValue = vi.fn<(value: string) => void>();
+            const { rerender } = render(
+                <CSSValueInput onSubmitValue={onSubmitValue} value="10px" />,
+            );
+            const input = screen.getByRole('textbox') as HTMLInputElement;
+            input.focus();
+
+            fireEvent.keyDown(input, { key: 'ArrowUp' });
+            rerender(<CSSValueInput onSubmitValue={onSubmitValue} value="50px" />);
+            expect(input.value).toBe('50px');
+
+            fireEvent.keyUp(input, { key: 'ArrowUp' });
+            expect(onSubmitValue).not.toHaveBeenCalled();
+        });
+
+        it('clears a pending step if the user edits the input before releasing ↑', () => {
+            const onSubmitValue = vi.fn<(value: string) => void>();
+            render(<CSSValueInput onSubmitValue={onSubmitValue} value="10px" />);
+            const input = screen.getByRole('textbox') as HTMLInputElement;
+            input.focus();
+
+            fireEvent.keyDown(input, { key: 'ArrowUp' });
+            expect(input.value).toBe('11px');
+
+            fireEvent.change(input, { target: { value: 'abc' } });
+            fireEvent.keyUp(input, { key: 'ArrowUp' });
+            expect(onSubmitValue).not.toHaveBeenCalled();
+
+            fireEvent.keyDown(input, { key: 'Escape' });
+            expect(input.value).toBe('10px');
+            expect(onSubmitValue.mock.calls).toEqual([['10px']]);
+        });
+
+        it('reverts typed edits to the stepped value when the parent echoes onSubmitValue back into value', async () => {
+            const user = userEvent.setup();
+            const onSubmitValue = vi.fn<(value: string) => void>();
+            function ControlledParent() {
+                const [value, setValue] = useState('10px');
+                return (
+                    <CSSValueInput
+                        onSubmitValue={(nextValue) => {
+                            onSubmitValue(nextValue);
+                            setValue(nextValue);
+                        }}
+                        value={value}
+                    />
+                );
+            }
+            render(<ControlledParent />);
+            const input = screen.getByRole('textbox') as HTMLInputElement;
+
+            await user.type(input, '{ArrowUp}{ArrowUp}');
+            expect(input.value).toBe('12px');
+
+            await user.clear(input);
+            await user.type(input, '99');
+            await user.keyboard('{Escape}');
+            expect(input.value).toBe('12px');
+            expect(document.activeElement).not.toBe(input);
+            expect(onSubmitValue.mock.calls).toEqual([['11px'], ['12px'], ['12px']]);
+        });
+
         it('reverts typed edits on Escape to the initial value, fires onChange, and blurs', async () => {
             const user = userEvent.setup();
             const onChange = vi.fn<() => void>();
@@ -556,7 +686,7 @@ describe('CSSValueInput.tsx', () => {
                 expect(onChange).not.toHaveBeenCalled();
                 expect(onSubmitValue).not.toHaveBeenCalled();
 
-                fireEvent.keyDown(input, { key: 'Escape', keyCode: 27 });
+                fireEvent.keyDown(input, { key: 'Escape' });
                 expect(input.value).toBe('10px');
                 expect(document.activeElement).not.toBe(input);
                 expect(onChange).toHaveBeenCalledTimes(1);

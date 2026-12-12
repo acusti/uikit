@@ -52,9 +52,9 @@ export type Props = AriaAttributes & {
     onKeyDown?: (event: KeyboardEvent<InputElement>) => unknown;
     onKeyUp?: (event: KeyboardEvent<InputElement>) => unknown;
     /**
-     * Custom event handler triggered when the user presses enter/return
-     * or blurs the input after making a change. Hitting esc will restore
-     * the previous submitted value or original value.
+     * Called when the user submits a value via Enter, blur (unless the text is
+     * invalid), or releasing ↑/↓ after stepping. Pressing Escape restores the
+     * last submitted value (or `value` prop) and blurs the input.
      */
     onSubmitValue: (value: string) => unknown;
     placeholder?: string;
@@ -102,26 +102,36 @@ export default function CSSValueInput({
     const value =
         typeof valueFromProps === 'number' && Number.isFinite(valueFromProps)
             ? String(valueFromProps)
-            : valueFromProps;
-    const normalizedValue = value ?? '';
-    const appliedValueRef = useRef(normalizedValue);
-    const submittedValueRef = useRef(normalizedValue);
+            : (valueFromProps ?? '');
+    const appliedValueRef = useRef(value);
+    const submittedValueRef = useRef(value);
+    const hasPendingStepRef = useRef(false);
 
-    // keep submittedValueRef in step with props.value on commit without
-    // resetting it when an effect re-runs for an unchanged prop (e.g. Activity)
+    // A layout effect, like InputText’s for initialValue, so Escape reverts to a
+    // new props.value from the moment the input shows it. The guard keeps a
+    // re-run for an unchanged value (an <Activity> shown again, StrictMode) from
+    // discarding steps submitted since.
     useLayoutEffect(() => {
-        if (appliedValueRef.current === normalizedValue) return;
-        appliedValueRef.current = normalizedValue;
-        submittedValueRef.current = normalizedValue;
-    }, [normalizedValue]);
+        if (appliedValueRef.current === value) return;
+        appliedValueRef.current = value;
+        submittedValueRef.current = value;
+        hasPendingStepRef.current = false;
+    }, [value]);
 
     const handleSubmitValue = (event: SyntheticEvent<InputElement>) => {
+        hasPendingStepRef.current = false;
         // store last submitted value (used to reset on Escape and invalid input)
         submittedValueRef.current = event.currentTarget.value;
         onSubmitValue(event.currentTarget.value);
     };
 
+    const handleChange = (event: ChangeEvent<InputElement>) => {
+        hasPendingStepRef.current = false;
+        if (onChange) onChange(event);
+    };
+
     const handleBlur = (event: FocusEvent<InputElement>) => {
+        hasPendingStepRef.current = false;
         const input = event.currentTarget;
         if (onBlur) onBlur(event);
 
@@ -266,6 +276,7 @@ export default function CSSValueInput({
         event.preventDefault();
 
         input.value = nextValue;
+        hasPendingStepRef.current = true;
     };
 
     const handleKeyUp = (event: KeyboardEvent<InputElement>) => {
@@ -274,8 +285,11 @@ export default function CSSValueInput({
         // It is already false on the keyup of a key that ended the composition
         // (MDN, “keyup event”), which this takes for a plain key
         if (isIMEKeyEvent(event)) return;
-        // If this is the key up from ↑ or ↓ keys, time to handleSubmitValue
-        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        // only submit on ↑/↓ keyup when a keydown actually stepped the value
+        if (
+            hasPendingStepRef.current &&
+            (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+        ) {
             handleSubmitValue(event);
         }
     };
@@ -301,7 +315,7 @@ export default function CSSValueInput({
                     initialValue={value}
                     name={name}
                     onBlur={handleBlur}
-                    onChange={onChange}
+                    onChange={handleChange}
                     onFocus={onFocus}
                     onKeyDown={handleKeyDown}
                     onKeyUp={handleKeyUp}
