@@ -71,8 +71,8 @@ export function TripDates() {
 ### Key Props
 
 - **`onChange`**
-  (`(payload: { dateEnd?: null | string; dateStart: string }) => void`,
-  required): Called on each click on a day; see
+  (`(payload: { dateEnd?: null | string; dateStart: string }) => void`):
+  Called on each click on a day; see
   [What onChange reports](#what-onchange-reports).
 - **`isRange?`** (`boolean`, default `defaultDateEnd != null`): Pick a
   start and an end date rather than one date.
