@@ -640,17 +640,27 @@ function parseWholeJSON(text: string) {
 
 const hasTextContent = (text: string) => /\w/.test(text);
 
-// LLMs often demarcate the JSON part of the response with ``` or ```json
-const withoutFenceLine = (text: string) =>
-    text
-        .trim()
-        .replace(/^```(?:[a-z0-9]{1,9})?$/im, '')
-        .trim();
+// LLMs often demarcate the JSON part of the response with ``` or ```json. Only
+// the JSON’s own fences are taken off: the line that the preamble ends on (an
+// opening fence, with whatever follows it on its line) and the line that the
+// postscript starts with (a closing fence). A code block elsewhere in either
+// keeps its fences.
+const OPENING_FENCE_AT_END_REGEXP = /(?:^|\n)[ \t]*```[^`\n]*$/;
+const CLOSING_FENCE_AT_START_REGEXP = /^```[ \t]*(?:\n|$)/;
+
+const withoutOpeningFenceLine = (preamble: string) =>
+    preamble.trim().replace(OPENING_FENCE_AT_END_REGEXP, '').trim();
 
 // what follows the JSON is the postscript, less a comma that it starts with,
 // unless it has no content
 const toPostscript = (rest: string) =>
-    hasTextContent(rest) ? withoutFenceLine(rest.replace(/^\s*,/, '')) : '';
+    hasTextContent(rest)
+        ? rest
+              .replace(/^\s*,/, '')
+              .trim()
+              .replace(CLOSING_FENCE_AT_START_REGEXP, '')
+              .trim()
+        : '';
 
 const FENCED_CODE_BLOCK_REGEXP =
     /^([ \t]*)```(?:[a-z0-9_-]{1,20})?[ \t]*\n([\s\S]*?)\n\1```[ \t]*$/i;
@@ -1188,7 +1198,7 @@ export function parseAsJSON(text: string): ParsedResult {
         text = text.slice(notStart.length);
     }
     if (hasTextContent(lastPart)) searchPreamble += lastPart;
-    preamble = (reasoning + withoutFenceLine(searchPreamble)).trim();
+    preamble = (reasoning + withoutOpeningFenceLine(searchPreamble)).trim();
 
     // comments are no part of the JSON: read it without them (a number that a
     // comment follows is whole, as it is before anything else)
