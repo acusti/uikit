@@ -228,5 +228,8 @@ and `submit`.
 ## Caveats
 
 Pass each hook call its own function. Handlers are stored by function
-identity, so one function passed to two calls runs once per event, and
-unmounting either component removes it for both.
+identity. One function passed to two calls with the same `priority` runs
+once per event, and unmounting either component removes it for both. With
+different priorities it runs once for each priority, and unmounting one
+leaves it running at the other priority without its options, so an
+`ignoreUsedKeyboardEvents: false` there no longer applies.

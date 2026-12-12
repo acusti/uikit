@@ -87,7 +87,9 @@ you need.
 
 - **`{ href, css }`** in the server build, in dev, and in a client build
   without `stripClientCSS`. `css` is Vite’s own `?inline` output for the
-  file, processed and minified like any inlined CSS.
+  file, processed like any inlined CSS. A build minifies it when
+  `build.cssMinify` is on (by default it follows `build.minify` in a client
+  build and is on in a server build); in dev it isn’t minified.
 - **`{ href, url }`** in a client build with `stripClientCSS`. `url` is
   Vite’s `?url` asset of the same processed CSS.
 

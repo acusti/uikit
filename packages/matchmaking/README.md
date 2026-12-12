@@ -195,7 +195,8 @@ declare const getMatchScore: (
 
 Scores how well `item` matches `text`, from 0 to 1. It returns 1 for an
 exact match (ignoring case and whitespace around either string) and 0 when
-either string is empty. Note the order: the item first, then the text.
+one string is empty and the other isn’t. Two empty strings are an exact
+match and score 1. Note the order: the item first, then the text.
 
 - `item`: the string to score.
 - `text`: the search text.

@@ -36,6 +36,13 @@ later as an optional one, for the `optimize` option only. React isn’t a
 dependency: the generated components import `react/jsx-runtime` (or
 `react/jsx-dev-runtime` in dev) from your app.
 
+An optional peer dependency isn’t installed for you, so install
+`@oxvg/napi` yourself before you turn on `optimize`:
+
+```bash
+npm install --save-dev @oxvg/napi
+```
+
 ## Quick Start
 
 Add the plugin to your Vite config:

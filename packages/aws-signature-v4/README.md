@@ -9,9 +9,9 @@
 `aws-signature-v4` signs an HTTP request for AWS with [Signature Version
 4][aws sigv4] (SigV4): you give it the request’s URL, its fetch options and
 your AWS credentials, and it returns the headers to send, `authorization`
-included. It’s in maintenance mode: still published, but it’s a server-side
-request utility that’s no longer in use. It’s the signer behind
-[@acusti/appsync-fetch][].
+included. It’s in maintenance mode: still published and fixed for bugs and
+compatibility issues, but no longer under active development. It’s the
+signer behind [@acusti/appsync-fetch][].
 
 It has no dependencies and uses the built-in WebCrypto API, so it runs in
 Node 20 or later, browsers, Deno, Bun and workers. It signs requests with
@@ -34,8 +34,9 @@ npm install @acusti/aws-signature-v4
 
 ## Quick Start
 
-The region comes from the URL here, and the service defaults to
-`'appsync'`:
+With no `REGION` environment variable set, the region comes from the URL
+here (see [Region and service](#region-and-service)), and the service
+defaults to `'appsync'`:
 
 ```ts
 import { getHeadersWithAuthorization } from '@acusti/aws-signature-v4';

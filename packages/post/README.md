@@ -9,8 +9,8 @@
 `post` sends an HTTP request from Node with a fetch-like call and resolves
 with the parsed JSON response. It defaults to `POST` and takes a GraphQL
 `query` and `variables` in place of a body. It’s in maintenance mode: still
-published, but it’s a server-side request utility that’s no longer in use.
-It’s the transport behind [@acusti/appsync-fetch][].
+published and fixed for bugs and compatibility issues, but no longer under
+active development. It’s the transport behind [@acusti/appsync-fetch][].
 
 It runs on Node’s `http` and `https` modules, with no dependencies, so it
 doesn’t work in browsers or workers. For anything beyond a JSON request and

@@ -65,7 +65,8 @@ export function WidthField() {
   replaces its text each time it changes. See
   [How the value works](#how-the-value-works).
 - **`onSubmitValue`** (`(value: string) => unknown`, required): Called on
-  every blur and on releasing ↑/↓, even if the value didn’t change. See
+  blur, unless the text is turned away, and on releasing ↑/↓, even if the
+  value didn’t change. See
   [When onSubmitValue is called](#when-onsubmitvalue-is-called).
 - **`cssValueType`**
   (`'length' | 'angle' | 'time' | 'percent' | 'integer'`, default
@@ -94,10 +95,10 @@ Escape (see [Keyboard behavior](#keyboard-behavior)).
 
 ### When onSubmitValue is called
 
-- **On every blur**, whether or not the value changed. Enter and Escape
-  blur the input, as do Tab and clicking away. The text is normalized first
-  (see [Numbers and units](#numbers-and-units)). An empty input submits
-  `''` unless `allowEmpty` is `false`.
+- **On blur**, whether or not the value changed. Enter and Escape blur the
+  input, as do Tab and clicking away. The text is normalized first (see
+  [Numbers and units](#numbers-and-units)). An empty input submits `''`
+  unless `allowEmpty` is `false`.
 - **On the `keyup` of ↑ or ↓**, with the input’s text as it is. This skips
   normalization and `validator`, so text that isn’t a number, such as
   `abc`, is submitted unchanged.
@@ -146,8 +147,11 @@ a validator can’t turn away `10abc`, which becomes `10px`.
 - The text is selected when the input gets focus.
 
 ↑/↓ that an IME uses to move through its candidates are left to the IME.
-Your own `onKeyDown` and `onKeyUp` still receive them; skip them with
-[`isIMEKeyEvent`][] from `@acusti/input-text`.
+Your own `onKeyDown` and `onKeyUp` still receive them. Skip them with
+[`isIMEKeyEvent`][] from `@acusti/input-text`, which can return `false` on
+the `keyup` of a key that ended a composition; to skip that `keyup` too,
+note the `code` of each `keydown` it marks and skip the `keyup` with the
+same `code`.
 
 [`isIMEKeyEvent`]:
     https://github.com/acusti/uikit/tree/main/packages/input-text#isimekeyevent

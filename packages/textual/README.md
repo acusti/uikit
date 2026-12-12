@@ -52,10 +52,10 @@ getNameFromEmail('ada.lovelace@example.com'); // 'Ada Lovelace'
 ### Which letters count
 
 A letter here is an ASCII letter or digit, or a character from U+00C0 to
-U+017E (the letters of Latin-1 Supplement and Latin Extended-A). Text in
-other scripts is passed over: `capitalize` leaves it as it is, and
-`getInitials` finds no initials in a name of two or more words (for one
-word, see [Caveats](#caveats)).
+U+017E other than `×` (U+00D7) and `÷` (U+00F7): the letters of Latin-1
+Supplement and Latin Extended-A. Text in other scripts is passed over:
+`capitalize` leaves it as it is, and `getInitials` finds no initials in a
+name of two or more words (for one word, see [Caveats](#caveats)).
 
 ```ts
 import { capitalize, getInitials } from '@acusti/textual';
@@ -93,8 +93,9 @@ getInitials('martin luther king jr', 4); // 'MLKJ'
 
 A name with no space in it is read as one word, which gives its capital
 letters A–Z and its digits, cut to `maxLength`. A word with neither gives
-its first letter, uppercased. A name split only by tabs counts as one word
-too.
+its first letter, uppercased, when it has a letter in the sense of
+[Which letters count](#which-letters-count); for a word with none, see
+[Caveats](#caveats). A name split only by tabs counts as one word too.
 
 ```ts
 import { getInitials } from '@acusti/textual';
@@ -158,11 +159,15 @@ Returns `text` with the first letter of each word uppercased. See
 declare const getInitials: (name: string, maxLength?: number) => string;
 ```
 
-Returns the uppercase initials of `name`, or `''` if it has none. See
+Returns the uppercase initials of `name`, or `''` for an empty name or a
+name of two or more words with none (for a single word, see
+[Caveats](#caveats)). See
 [How getInitials picks initials](#how-getinitials-picks-initials).
 
 - `name`: the name to read. Whitespace around it is ignored.
-- `maxLength`: the most initials to return. Default `3`.
+- `maxLength`: the most initials to return. Default `3`. The cut counts
+  characters, and an initial can uppercase to two (`'ß'` gives `'SS'`), so
+  the result can be longer: `getInitials('ß', 1)` returns `'SS'`.
 
 ### getNameFromEmail
 

@@ -56,7 +56,8 @@ doesn’t fit fails the build and `catalog.test.ts`. It needs:
 - Anchor links in Quick Start that resolve to a heading in the README.
 
 The page links to the README’s `#api-reference` heading, falling back to
-`#api`, `#options`, `#plugin-options` or `#payload-options`.
+`#api`, `#options`, `#plugin-options` or `#payload-options`, and to
+`#readme`, the top of the README, when it has none of them.
 
 ## How it’s put together
 

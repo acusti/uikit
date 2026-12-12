@@ -8,8 +8,8 @@
 
 `appsyncFetch` sends a GraphQL request to an AWS AppSync API from Node,
 signed for IAM authorization with [SigV4][aws sigv4], and resolves with the
-parsed JSON response. It’s in maintenance mode: still published, but it’s a
-server-side request utility that’s no longer in use.
+parsed JSON response. It’s in maintenance mode: still published and fixed
+for bugs and compatibility issues, but no longer under active development.
 
 It’s [@acusti/post][] for the request plus [@acusti/aws-signature-v4][] for
 the signing, with no other dependencies, so it suits a Lambda that calls
@@ -60,12 +60,14 @@ const { data, errors } = await appsyncFetch<ListItemsQuery>(url, {
   JSON body. The other request options are post’s; see
   [Requests and responses](#requests-and-responses).
 - **`variables`** (`object`): The query’s variables.
-- **`accessKeyId`** (`string`, third argument): Defaults to
-  `AWS_ACCESS_KEY_ID`.
-- **`secretAccessKey`** (`string`, third argument): Defaults to
-  `AWS_SECRET_ACCESS_KEY`.
-- **`sessionToken`** (`string`, third argument): Defaults to
-  `AWS_SESSION_TOKEN`.
+- **`accessKeyId`** (`string`, third argument): If you leave it out, all
+  three credentials are read from `AWS_ACCESS_KEY_ID`,
+  `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`; see
+  [Credentials](#credentials).
+- **`secretAccessKey`** (`string`, third argument): Read from the
+  environment only when `accessKeyId` is left out.
+- **`sessionToken`** (`string`, third argument): For temporary credentials.
+  Read from the environment only when `accessKeyId` is left out.
 - **`region`** (`string`, third argument): Defaults to the `REGION`
   environment variable, then the region in the URL.
 
