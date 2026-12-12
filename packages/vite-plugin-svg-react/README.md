@@ -70,15 +70,15 @@ export function Header() {
 
 ### Key Options
 
-- **`svg.dimensions`** (`boolean`, default `true`): `false` removes `width`
-  and `height` from the root `<svg>`.
-- **`svg.icon`** (`boolean | number | string`, default `false`): Sets
+- **`svg.dimensions?`** (`boolean`, default `true`): `false` removes
+  `width` and `height` from the root `<svg>`.
+- **`svg.icon?`** (`boolean | number | string`, default `false`): Sets
   `width` and `height` to `1em` (`true`) or to the value you pass.
-- **`svg.svgProps`** (`Record<string, string>`): Default props for the root
-  `<svg>`.
-- **`optimize`** (`boolean | OptimizeOptions`, default `false`): Runs each
+- **`svg.svgProps?`** (`Record<string, string>`): Default props for the
+  root `<svg>`.
+- **`optimize?`** (`boolean | OptimizeOptions`, default `false`): Runs each
   SVG through OXVG before it becomes a component; needs `@oxvg/napi`.
-- **`optimize.exclude`** (`FilterPattern`): SVGs to leave as written when
+- **`optimize.exclude?`** (`FilterPattern`): SVGs to leave as written when
   `optimize` is on.
 
 ## Usage
@@ -351,7 +351,7 @@ import type { Plugin } from 'vite';
 export default function vitePluginSVGReact(options?: Options): Plugin;
 ```
 
-The default export. It checks its options when called and throws on any it
+`vitePluginSVGReact` checks its options when called and throws on any it
 doesn’t support (see [Options](#options)). With `optimize` on, it loads
 `@oxvg/napi` and checks the job list when Vite resolves its config, so a
 missing package or a job list OXVG rejects fails before any SVG loads.

@@ -50,18 +50,18 @@ export default defineConfig({
 
 ### Key Options
 
-- **`include`** (`FilterPattern`, default `/\.[jt]sx?$/`): Modules to
+- **`include?`** (`FilterPattern`, default `/\.[jt]sx?$/`): Modules to
   compile.
-- **`exclude`** (`FilterPattern`, default `/[/\\]node_modules[/\\]/`):
+- **`exclude?`** (`FilterPattern`, default `/[/\\]node_modules[/\\]/`):
   Modules to skip; wins over `include`.
-- **`compiler`** (`ReactCompilerOptions`): React Compiler options, by the
+- **`compiler?`** (`ReactCompilerOptions`): React Compiler options, by the
   same names as babel-plugin-react-compiler’s.
-- **`compiler.reportDiagnostics`** (`boolean`, default `false`): Prints
+- **`compiler.reportDiagnostics?`** (`boolean`, default `false`): Prints
   what the compiler skipped, and why, as build warnings.
-- **`compiler.panicThreshold`**
+- **`compiler.panicThreshold?`**
   (`'none' | 'critical_errors' | 'all_errors'`, default `'none'`): Which
   diagnostics fail the build.
-- **`memoize`** (`boolean`, default `true`): Reuses the result for a file
+- **`memoize?`** (`boolean`, default `true`): Reuses the result for a file
   whose content hasn’t changed.
 
 ## Usage

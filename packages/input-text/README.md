@@ -19,9 +19,10 @@ a rename field, a search box or a message composer. If you need a fully
 controlled `value`, or an attribute that isn’t in its props, use a native
 `<input>` (see [Caveats](#caveats)). It needs React 19.
 
-See the
-[Storybook documentation and examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-inputtext--docs)
-to try each prop.
+See it
+[in action, with usage](https://uikit.acusti.ca/packages/input-text/), or
+try its props in the
+[Storybook examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-inputtext--docs).
 
 ## Installation
 
@@ -62,21 +63,21 @@ export function NameField() {
 
 ### Key Props
 
-- **`initialValue`** (`string`, default `''`): The input’s value on mount,
+- **`initialValue?`** (`string`, default `''`): The input’s value on mount,
   and its new value each time the prop changes. See
   [Semi-controlled value](#semi-controlled-value).
-- **`onChangeValue`** (`(value: string) => unknown`): Called with the new
+- **`onChangeValue?`** (`(value: string) => unknown`): Called with the new
   value on each change, so a state setter can be passed directly.
-- **`multiLine`** (`boolean`, default `false`): Renders a `<textarea>` that
-  grows and shrinks to fit its text.
-- **`selectTextOnFocus`** (`boolean`, default `false`): Selects the whole
+- **`multiLine?`** (`boolean`, default `false`): Renders a `<textarea>`
+  that grows and shrinks to fit its text.
+- **`selectTextOnFocus?`** (`boolean`, default `false`): Selects the whole
   value when the input gets focus.
-- **`submitOnEnter`** (`boolean`, default `false`): Enter submits the form
+- **`submitOnEnter?`** (`boolean`, default `false`): Enter submits the form
   that owns the input and blurs it. See
   [Keyboard behavior](#keyboard-behavior).
-- **`discardOnEscape`** (`boolean`, default `false`): Escape puts back the
+- **`discardOnEscape?`** (`boolean`, default `false`): Escape puts back the
   last committed value and blurs the input.
-- **`doubleClickToEdit`** (`boolean`, default `false`): The input stays
+- **`doubleClickToEdit?`** (`boolean`, default `false`): The input stays
   read-only until it’s double-clicked, or focused and given an Enter.
 
 ## Usage
@@ -268,9 +269,6 @@ export type Props = AriaAttributes & {
         | 'url';
 };
 ```
-
-The default export. `Props` is also exported:
-`import InputText, { type Props } from '@acusti/input-text'`.
 
 - `initialValue`: the value on mount, and the new value whenever it
   changes. Default `''`. See

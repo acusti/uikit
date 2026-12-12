@@ -58,12 +58,12 @@ console.log(result.data?.country.native);
 
 - **`query`** (`string`): A GraphQL query, sent with `variables` as the
   JSON body. Pass `query` or `body`, not both.
-- **`variables`** (`object`): The query’s variables.
+- **`variables?`** (`object`): The query’s variables.
 - **`body`** (`string`): The request body as is, when there’s no `query`.
-- **`headers`** (`Record<string, string>`): Request headers. `content-type`
-  defaults to `application/json; charset=UTF-8`.
-- **`method`** (`string`, default `'POST'`): The HTTP method.
-- **`signal`** (`AbortSignal`): Aborts the request.
+- **`headers?`** (`Record<string, string>`): Request headers.
+  `content-type` defaults to `application/json; charset=UTF-8`.
+- **`method?`** (`string`, default `'POST'`): The HTTP method.
+- **`signal?`** (`AbortSignal`): Aborts the request.
 
 ## Usage
 

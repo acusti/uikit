@@ -72,11 +72,11 @@ you need.
 
 ### Key Options
 
-- **`stripClientCSS`** (`boolean`, default `false`): Leaves CSS text out of
-  the client build; the server build and the dev server always keep it.
-- **`prefix`** (`string`, default `''`): Put before every sheet’s href. A
+- **`stripClientCSS?`** (`boolean`, default `false`): Leaves CSS text out
+  of the client build; the server build and the dev server always keep it.
+- **`prefix?`** (`string`, default `''`): Put before every sheet’s href. A
   component library should set its own, such as `'@scope/ui/'`.
-- **`root`** (`string`, default Vite’s root): The directory each sheet’s
+- **`root?`** (`string`, default Vite’s root): The directory each sheet’s
   href is relative to. See [styleSheets](#stylesheets) for all three.
 
 ## Usage

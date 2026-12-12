@@ -21,11 +21,11 @@ doesn’t hide the other items, so it isn’t a filtering combobox; filter the
 list yourself if you need one.
 
 It needs a browser with the Popover API and CSS anchor positioning (see
-[Caveats](#caveats)). See the [storybook docs and demo][] to get a feel for
-what it can do.
+[Caveats](#caveats)).
 
-[storybook docs and demo]:
-    https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-Dropdown--docs
+See it [in action, with usage](https://uikit.acusti.ca/packages/dropdown/),
+or try its props in the
+[Storybook examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-Dropdown--docs).
 
 ## Installation
 
@@ -75,27 +75,27 @@ export default function FontWeightPicker() {
 
 ### Key Props
 
-- **`children`** (`ReactElement` or `[trigger, body]`, required): One child
-  is the body, with a generated trigger. With two, the first is the
-  trigger: text goes in a generated `<button>`, an element is used as is.
-  See [Triggers](#triggers).
-- **`onSubmitItem`** (`(item: Item) => void`): Called when the user picks
+- **`children`** (`ReactElement` or `[trigger, body]`): One child is the
+  body, with a generated trigger. With two, the first is the trigger: text
+  goes in a generated `<button>`, an element is used as is. See
+  [Triggers](#triggers).
+- **`onSubmitItem?`** (`(item: Item) => void`): Called when the user picks
   an item by click, Enter or Space; receives its `value`, `label`,
   `element`, `event` and submenu `path`.
-- **`value`** (`string | ItemValue`): The current value, matched against
+- **`value?`** (`string | ItemValue`): The current value, matched against
   each item’s `data-ukt-value`. The matching item is highlighted on open,
   and picking it again doesn’t call `onSubmitItem`.
-- **`label`** (`ReactNode`): Text shown in a `<label>` beside the trigger;
+- **`label?`** (`ReactNode`): Text shown in a `<label>` beside the trigger;
   it also names the trigger and the popup.
-- **`isSearchable`** (`boolean`, default `false`): Makes the trigger a text
-  input that highlights the best-matching item as you type. See
+- **`isSearchable?`** (`boolean`, default `false`): Makes the trigger a
+  text input that highlights the best-matching item as you type. See
   [Searchable and allowCreate](#searchable-and-allowcreate).
-- **`allowCreate`** (`boolean`, default `false`): Lets a searchable
+- **`allowCreate?`** (`boolean`, default `false`): Lets a searchable
   dropdown submit typed text that matches no item.
-- **`hasItems`** (`boolean`, default `true`): Set to `false` for a body
+- **`hasItems?`** (`boolean`, default `true`): Set to `false` for a body
   that’s a form or other controls rather than a list of items. See
   [Popover forms](#popover-forms).
-- **`keepOpenOnSubmit`** (`boolean`, default `!hasItems`): Keeps the
+- **`keepOpenOnSubmit?`** (`boolean`, default `!hasItems`): Keeps the
   dropdown open after an item is picked, e.g. for a multi-select.
 
 ## Usage
@@ -749,9 +749,9 @@ with your dropdown’s class:
 ### Dropdown
 
 ```ts
-function Dropdown(props: Props): JSX.Element;
+export default function Dropdown(props: Props): JSX.Element;
 
-type Props = {
+export type Props = {
     allowCreate?: boolean;
     allowEmpty?: boolean;
     children: ChildrenTuple | ReactElement;
@@ -783,7 +783,7 @@ type ChildrenTuple =
     | readonly [ReactNode, ReactNode];
 ```
 
-The default export. The dist `.d.ts` has the full JSDoc for each prop.
+The dist `.d.ts` has the full JSDoc for each prop.
 
 - `allowCreate`: let a text input submit text that matches no item. Default
   `false`. See [Searchable and allowCreate](#searchable-and-allowcreate).

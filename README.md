@@ -155,7 +155,7 @@ look:
    maintenance mode says so first.
 2. `## Installation`
 3. `## Quick Start`, ending with a `### Key Props`, `### Key Options` or
-   `### Key Exports` list
+   `### Key Exports` list, where an optional item’s name ends in `?`
 4. `## Usage`, with an H3 per topic
 5. `## API Reference`
 6. `## Caveats` and `## Upgrading`, when needed

@@ -134,10 +134,10 @@ type OutOfBounds = {
     top: boolean;
 };
 
-const useIsOutOfBounds: (element?: HTMLElement | null) => OutOfBounds;
+export default function useIsOutOfBounds(
+    element?: HTMLElement | null,
+): OutOfBounds;
 ```
-
-The default export.
 
 - `element`: the element to place. Pass `null` or `undefined` while there
   isn’t one.

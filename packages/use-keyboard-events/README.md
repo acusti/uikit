@@ -14,9 +14,12 @@ while focus stays where it was. When a key only matters while an element
 has focus, React’s own `onKeyDown` prop is enough.
 
 By default your handlers skip keys that a focused text field is using, so a
-shortcut doesn’t fire while someone types. The
-[Storybook docs](https://uikit.acusti.ca/storybook/?path=/docs/uikit-hooks-usekeyboardevents--docs)
-have a live demo.
+shortcut doesn’t fire while someone types.
+
+See it
+[in action, with usage](https://uikit.acusti.ca/packages/use-keyboard-events/),
+or try its props in the
+[Storybook examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-hooks-usekeyboardevents--docs).
 
 ## Installation
 
@@ -67,18 +70,18 @@ function EditorShortcuts({
 
 ### Key Options
 
-- **`onKeyDown`** (`(event: KeyboardEvent) => unknown`): Called for each
+- **`onKeyDown?`** (`(event: KeyboardEvent) => unknown`): Called for each
   `keydown` on the document. Return `false` to stop the handlers that would
   run after it.
-- **`onKeyUp`** (`(event: KeyboardEvent) => unknown`): The same for
+- **`onKeyUp?`** (`(event: KeyboardEvent) => unknown`): The same for
   `keyup`.
-- **`priority`** (integer from `-50` to `50`, default `0`): Higher runs
+- **`priority?`** (integer from `-50` to `50`, default `0`): Higher runs
   first. Fractional values never run; see
   [Priority and order](#priority-and-order).
-- **`ignoreUsedKeyboardEvents`** (`boolean`, default `true`): Skip this
+- **`ignoreUsedKeyboardEvents?`** (`boolean`, default `true`): Skip this
   hook’s handlers when the focused field is using the key; see
   [Keys a field is using](#keys-a-field-is-using).
-- **`onKeyPress`** (`(event: KeyboardEvent) => unknown`): The same for
+- **`onKeyPress?`** (`(event: KeyboardEvent) => unknown`): The same for
   `keypress`, an event browsers have deprecated; prefer `onKeyDown`.
 
 ## Usage
@@ -173,11 +176,11 @@ type Props = {
     priority?: number;
 };
 
-function useKeyboardEvents(props: Props): void;
+export default function useKeyboardEvents(props: Props): void;
 ```
 
-The default export. Each handler is registered while the component is
-mounted, and removed when it unmounts or the handler changes.
+Each handler is registered while the component is mounted, and removed when
+it unmounts or the handler changes.
 
 - `ignoreUsedKeyboardEvents`: skip this hook’s handlers for keys the
   focused field is using. Default `true`.
