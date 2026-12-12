@@ -8,9 +8,11 @@ TypeScript with no React dependency; `createStage` returns a store that
 fits React’s `useSyncExternalStore`.
 
 It’s an internal workspace package of this repo, not published to npm. In
-this repo, `packages/site` imports its types for the Playgrounds. Nothing
-uses the runtime yet, because the Stage page is switched off
-(`IS_STAGE_ENABLED` in `packages/site/src/router.ts`).
+this repo, `packages/site` imports its types for the Playgrounds, and the
+Playground’s component registry calls `isActionSpec` to tell an action from
+a plain prop value. Nothing uses the rest of the runtime yet, because the
+Stage page is switched off (`IS_STAGE_ENABLED` in
+`packages/site/src/router.ts`).
 
 ## Installation
 
@@ -138,9 +140,10 @@ differences:
   optional, or `{ clone: NodeRef }`, a deep copy of a node.
 
 `resolveOp(doc, template, { self, generateId })` turns a template into an
-`Op`. A template keeps the ids it gives, if they’re free, and gets
-generated ids for the rest; a clone gets a fresh id for itself and every
-descendant.
+`Op`. A template keeps the ids it gives and gets generated ids for the ones
+it leaves out; a clone gets a fresh id for itself and every descendant. An
+id that a template gives throws a `StageError` if another node already has
+it or it starts with `$`.
 
 ### Labels
 
@@ -276,9 +279,9 @@ nodes, and the redo tail from the first point where it would.
 
 `serialize` rejects with a `StageError`, rather than make a link
 `deserialize` would refuse, when the document at the cursor has more than
-`MAX_SERIALIZED_NODES` nodes, or when the state is over 4 MB before
-compression (for example, a prop holding a large data URL). The UI can then
-say the stage is too big to share.
+`MAX_SERIALIZED_NODES` nodes, or when the JSON it would compress, after the
+log is cut as above, is over 4 MB (for example, a prop holding a large data
+URL). The UI can then say the stage is too big to share.
 
 `deserialize(string, { generateId })` replays the log to recompute
 inverses, gives entries and groups fresh ids, so entry ids don’t survive a

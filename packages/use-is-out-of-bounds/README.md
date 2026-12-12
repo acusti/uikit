@@ -97,7 +97,7 @@ To decide, the hook reads the element’s computed `top` and `bottom` (or
 upward when its computed `top` is negative and its computed `bottom` is
 under half its height, or when `top` isn’t a length but `bottom` is. When
 it overflows the side it opens toward, the hook suggests the other side
-only if the overflow is more than 10 px, the other side has more than 40 px
+only if the overflow is at least 10 px, the other side has more than 40 px
 more room, and the element would overflow the other side by no more than
 three quarters as much. Otherwise the flags say to stay where it is.
 Because a flag stays set until this check turns it over, the result doesn’t

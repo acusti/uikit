@@ -16,8 +16,9 @@ parsing and matching text (including a forgiving JSON parser for LLM
 output), Vite plugins, and more. Developed for [Outlyne][], where every
 package not in maintenance mode runs in production._
 
-Each package has a page with live examples at [uikit.acusti.ca][], and the
-React components have stories in the [Storybook instance][].
+Each actively developed package has a page with live examples at
+[uikit.acusti.ca][], and the React components have stories in the
+[Storybook instance][].
 
 [uikit.acusti.ca]: https://uikit.acusti.ca/
 [outlyne]: https://outlyne.com
@@ -120,12 +121,15 @@ later one. Older versions rewrite `bun.lock`.
 
 ```bash
 bun install
-bun run build # builds every package in dependency order
-bun run dev   # starts Storybook (packages/docs) on port 6006
+bun run build    # builds every package but docs and site, in dependency order
+bun run buildall # builds every workspace, docs and site included
+bun run dev      # starts Storybook (packages/docs) on port 6006
 ```
 
-Storybook, the site and the tests of dependent packages import each
-package’s built `dist`, not its source. Rebuild after changing a package,
+An import by package name (`@acusti/<pkg>`) gets that package’s built
+`dist`, not its source. The site and the tests of dependent packages import
+this way, as do some of the stories (see the
+[docs README](packages/docs/README.md)). Rebuild after changing a package,
 with `bun run build` or, for one package,
 `bun run --filter '@acusti/<pkg>' build`.
 

@@ -323,7 +323,9 @@ composition, such as the Enter that commits it or the arrows that move
 through its candidates. It checks `event.nativeEvent.isComposing`, and on a
 `keydown` also `event.keyCode === 229`. A `keyup` has no `keyCode` of 229,
 and browsers set `isComposing` to `false` on the `keyup` of the key that
-ended a composition, so on that `keyup` it returns `false`.
+ended a composition, so on that `keyup` it returns `false`. A handler that
+acts on `keyup`, such as on ↑/↓, can note the `code` of each `keydown` that
+`isIMEKeyEvent` marks and skip the `keyup` with the same `code`.
 
 ```tsx
 import InputText, {

@@ -154,8 +154,9 @@ range mode.
 - **A range:** the first click calls
   `onChange({ dateEnd: null, dateStart })`. The second completes the range,
   swapping the two if the second day is earlier. A click after that starts
-  a new range. Between the clicks, the days between the first one and the
-  one under the mouse are highlighted.
+  a new range. Between the clicks, pointing at a later day highlights the
+  days between the first one and it; pointing at an earlier day highlights
+  none.
 
 ### Date-only strings are read as UTC
 
@@ -396,7 +397,8 @@ either; use `ComponentProps<typeof MonthCalendar>`.
   with the days between them marked `.is-selected`. They’re swapped if out
   of order, and can be in other months.
 - `dateEndPreview`: with no `dateEnd`, the days between `dateStart` and
-  this one are marked `.is-selected`.
+  this one are marked `.is-selected`, if this one is later. It isn’t
+  swapped like `dateEnd`.
 - `isRange`: adds `.is-range`, and calls `onChangeEndPreview` when the
   mouse enters a day.
 - `onChange`: called with a clicked day as the ISO time of its local
