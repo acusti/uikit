@@ -74,9 +74,9 @@ function SimpleDropdown() {
             onSubmitItem={({ value }) => setSelected(value)}
         >
             <ul>
-                <li data-ukt-item>Option 1</li>
-                <li data-ukt-item>Option 2</li>
-                <li data-ukt-item>Option 3</li>
+                <li data-ukt-value="Option 1">Option 1</li>
+                <li data-ukt-value="Option 2">Option 2</li>
+                <li data-ukt-value="Option 3">Option 3</li>
             </ul>
         </Dropdown>
     );
@@ -142,10 +142,11 @@ function AppMenu() {
   custom trigger and the second is the body. Mark selectable items with
   `data-ukt-item` or `data-ukt-value`.
 - **`value`** (`string | ItemValue`): The dropdown’s controlled value (a
-  bare string or [`ItemValue`](#item-types) `{ label, value }` pair). Marks
-  the matching item as selected when the menu opens (skipping
-  `onSubmitItem` if re-submitted), and sets the search input’s value when
-  `isSearchable` is true.
+  bare string matching an item’s `data-ukt-value`, or an
+  [`ItemValue`](#item-types) `{ label, value }` pair). Marks the matching
+  item as selected when the menu opens (skipping `onSubmitItem` if
+  re-submitted), and sets the search input’s value when `isSearchable` is
+  true.
 - **`onSubmitItem`** (`(payload: Item) => void`): Called when the user
   submits a leaf item by clicking or pressing Enter or Space. Receives an
   [`Item`](#item-types) with `{ value, label, element, event, path }`.

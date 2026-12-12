@@ -204,9 +204,10 @@ function findClosingParen(input, start) {
 }
 
 /**
- * Parses inline Markdown (`code`, **strong**, *em*, [links](url), [links][ref]),
- * rewrites relative links against `readmeBaseURL`, and rejects raw HTML tags
- * outside inline code so unsupported syntax never renders silently as text.
+ * Parses the inline Markdown subset used in Quick Start (`code`, **strong**,
+ * *em*, [links](url), [links][ref]), rewrites relative links against
+ * `readmeBaseURL`, and rejects raw HTML, autolinks, `_emphasis_`, nested
+ * formatting, and link titles.
  * @param {string} input
  * @param {{ anchors: Set<string>, brokenAnchors: Array<string>, readmeBaseURL: string, refs: Map<string, string> }} context
  */
@@ -293,7 +294,7 @@ export function parseInline(input, context) {
             const close = input.indexOf('**', index + 2);
             if (close > index + 2) {
                 const text = input.slice(index + 2, close);
-                if (/[`[\]*_]/.test(text)) {
+                if (/[`[\]*]/.test(text)) {
                     throw new Error(
                         `Unsupported nested formatting inside **…** in README Quick Start: **${text}**`,
                     );
@@ -309,7 +310,7 @@ export function parseInline(input, context) {
             const close = input.indexOf('*', index + 1);
             if (close > index + 1 && input[close - 1] !== ' ') {
                 const text = input.slice(index + 1, close);
-                if (/[`[\]*_]/.test(text)) {
+                if (/[`[\]*]/.test(text)) {
                     throw new Error(
                         `Unsupported nested formatting inside *…* in README Quick Start: *${text}*`,
                     );

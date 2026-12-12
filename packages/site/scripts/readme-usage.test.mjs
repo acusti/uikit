@@ -119,9 +119,15 @@ describe('parseInline', () => {
             /nested formatting/,
         );
         expect(() => parseInline('Read [a](./a.md "Title").', ctx)).toThrow(/link title/);
-        // snake_case identifiers and underscores inside inline code stay plain
-        expect(parseInline('Keep foo_bar_baz and _x with `code_` intact.', ctx)).toEqual([
-            { kind: 'text', text: 'Keep foo_bar_baz and _x with ' },
+        // snake_case identifiers (including inside **strong** / *em*) and underscores in code stay plain
+        expect(
+            parseInline('Keep **max_size**, *foo_bar*, and _x with `code_` intact.', ctx),
+        ).toEqual([
+            { kind: 'text', text: 'Keep ' },
+            { kind: 'strong', text: 'max_size' },
+            { kind: 'text', text: ', ' },
+            { kind: 'em', text: 'foo_bar' },
+            { kind: 'text', text: ', and _x with ' },
             { kind: 'code', text: 'code_' },
             { kind: 'text', text: ' intact.' },
         ]);
