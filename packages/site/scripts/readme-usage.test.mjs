@@ -107,6 +107,16 @@ describe('parseInline', () => {
             { kind: 'text', text: '.' },
         ]);
         expect(() => parseInline('Bad <span>html</span>.', ctx)).toThrow(/raw HTML/);
+        expect(() => parseInline('Visit <https://vite.dev>.', ctx)).toThrow(/autolink/);
+        expect(() => parseInline('Use _italic_ text.', ctx)).toThrow(/_emphasis_/);
+        expect(() => parseInline('Bold **`code`** here.', ctx)).toThrow(
+            /nested formatting/,
+        );
+        expect(() => parseInline('Read [a](./a.md "Title").', ctx)).toThrow(/link title/);
+        // snake_case identifiers stay plain text
+        expect(parseInline('Keep foo_bar_baz intact.', ctx)).toEqual([
+            { kind: 'text', text: 'Keep foo_bar_baz intact.' },
+        ]);
     });
 });
 
@@ -291,6 +301,17 @@ describe('parseReadmeUsage', () => {
         ].join('\n');
         expect(() => parseReadmeUsage(nested, BASE)).toThrow(/Nested list items/);
 
+        const nestedPlus = [
+            '## Quick Start',
+            '```ts',
+            'demo();',
+            '```',
+            '### Key Options',
+            '- **`mode`**: outer.',
+            '  + plus sub-item',
+        ].join('\n');
+        expect(() => parseReadmeUsage(nestedPlus, BASE)).toThrow(/Nested list items/);
+
         const nestedOrdered = [
             '## Quick Start',
             '```ts',
@@ -301,6 +322,21 @@ describe('parseReadmeUsage', () => {
             '  1. ordered sub-item',
         ].join('\n');
         expect(() => parseReadmeUsage(nestedOrdered, BASE)).toThrow(/Nested list items/);
+
+        for (const badMarker of ['+ **`other`**: desc.', '2. **`other`**: desc.']) {
+            const topLevelBad = [
+                '## Quick Start',
+                '```ts',
+                'demo();',
+                '```',
+                '### Key Options',
+                '- **`mode`**: outer.',
+                badMarker,
+            ].join('\n');
+            expect(() => parseReadmeUsage(topLevelBad, BASE)).toThrow(
+                /Unsupported list marker/,
+            );
+        }
 
         const trailing = [
             '## Quick Start',
@@ -313,5 +349,30 @@ describe('parseReadmeUsage', () => {
             'Trailing paragraph that should not glue to mode.',
         ].join('\n');
         expect(() => parseReadmeUsage(trailing, BASE)).toThrow(/Unexpected non-list/);
+    });
+
+    it('rejects unsupported block Markdown in Quick Start prose', () => {
+        const cases = [
+            '- a bullet list',
+            '> a blockquote',
+            '#### A sub-heading',
+            '~~~ts',
+            '    indentedCode();',
+        ];
+        for (const badLine of cases) {
+            const md = [
+                '## Quick Start',
+                badLine,
+                '',
+                '```ts',
+                'demo();',
+                '```',
+                '### Key Options',
+                '- **`mode`**: outer.',
+            ].join('\n');
+            expect(() => parseReadmeUsage(md, BASE), badLine).toThrow(
+                /Unsupported block Markdown/,
+            );
+        }
     });
 });
