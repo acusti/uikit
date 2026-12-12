@@ -94,17 +94,13 @@ need to keep each submitted value in state and pass it back. To set the
 input from elsewhere, pass a new `value`. Passing the same `value` again
 doesn’t undo what the user typed.
 
-Passing each submitted value back does change one thing: values stepped
-with ↑/↓ then count as committed, so Escape keeps them (see
-[Keyboard behavior](#keyboard-behavior)).
-
 ### When onSubmitValue is called
 
 - **On blur**, whether or not the value changed: from Tab, clicking away,
   Enter or Escape. The text is normalized first (see
   [Numbers and units](#numbers-and-units)). An empty input submits `''`
   unless `allowEmpty` is `false`. Escape discards the text before it blurs
-  the input, so it submits the value the input had, not what was typed.
+  the input, so it submits the last committed value, not what was typed.
 - **On the `keyup` of ↑ or ↓**, with the input’s text as it is. This skips
   normalization and `validator`, so text that isn’t a number, such as
   `abc`, is submitted unchanged.
@@ -144,12 +140,11 @@ a validator can’t turn away `10abc`, which becomes `10px`.
   the input, which calls `onSubmitValue`. The form is submitted first, so
   its `submit` handler reads the text as typed (`5`, not `5px`); use
   `onSubmitValue` for the normalized value.
-- **Escape** discards the edit: it puts back the committed value (`value`,
-  or the text when the input last lost focus, whichever is more recent),
-  then blurs the input, which calls `onSubmitValue` with that value. ↑/↓
-  submit without blurring, so Escape discards steps too: from `10px`, ↑ ↑
-  Escape submits `11px`, `12px`, then `10px`. If you pass each submitted
-  value back as `value`, the steps are committed and Escape keeps `12px`.
+- **Escape** discards the edit: it puts back the last committed value (the
+  last one passed to `onSubmitValue`, ↑/↓ steps included, or a newer
+  `value`), then blurs the input, which calls `onSubmitValue` with that
+  value. From `10px`, ↑ ↑ then typing `50` and Escape submits `11px`,
+  `12px`, then `12px`.
 - The text is selected when the input gets focus.
 
 ↑/↓ that an IME uses to move through its candidates are left to the IME.
