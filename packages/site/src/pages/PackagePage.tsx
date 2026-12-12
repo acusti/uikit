@@ -4,6 +4,8 @@ import { type CSSProperties, Fragment } from 'react';
 import { getPackageRepositoryURL } from '../../scripts/repository.mjs';
 import {
     getBuiltOn,
+    getBundleBadgeImageURL,
+    getBundleBadgePageURL,
     getGroup,
     getOutsideDependencies,
     getPackagesInGroup,
@@ -56,6 +58,19 @@ export default function PackagePage({ item }: Props) {
                         <p className="package-status">Maintenance</p>
                     ) : null}
                     <p className="package-pitch">{item.pitch}</p>
+                    {item.hasBundleSize ? (
+                        <a
+                            className="package-badge-link"
+                            href={getBundleBadgePageURL(item)}
+                        >
+                            <img
+                                alt={`Minified and gzipped bundle size for ${item.name}`}
+                                className="package-badge"
+                                height={24}
+                                src={getBundleBadgeImageURL(item)}
+                            />
+                        </a>
+                    ) : null}
                 </div>
                 <div aria-hidden className="package-composition">
                     <Shape

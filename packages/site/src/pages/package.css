@@ -117,6 +117,25 @@
     line-height: var(--leading-heading);
 }
 
+.package-badge-link {
+    display: inline-flex;
+    align-self: flex-start;
+    /* balance the space above (gap + pitch descender) with --gutter padding below */
+    margin-top: max(0px, calc(var(--gutter) - 1.25rem));
+    line-height: 0;
+
+    &:hover {
+        outline: var(--rule) solid var(--ink);
+        outline-offset: var(--rule);
+    }
+}
+
+.package-badge {
+    display: block;
+    width: auto;
+    height: 1.5rem;
+}
+
 .package-install {
     display: flex;
     flex-wrap: wrap;

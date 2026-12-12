@@ -7,6 +7,8 @@ import { parseReadmeUsage } from '../scripts/readme-usage.mjs';
 import { getPackageRepositoryURL } from '../scripts/repository.mjs';
 import {
     getBuiltOn,
+    getBundleBadgeImageURL,
+    getBundleBadgePageURL,
     getOutsideDependencies,
     getPackage,
     getPackagesInGroup,
@@ -140,5 +142,30 @@ describe('catalog', () => {
             ).toBe(true);
             expect(usage.keyItems.length, item.name).toBeGreaterThan(0);
         }
+    });
+
+    it('marks only packages with a browser bundle for minzip badges, matching their READMEs', () => {
+        for (const item of packages) {
+            const readme = readFileSync(
+                join(packagesDirectory, item.slug, 'README.md'),
+                'utf8',
+            );
+            const readmeHasMinzip = readme.includes(
+                `https://bundlebadge.acusti.ca/minzip/${item.name}`,
+            );
+            expect(item.hasBundleSize, item.name).toBe(readmeHasMinzip);
+        }
+        expect(getBundleBadgeImageURL(getPackage('dropdown')!)).toBe(
+            'https://bundlebadge.acusti.ca/minzip/@acusti/dropdown?style=bauhaus&color=magenta',
+        );
+        expect(getBundleBadgeImageURL(getPackage('parsing')!)).toBe(
+            'https://bundlebadge.acusti.ca/minzip/@acusti/parsing?style=bauhaus&color=yellow',
+        );
+        expect(getBundleBadgeImageURL(getPackage('sheets')!)).toBe(
+            'https://bundlebadge.acusti.ca/minzip/@acusti/sheets?style=bauhaus&color=cyan',
+        );
+        expect(getBundleBadgePageURL(getPackage('dropdown')!)).toBe(
+            'https://bundlebadge.acusti.ca/package/@acusti/dropdown',
+        );
     });
 });

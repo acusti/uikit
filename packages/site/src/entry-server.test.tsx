@@ -57,6 +57,25 @@ describe('render', () => {
         );
     });
 
+    it('renders themed minzip badges for front-end packages and omits them on Vite-only plugins', async () => {
+        const dropdownHTML = await render('/packages/dropdown/', {
+            bootstrapModules: ['/entry.js'],
+            modulePreloads,
+        });
+        expect(dropdownHTML).toContain(
+            'href="https://bundlebadge.acusti.ca/package/@acusti/dropdown"',
+        );
+        expect(dropdownHTML).toContain(
+            'src="https://bundlebadge.acusti.ca/minzip/@acusti/dropdown?style=bauhaus&amp;color=magenta"',
+        );
+
+        const pluginHTML = await render('/packages/vite-plugin-svg-react/', {
+            bootstrapModules: ['/entry.js'],
+            modulePreloads,
+        });
+        expect(pluginHTML).not.toContain('bundlebadge.acusti.ca');
+    });
+
     it('preloads the home page’s featured demos', async () => {
         expect(await getPreloads('/')).toEqual([
             'src/demos/interface/DropdownScenario.tsx',
