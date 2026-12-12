@@ -329,19 +329,25 @@ export function parseInline(input, context) {
         ) {
             let searchFrom = index + 1;
             while (searchFrom < input.length) {
-                const close = input.indexOf('_', searchFrom);
-                if (close === -1) break;
-                const after = input[close + 1];
-                if (
-                    close > index + 1 &&
-                    input[close - 1] !== ' ' &&
-                    (after == null || !/[\p{L}\p{N}_]/u.test(after))
-                ) {
-                    throw new Error(
-                        `Unsupported _emphasis_ in README Quick Start (use *emphasis*): ${input.slice(index, close + 1)}`,
-                    );
+                if (input[searchFrom] === '`') {
+                    const codeEnd = input.indexOf('`', searchFrom + 1);
+                    if (codeEnd === -1) break;
+                    searchFrom = codeEnd + 1;
+                    continue;
                 }
-                searchFrom = close + 1;
+                if (input[searchFrom] === '_') {
+                    const after = input[searchFrom + 1];
+                    if (
+                        searchFrom > index + 1 &&
+                        input[searchFrom - 1] !== ' ' &&
+                        (after == null || !/[\p{L}\p{N}_]/u.test(after))
+                    ) {
+                        throw new Error(
+                            `Unsupported _emphasis_ in README Quick Start (use *emphasis*): ${input.slice(index, searchFrom + 1)}`,
+                        );
+                    }
+                }
+                searchFrom += 1;
             }
         }
 
