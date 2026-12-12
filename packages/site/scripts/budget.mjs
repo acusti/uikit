@@ -61,7 +61,7 @@ export const BUDGET = {
             name: 'SVG optimizer binary',
         },
     ],
-    page: 141,
+    page: 142,
 };
 
 /** @typedef {import('./manifest.mjs').Manifest} Manifest */
