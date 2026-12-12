@@ -88,8 +88,9 @@ function SelectOnFocusInput() {
 - **`discardOnEscape`** (`boolean`, default `false`): Pressing Escape
   reverts to the last committed value and blurs the input.
 - **`submitOnEnter`** (`boolean`, default `false`): Pressing Enter submits
-  the enclosing form (Shift+Enter still inserts a newline when `multiLine`
-  is true).
+  the owning form via `requestSubmit()` (no submit button needed) and blurs
+  the input unless `keepFocusOnSubmit` is set (Shift+Enter still inserts a
+  newline when `multiLine` is true).
 
 ## API Reference
 

@@ -61,7 +61,9 @@ console.log(sorted); // ['apple', 'banana', 'date', 'cherry']
   `excludeMismatches: true` to drop poor matches.
 - **`getBestMatch`**
   (`({ items, text, excludeMismatches? }) => string | undefined`): Returns
-  only the top-ranked match from `items`, or `undefined` when none matches.
+  only the top-ranked match from `items`; returns `undefined` only when
+  `items` is empty or when `excludeMismatches: true` filters out every
+  item.
 
 ## API Reference
 

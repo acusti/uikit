@@ -8,7 +8,8 @@
 
 `useKeyboardEvents` is a React hook for document-level keyboard handlers
 layered by priority, with automatic handling of focused text inputs and
-same-origin iframes.
+direct-child same-origin iframes whose documents are available when a using
+component mounts.
 
 ## Installation
 
@@ -52,6 +53,9 @@ function Shortcuts({
 
 - **`onKeyDown`** (`(event: KeyboardEvent) => unknown`): Listener called on
   document `keydown` events; return `false` to prevent lower-priority
+  handlers from running.
+- **`onKeyPress`** (`(event: KeyboardEvent) => unknown`): Listener called
+  on document `keypress` events; return `false` to prevent lower-priority
   handlers from running.
 - **`onKeyUp`** (`(event: KeyboardEvent) => unknown`): Listener called on
   document `keyup` events; return `false` to stop propagation to lower

@@ -84,11 +84,13 @@ function DateRangePicker() {
 ### Key Props
 
 - **`onChange`**
-  (`(payload: { dateStart: string; dateEnd?: string }) => unknown`): Called
-  whenever the selected date or range changes, with ISO `YYYY-MM-DD`
-  strings.
-- **`isRange`** (`boolean`, default `false`): Enables selecting a start and
-  end date range with hover preview and automatic date swapping.
+  (`(payload: { dateStart: string; dateEnd?: null | string }) => void`,
+  required): Called whenever the selected date or range changes; dates are
+  ISO timestamps for the selected day’s local midnight, and `dateEnd` is
+  `null` while a range selection is incomplete.
+- **`isRange`** (`boolean`, default `defaultDateEnd != null`): Enables
+  selecting a start and end date range with hover preview and automatic
+  date swapping.
 - **`isTwoUp`** (`boolean`, default `false`): Renders two consecutive
   months side by side.
 - **`defaultDateStart`** (`Date | string | number`): Initial selected date

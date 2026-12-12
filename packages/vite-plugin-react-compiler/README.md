@@ -90,9 +90,9 @@ export default defineConfig({
   for the React Compiler pass.
 - **`exclude`** (`FilterPattern`, default `/[/\\]node_modules[/\\]/`):
   Modules skipped by the compiler pass.
-- **`compiler`** (`CompilerOptions`): Options forwarded verbatim to React
-  Compiler (`compilationMode`, `panicThreshold`, `target`,
-  `reportDiagnostics`, `environment`).
+- **`compiler`** (`CompilerOptions`): Non-callback React Compiler options
+  (`compilationMode`, `panicThreshold`, `target`, `reportDiagnostics`,
+  `environment`, and array-valued `sources`; see [Options](#options)).
 - **`memoize`** (`boolean`, default `true`): Caches transform results per
   module by content hash so multi-environment builds don’t recompile
   identical files.

@@ -74,16 +74,17 @@ function StyleEditor() {
 
 ### Key Props
 
-- **`value`** (`string | number`, required): The current CSS value, such as
-  `'100px'` or `'45deg'`.
+- **`value`** (`string`): The current CSS value, such as `'100px'` or
+  `'45deg'`.
 - **`onSubmitValue`** (`(value: string) => unknown`, required): Called when
   the user commits a valid value via Enter, blur, or arrow-key stepping.
 - **`cssValueType`**
   (`'length' | 'angle' | 'time' | 'percent' | 'integer'`, default
   `'length'`): Controls unit normalization and validation for the entered
   value.
-- **`unit`** (`string`, defaults by `cssValueType`): Default unit appended
-  when a bare number is entered (e.g. `'rem'` instead of `'px'`).
+- **`unit`** (`string`, defaults by `cssValueType`): Fallback unit added to
+  a bare number when the previously submitted value has no unit (e.g.
+  `'rem'` instead of `'px'`); otherwise the previous value’s unit is kept.
 - **`min`** (`number`): Lower numeric bound enforced on submit and arrow
   stepping.
 - **`max`** (`number`): Upper numeric bound enforced on submit and arrow

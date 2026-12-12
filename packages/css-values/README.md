@@ -69,7 +69,7 @@ const number = getCSSValueAsNumber('24px'); // 24
   Extracts the unit suffix (e.g. `'rem'`, `'deg'`) from a CSS value string.
 - **`getCSSValueAsNumber`** (`(value: string | number) => number`): Parses
   the leading numeric value from a CSS string.
-- **`getCSSTimeAsMilliseconds`** (`(value: string | number) => number`):
+- **`getMillisecondsFromCSSValue`** (`(value: string | number) => number`):
   Converts a CSS time value (`'250ms'`, `'0.5s'`) to milliseconds.
 
 ## API Reference
