@@ -45,29 +45,38 @@ type Props = { usage: PackageUsageData };
 
 export default function PackageUsageView({ usage }: Props) {
     const maxNameChars = Math.max(0, ...usage.keyItems.map((item) => item.name.length));
+    const codeBlocks = usage.blocks.filter((block) => block.kind === 'code');
 
     return (
         <>
             <Style sheet={codeSheet} />
             <Style sheet={usageSheet} />
             <div className="usage-body">
-                {usage.blocks.map((block, index) =>
-                    block.kind === 'paragraph' ? (
-                        // blocks are static build-time output
-                        // oxlint-disable-next-line react/no-array-index-key
-                        <p className="usage-prose" key={index}>
-                            {renderInline(block.content)}
-                        </p>
-                    ) : (
+                {usage.blocks.map((block, index) => {
+                    if (block.kind === 'paragraph') {
+                        return (
+                            // blocks are static build-time output
+                            // oxlint-disable-next-line react/no-array-index-key
+                            <p className="usage-prose" key={index}>
+                                {renderInline(block.content)}
+                            </p>
+                        );
+                    }
+                    const codeNumber = codeBlocks.indexOf(block) + 1;
+                    return (
                         <Highlighted
-                            aria-label="Usage example"
+                            aria-label={
+                                codeBlocks.length === 1
+                                    ? 'Usage example'
+                                    : `Usage example ${codeNumber}`
+                            }
                             className="usage-code"
                             // oxlint-disable-next-line react/no-array-index-key
                             key={index}
                             segments={block.segments}
                         />
-                    ),
-                )}
+                    );
+                })}
                 <div
                     className="usage-keys"
                     style={

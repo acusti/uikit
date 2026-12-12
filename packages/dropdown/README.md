@@ -159,8 +159,9 @@ function AppMenu() {
   dropdown open after an item is submitted, useful for multi-select menus.
 - **`openOnHover`** (`boolean`, default `false`): Opens the dropdown when
   the pointer enters the trigger instead of requiring a click.
-- **`label`** (`ReactNode`): Content shown in the default trigger when no
-  item is selected, or in a nested submenu’s trigger item.
+- **`label`** (`ReactNode`): Content rendered in a `<label>` beside a
+  top-level dropdown’s trigger, or as the trigger label for a nested
+  submenu.
 
 ## Layout Model
 
