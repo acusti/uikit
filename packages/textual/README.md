@@ -6,407 +6,183 @@
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/downloads-month/@acusti/textual)](https://npmx.dev/package/@acusti/textual)
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/updated/@acusti/textual)](https://npmx.dev/package/@acusti/textual)
 
-Utilities for transforming and formatting text (i.e. strings). These
-functions provide common text manipulation operations that are useful in UI
-development, from capitalizing text to extracting initials and parsing
-names from email addresses.
+`@acusti/textual` has three small functions for showing people’s names in a
+UI: `capitalize` uppercases the first letter of each word, `getInitials`
+picks the initials for an avatar, and `getNameFromEmail` turns an email
+address into a display name. They run anywhere JavaScript does, with no
+DOM.
+
+If you only need capitalized text on screen, CSS
+`text-transform: capitalize` may be enough; use `capitalize` when you need
+the string itself, e.g. to save it or to build initials from it. All three
+handle Latin script only (see [Which letters count](#which-letters-count)),
+so they don’t fit names written in Cyrillic, Greek, CJK or other scripts.
 
 ## Installation
 
 ```bash
 npm install @acusti/textual
-# or
-yarn add @acusti/textual
 ```
-
-## Key Features
-
-- **Tree-shakeable** - All functions are named exports for optimal bundling
-- **Zero dependencies** - Lightweight with no external dependencies
-- **TypeScript support** - Fully typed with comprehensive type definitions
-- **Pure functions** - No side effects, always return new values
-- **Unicode aware** - Handles international characters correctly
 
 ## Quick Start
 
-```js
+```ts
 import {
     capitalize,
     getInitials,
     getNameFromEmail,
 } from '@acusti/textual';
 
-// Capitalize text like CSS text-transform: capitalize
-const title = capitalize('hello world'); // => 'Hello World'
-
-// Extract initials from names
-const initials = getInitials('John Doe Smith'); // => 'JDS'
-
-// Parse display name from email
-const name = getNameFromEmail('john.doe@example.com'); // => 'John Doe'
+capitalize('hello world'); // 'Hello World'
+getInitials('Ada Lovelace'); // 'AL'
+getNameFromEmail('ada.lovelace@example.com'); // 'Ada Lovelace'
 ```
 
 ### Key Exports
 
-- **`capitalize`** (`(text: string) => string`): Capitalizes the first
-  letter of each word, matching CSS `text-transform: capitalize`.
+- **`capitalize`** (`(text: string) => string`): Uppercases the first
+  letter of each word, similar to CSS `text-transform: capitalize`.
 - **`getInitials`** (`(name: string, maxLength?: number) => string`):
-  Extracts uppercase initials from a name (defaults to `maxLength = 3`).
-- **`getNameFromEmail`** (`(email: string) => string`): Turns an email
-  address into a capitalized display name from its local part.
+  Returns up to `maxLength` (default 3) uppercase initials for a name.
+- **`getNameFromEmail`** (`(email: string) => string`): Turns the part of
+  an email address before the `@` into a capitalized display name.
+
+## Usage
+
+### Which letters count
+
+A letter here is an ASCII letter or digit, or a character from U+00C0 to
+U+017E other than `×` (U+00D7) and `÷` (U+00F7): the letters of Latin-1
+Supplement and Latin Extended-A. Text in other scripts is passed over:
+`capitalize` leaves it as it is, and `getInitials` finds no initials in a
+name of two or more words (for one word, see [Caveats](#caveats)).
+
+```ts
+import { capitalize, getInitials } from '@acusti/textual';
+
+capitalize('josé maría'); // 'José María'
+getInitials('ólafur arnalds'); // 'ÓA'
+
+capitalize('иван петров'); // 'иван петров'
+getInitials('Иван Петров'); // ''
+```
+
+### How capitalize differs from CSS
+
+`capitalize` is similar to `text-transform: capitalize`, not the same:
+
+- A word starts after whitespace, `.` or `-`, so `'hello.world'` becomes
+  `'Hello.World'` and `'mary-jane watson'` becomes `'Mary-Jane Watson'`.
+- It changes only the first letter of each word and never lowercases the
+  rest: `'iOS app'` becomes `'IOS App'`.
+- It uses `toLocaleUpperCase`, so a `'ß'` that starts a word becomes
+  `'SS'`, where CSS gives `'Ss'`.
+
+### How getInitials picks initials
+
+The name is trimmed first. A name with a space in it gives the first letter
+of each word (words split at whitespace, `.` and `-`), up to `maxLength`:
+
+```ts
+import { getInitials } from '@acusti/textual';
+
+getInitials('Mary-Jane Watson'); // 'MJW'
+getInitials('Dr. Martin Luther King Jr.'); // 'DML'
+getInitials('martin luther king jr', 4); // 'MLKJ'
+```
+
+A name with no space in it is read as one word, which gives its capital
+letters A–Z and its digits, cut to `maxLength`. A word with neither gives
+its first letter, uppercased, when it has a letter in the sense of
+[Which letters count](#which-letters-count); for a word with none, see
+[Caveats](#caveats). A name split only by tabs counts as one word too.
+
+```ts
+import { getInitials } from '@acusti/textual';
+
+getInitials('BigO'); // 'BO'
+getInitials('R2D2'); // 'R2D'
+getInitials('john'); // 'J'
+```
+
+### How getNameFromEmail builds a name
+
+It takes the text before the first `@` (or the whole string, if there’s no
+`@`), lowercases all of it, splits it at `.` and `+`, capitalizes each part
+and joins the parts with spaces. Only `.` and `+` separate words: a `-` or
+`_` stays in the name, though `capitalize` still starts a new word after a
+`-`.
+
+```ts
+import { getNameFromEmail } from '@acusti/textual';
+
+getNameFromEmail('JOHN.DOE@example.com'); // 'John Doe'
+getNameFromEmail('ada.lovelace+news@example.com'); // 'Ada Lovelace News'
+getNameFromEmail('jean-luc.picard@example.com'); // 'Jean-Luc Picard'
+getNameFromEmail('mary_jane@example.com'); // 'Mary_jane'
+getNameFromEmail('FDRoosevelt@example.com'); // 'Fdroosevelt'
+```
+
+### An avatar with initials
+
+```tsx
+import { getInitials, getNameFromEmail } from '@acusti/textual';
+
+type User = { avatarURL?: string; email: string; name?: string };
+
+export function UserAvatar({ user }: { user: User }) {
+    const displayName = user.name || getNameFromEmail(user.email);
+    return user.avatarURL ? (
+        <img alt={displayName} src={user.avatarURL} />
+    ) : (
+        <span aria-label={displayName} className="avatar" role="img">
+            {getInitials(displayName, 2)}
+        </span>
+    );
+}
+```
 
 ## API Reference
 
-### `capitalize(text: string): string`
+### capitalize
 
-Returns input text with equivalent formatting to the
-`text-transform: capitalize` CSS property. Capitalizes the first letter of
-each word.
-
-```js
-import { capitalize } from '@acusti/textual';
-
-capitalize('hello world'); // => 'Hello World'
-capitalize('iOS app development'); // => 'IOS App Development'
-capitalize('mary-jane watson'); // => 'Mary-Jane Watson'
-capitalize('hello.world'); // => 'Hello.World'
-capitalize(''); // => ''
+```ts
+declare const capitalize: (text: string) => string;
 ```
 
-**Parameters:**
+Returns `text` with the first letter of each word uppercased. See
+[How capitalize differs from CSS](#how-capitalize-differs-from-css).
 
-- `text` (string): The text to capitalize
+### getInitials
 
-**Returns:**
-
-- (string): The capitalized text
-
-### `getInitials(name: string, maxLength?: number): string`
-
-Extracts uppercase initials from the input string. For single words, uses
-uppercase letters and numbers. For multiple words, uses the first character
-of each word.
-
-```js
-import { getInitials } from '@acusti/textual';
-
-// Multiple words - first letter of each word
-getInitials('John Doe Smith'); // => 'JDS'
-getInitials('Mary-Jane Watson'); // => 'MJW'
-getInitials('Dr. Martin Luther King Jr.'); // => 'DMLKJ'
-
-// Single words - uppercase letters and numbers
-getInitials('iPhone'); // => 'PI'
-getInitials('iOS15'); // => 'IOS'
-getInitials('user123'); // => 'U'
-
-// Limit length
-getInitials('Very Long Name Here', 2); // => 'VL'
-getInitials('Single', 1); // => 'S'
-
-// Edge cases
-getInitials(''); // => ''
-getInitials('123'); // => ''
+```ts
+declare const getInitials: (name: string, maxLength?: number) => string;
 ```
 
-**Parameters:**
+Returns the uppercase initials of `name`, or `''` for an empty name or a
+name of two or more words with none (for a single word, see
+[Caveats](#caveats)). See
+[How getInitials picks initials](#how-getinitials-picks-initials).
 
-- `name` (string): The name to extract initials from
-- `maxLength` (number, optional): Maximum number of initials to return.
-  Defaults to 3
+- `name`: the name to read. Whitespace around it is ignored.
+- `maxLength`: the most initials to return. Default `3`. The cut counts
+  characters, and an initial can uppercase to two (`'ß'` gives `'SS'`), so
+  the result can be longer: `getInitials('ß', 1)` returns `'SS'`.
 
-**Returns:**
+### getNameFromEmail
 
-- (string): The uppercase initials
-
-### `getNameFromEmail(email: string): string`
-
-Converts an email address into a formatted display name by extracting the
-username part and treating `.` and `+` as space separators.
-
-```js
-import { getNameFromEmail } from '@acusti/textual';
-
-getNameFromEmail('john.doe@example.com'); // => 'John Doe'
-getNameFromEmail('mary.jane.watson@company.co.uk'); // => 'Mary Jane Watson'
-getNameFromEmail('user+tag@domain.com'); // => 'User Tag'
-getNameFromEmail('firstname.lastname+work@corp.com'); // => 'Firstname Lastname Work'
-
-// Handles edge cases
-getNameFromEmail('singlename@example.com'); // => 'Singlename'
-getNameFromEmail('user123@test.com'); // => 'User123'
-getNameFromEmail(''); // => ''
-getNameFromEmail('invalid-email'); // => 'Invalid Email'
+```ts
+declare const getNameFromEmail: (email: string) => string;
 ```
 
-**Parameters:**
+Returns a display name made from the part of `email` before the `@`, or
+`''` for an empty string. See
+[How getNameFromEmail builds a name](#how-getnamefromemail-builds-a-name).
 
-- `email` (string): The email address to extract a name from
+## Caveats
 
-**Returns:**
-
-- (string): The formatted display name
-
-## Usage Examples
-
-### User Profile Display
-
-```tsx
-import { getInitials, getNameFromEmail } from '@acusti/textual';
-
-function UserAvatar({ user }) {
-    const displayName = user.name || getNameFromEmail(user.email);
-    const initials = getInitials(displayName);
-
-    return (
-        <div className="user-avatar">
-            <div className="avatar-circle">
-                {user.avatar ? (
-                    <img src={user.avatar} alt={displayName} />
-                ) : (
-                    <span className="initials">{initials}</span>
-                )}
-            </div>
-            <span className="display-name">{displayName}</span>
-        </div>
-    );
-}
-```
-
-### Form Field Formatting
-
-```tsx
-import { capitalize } from '@acusti/textual';
-
-function NameInput({ value, onChange }) {
-    const handleBlur = (e) => {
-        // Auto-capitalize names when user finishes editing
-        const capitalized = capitalize(e.target.value.toLowerCase());
-        onChange(capitalized);
-    };
-
-    return (
-        <input
-            type="text"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onBlur={handleBlur}
-            placeholder="Enter full name"
-        />
-    );
-}
-```
-
-### Contact List
-
-```tsx
-import { getInitials, capitalize } from '@acusti/textual';
-
-function ContactCard({ contact }) {
-    const initials = getInitials(contact.name);
-    const formattedName = capitalize(contact.name);
-
-    return (
-        <div className="contact-card">
-            <div
-                className="contact-avatar"
-                style={{ backgroundColor: getAvatarColor(initials) }}
-            >
-                {initials}
-            </div>
-            <div className="contact-info">
-                <h3>{formattedName}</h3>
-                <p>{contact.email}</p>
-                <p>{contact.phone}</p>
-            </div>
-        </div>
-    );
-}
-
-// Helper function to generate consistent colors based on initials
-function getAvatarColor(initials) {
-    const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
-    const index = initials.charCodeAt(0) % colors.length;
-    return colors[index];
-}
-```
-
-### Email Suggestion
-
-```tsx
-import { getNameFromEmail, capitalize } from '@acusti/textual';
-
-function EmailSignup({ email, onNameSuggest }) {
-    const suggestedName = email ? getNameFromEmail(email) : '';
-
-    return (
-        <form>
-            <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email"
-            />
-
-            {suggestedName && (
-                <div className="name-suggestion">
-                    <p>Is your name {capitalize(suggestedName)}?</p>
-                    <button
-                        type="button"
-                        onClick={() =>
-                            onNameSuggest(capitalize(suggestedName))
-                        }
-                    >
-                        Yes, use this name
-                    </button>
-                </div>
-            )}
-        </form>
-    );
-}
-```
-
-### Team Member Directory
-
-```tsx
-import {
-    getInitials,
-    getNameFromEmail,
-    capitalize,
-} from '@acusti/textual';
-
-function TeamDirectory({ members }) {
-    return (
-        <div className="team-directory">
-            {members.map((member) => {
-                const displayName =
-                    member.name || getNameFromEmail(member.email);
-                const formattedName = capitalize(displayName);
-                const initials = getInitials(displayName);
-
-                return (
-                    <div key={member.id} className="team-member">
-                        <div className="member-avatar">
-                            {member.photo ? (
-                                <img
-                                    src={member.photo}
-                                    alt={formattedName}
-                                />
-                            ) : (
-                                <div
-                                    className="initials-avatar"
-                                    title={formattedName}
-                                >
-                                    {initials}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="member-info">
-                            <h3>{formattedName}</h3>
-                            <p className="role">
-                                {capitalize(member.role || 'team member')}
-                            </p>
-                            <p className="department">
-                                {capitalize(member.department || '')}
-                            </p>
-                        </div>
-                    </div>
-                );
-            })}
-        </div>
-    );
-}
-```
-
-### Comment System
-
-```tsx
-import { getInitials, getNameFromEmail } from '@acusti/textual';
-
-function CommentCard({ comment }) {
-    const authorName =
-        comment.author?.name ||
-        getNameFromEmail(comment.author?.email || '');
-    const authorInitials = getInitials(authorName);
-
-    return (
-        <div className="comment">
-            <div className="comment-avatar">
-                <span className="avatar-text">{authorInitials}</span>
-            </div>
-
-            <div className="comment-content">
-                <div className="comment-header">
-                    <span className="author-name">{authorName}</span>
-                    <time className="comment-date">
-                        {new Date(comment.createdAt).toLocaleDateString()}
-                    </time>
-                </div>
-
-                <p className="comment-text">{comment.text}</p>
-            </div>
-        </div>
-    );
-}
-```
-
-## Common Use Cases
-
-- **User avatars** - Generate initials for profile pictures
-- **Display names** - Create readable names from email addresses
-- **Form validation** - Auto-capitalize user input for consistency
-- **Contact lists** - Format names consistently across the application
-- **User onboarding** - Suggest display names during account creation
-- **Team directories** - Display member information uniformly
-- **Comment systems** - Show author names and initials
-- **Email templates** - Format recipient names properly
-
-## Best Practices
-
-### Input Sanitization
-
-Always validate input before processing:
-
-```js
-import { capitalize, getInitials } from '@acusti/textual';
-
-function safeCapitalize(input) {
-    if (typeof input !== 'string') return '';
-    return capitalize(input.trim());
-}
-
-function safeGetInitials(input, maxLength = 3) {
-    if (typeof input !== 'string') return '';
-    return getInitials(input.trim(), maxLength);
-}
-```
-
-### Internationalization
-
-The functions works fully with unicode characters where the concept of
-capitalization makes sense.
-
-```js
-import { capitalize } from '@acusti/textual';
-
-// Works with international characters
-capitalize('josé maría'); // => 'José María'
-capitalize('björk guðmundsdóttir'); // => 'Björk Guðmundsdóttir'
-capitalize('ælfgyva'); // => 'Ælfgyva'
-getInitials('ólafur arnalds'); // => 'ÓA'
-```
-
-### Performance
-
-All functions are optimized for performance and can handle large datasets:
-
-```js
-import { getInitials } from '@acusti/textual';
-
-// Efficient for processing large lists
-const userInitials = users.map((user) => ({
-    ...user,
-    initials: getInitials(user.name),
-}));
-```
+- Each function takes a string and throws a `TypeError` for anything else,
+  including `null` and `undefined`.
+- Don’t rely on what `getInitials` returns for a single word with no
+  capital letter A–Z that has digits or no Latin letters (such as
+  `'user123'` or `'Иван'`); it may change in a later version.

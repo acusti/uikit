@@ -6,84 +6,41 @@
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/downloads-month/@acusti/vite-plugin-svg-react)](https://npmx.dev/package/@acusti/vite-plugin-svg-react)
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/updated/@acusti/vite-plugin-svg-react)](https://npmx.dev/package/@acusti/vite-plugin-svg-react)
 
-A [Vite][] plugin that turns SVG files into typed React components:
+`vite-plugin-svg-react` is a [Vite][] plugin that turns an SVG file
+imported with `?react` into a typed React component. It takes the place of
+[vite-plugin-svgr][] on Vite 8 and later: instead of running [SVGR][]
+through Babel and esbuild, it writes each component module itself and
+compiles it with Vite’s own oxc transform. On Vite 7 or earlier, use
+vite-plugin-svgr.
 
-```tsx
-import Icon from './icon.svg?react';
-
-<Icon className="icon" aria-hidden />;
-```
-
-It was extracted from the build tooling of [Outlyne][], where it runs in
+The components render the same as SVGR’s, apart from
+[eight SVGR bugs](#differences-from-svgr) fixed here. The plugin has no
+dependencies; SVGO-style optimization with [OXVG][] is opt-in. It was
+extracted from the build tooling of [Outlyne][], where it runs in
 production.
 
 [vite]: https://vite.dev
-[outlyne]: https://outlyne.com
-
-## Why Vite ≥ 8 only?
-
-This plugin requires Vite 8 and is rolldown-native, on purpose. The Vite 8
-/ [rolldown-vite][] transition left no working [SVGR][] option:
-[vite-plugin-svgr][] runs its own esbuild transform to compile the JSX that
-SVGR emits, reintroducing esbuild into an otherwise oxc/rolldown pipeline.
-This plugin instead generates each component module directly and compiles
-it with Vite 8’s exported `transformWithOxc`, so SVG-to-React conversion is
-oxc/rolldown end to end: no esbuild fallback, no version matrix, no
-compatibility shims for older Vite versions. If you are on Vite < 8, use
-[vite-plugin-svgr][].
-
-[rolldown-vite]: https://vite.dev/guide/rolldown
-[svgr]: https://react-svgr.com
 [vite-plugin-svgr]: https://github.com/pd4d10/vite-plugin-svgr
-
-## Babel-free (and dependency-free)
-
-The plugin converts SVG to a React component module itself — parsing the
-SVG as XML and emitting the component as JSX source — instead of delegating
-to SVGR, which parses and re-prints the module through Babel. Attribute
-conversion matches what SVGR produced (kebab-case presentation attributes
-to camelCase, `class` → `className`, `xlink:*`/`xml:*` to their React prop
-names, `data-*`/`aria-*` passed through, `style` strings to style objects),
-so the rendered components are the same, apart from the SVGR bugs fixed
-below. What consumers get out of it:
-
-- **Zero dependencies:** no `@svgr/*` and no `@babel/*` in the dependency
-  tree, which removes dozens of packages from a typical install.
-- **Fast cold transforms:** emitting the module as a string takes
-  microseconds, and compiling it with oxc takes about a millisecond, so the
-  first `.svg?react` import costs single-digit milliseconds instead of the
-  hundreds of milliseconds it takes to load and warm up a Babel pipeline.
-- **Eight SVGR conversion bugs fixed:** CDATA sections are preserved rather
-  than dropped; `px` values inside a `style` attribute stay strings (SVGR
-  stripped the unit, and React only adds it back to the CSS properties that
-  take one, so `line-height: 20px` became a multiplier of 20 and
-  `--gap: 6px` a bare `6`); semicolons inside `url(…)` and inside CSS
-  comments no longer truncate a style value, and the comments themselves
-  are removed rather than left in as invalid CSS; attribute values
-  containing double quotes no longer emit invalid JSX; whitespace between
-  the children of a text-content element survives, so
-  `<tspan>A</tspan> <tspan>B</tspan>` still renders “A B” rather than “AB”;
-  a boolean attribute such as `hidden`, or `disabled` on HTML inside
-  `<foreignObject>`, is no longer dropped when its value is empty
-  (`hidden=""`) or `0` (SVGR passed React `""` or `0`, which React reads as
-  false for a boolean attribute); and other attribute values become numbers
-  only when that round-trips, so `id="001"` stays `001` rather than turning
-  into `1` and breaking the `<use href="#001">` pointing at it.
-
-[SVGO][]-style optimization is available as an opt-in: the `optimize`
-option below runs each SVG through [OXVG][] — the Rust, SVGO-compatible SVG
-toolchain — ahead of component generation. Its dependency is optional, so
-the default install stays dependency-free.
-
-[svgo]: https://github.com/svg/svgo
+[svgr]: https://react-svgr.com
 [oxvg]: https://github.com/noahbald/oxvg
+[outlyne]: https://outlyne.com
 
 ## Installation
 
 ```bash
 npm install --save-dev @acusti/vite-plugin-svg-react
-# or
-yarn add --dev @acusti/vite-plugin-svg-react
+```
+
+It needs Vite 8 or later as a peer dependency, and `@oxvg/napi` 0.0.10 or
+later as an optional one, for the `optimize` option only. React isn’t a
+dependency: the generated components import `react/jsx-runtime` (or
+`react/jsx-dev-runtime` in dev) from your app.
+
+An optional peer dependency isn’t installed for you, so install
+`@oxvg/napi` yourself before you turn on `optimize`:
+
+```bash
+npm install --save-dev @oxvg/napi
 ```
 
 ## Quick Start
@@ -100,9 +57,8 @@ export default defineConfig({
 });
 ```
 
-Then import SVG files with the `?react` query suffix to get a React
-component. The default export spreads its props onto the root `<svg>`
-element:
+Then import an SVG file with `?react`. The component spreads its props onto
+the root `<svg>` element:
 
 ```tsx
 import Logo from './logo.svg?react';
@@ -112,118 +68,72 @@ export function Header() {
 }
 ```
 
-Note that React isn’t a dependency or peer dependency of this package: the
-emitted components import `react/jsx-runtime` (or `react/jsx-dev-runtime`
-in dev), which your app provides.
-
 ### Key Options
 
-- **`svg`**
-  (`{ dimensions?: boolean; icon?: boolean | string | number; svgProps?: Record<string, string> }`):
-  Shapes the generated `<svg>` element: strip `width`/`height` with
-  `dimensions: false`, size to `1em` with `icon: true`, or attach default
-  props with `svgProps`.
-- **`optimize`** (`boolean | OptimizeOptions`, default `false`): Runs each
-  SVG through OXVG before converting it to a React component (requires the
-  optional `@oxvg/napi` peer; see [`optimize`](#optimize)).
+- **`svg.dimensions?`** (`boolean`, default `true`): `false` removes
+  `width` and `height` from the root `<svg>`.
+- **`svg.icon?`** (`boolean | number | string`, default `false`): Sets
+  `width` and `height` to `1em` (`true`) or to the value you pass.
+- **`svg.svgProps?`** (`Record<string, string>`): Default props for the
+  root `<svg>`.
+- **`optimize?`** (`boolean | OptimizeOptions`, default `false`): Runs each
+  SVG through OXVG before it becomes a component; needs `@oxvg/napi`.
+- **`optimize.exclude?`** (`FilterPattern`): SVGs to leave as written when
+  `optimize` is on.
 
-## TypeScript
+## Usage
+
+### TypeScript
 
 The package ships a `client.d.ts` that types `*.svg?react` imports as
-`React.FC<React.SVGProps<SVGSVGElement>>`. Wire it up either via the
-`types` field in your tsconfig:
-
-```json
-{
-    "compilerOptions": {
-        "types": ["@acusti/vite-plugin-svg-react/client"]
-    }
-}
-```
-
-Or via a triple-slash directive in a `.d.ts` file that’s included in your
-project (e.g. `src/vite-env.d.ts`):
+`React.FC<React.SVGProps<SVGSVGElement>>`. Reference it from a `.d.ts` file
+in your project, such as the `src/vite-env.d.ts` Vite’s templates create:
 
 ```ts
 /// <reference types="@acusti/vite-plugin-svg-react/client" />
 ```
 
-## Options
+Or add it to `types` in your tsconfig, next to the other global types you
+use, such as `vite/client`. A `types` list replaces TypeScript’s default
+set rather than adding to it:
 
-The plugin takes an optional options object with two properties:
-`optimize`, documented below, and `svg`, which shapes the generated `<svg>`
-element. `svg` supports a deliberately small subset of the [SVGR
-options][svgr options], with the same names and semantics:
-
-```ts
-svgReact({
-    svg: {
-        icon: true,
-        svgProps: { role: 'img' },
-    },
-});
+```json
+{
+    "compilerOptions": {
+        "types": ["vite/client", "@acusti/vite-plugin-svg-react/client"]
+    }
+}
 ```
 
-- `dimensions: false` removes `width`/`height` from the root `<svg>`, and
-  wins over `icon` if you set both
-- `icon` sets `width`/`height` to `1em` (`true`) or to the value you pass,
-  and does nothing alongside `dimensions: false`
-- `svgProps` adds extra props to the root `<svg>` (string values, or
-  `{expression}` strings inserted verbatim)
+### How `optimize` changes ids
 
-### `optimize`
+`optimize: true` runs OXVG’s default preset plus `prefixIds`. Ids are
+minified and prefixed with the file’s base name and a 4-character hash of
+its path relative to the Vite root, so they stay unique when several
+components are on one page and come out the same on every machine:
 
-Off by default. Set `optimize: true` to run each SVG through OXVG before
-it’s converted to a component:
-
-```
-npm install --save-dev @oxvg/napi
-```
-
-```ts
-svgReact({ optimize: true });
-```
-
-`@oxvg/napi` is an optional peer dependency: install it (0.0.10 or later)
-to use `optimize`. The plugin stays dependency-free if you don’t.
-Optimization runs on the raw SVG source, so the rest of the pipeline is
-unchanged by it.
-
-`optimize: true` runs OXVG’s default preset, which leaves `viewBox` alone
-(unlike SVGO’s `preset-default`), plus `prefixIds`. Ids come out minified
-and prefixed with the file’s base name and a 4-character hash of its path
-relative to the vite root, so they stay unique when components are inlined
-together and come out the same on every machine:
-
-```
-// src/icons/arrow.svg, as authored
+```xml
+<!-- src/icons/arrow.svg, as written -->
 <linearGradient id="arrowGradient">…</linearGradient>
-<path fill="url(#arrowGradient)"/>
+<path fill="url(#arrowGradient)" />
 
-// optimized
+<!-- optimized -->
 <linearGradient id="arrow-58f3_a">…</linearGradient>
-<path fill="url(#arrow-58f3_a)"/>
+<path fill="url(#arrow-58f3_a)" />
 ```
 
-Every reference inside the file — `href="#…"`, `url(#…)`, `aria-labelledby`
-— is rewritten to match. Class names are left as you wrote them, with one
-exception: a class the SVG’s own `<style>` element styles is folded into a
-`style` attribute and dropped (`inlineStyles`, see the end of this
-section).
-
-To avoid issues, don’t reference an id inside an SVG from outside it (app
-CSS, `getElementById`, an `aria-labelledby` on another element). An `id`
-that isn’t referenced anywhere else in the file is removed, and the
-minified part isn’t stable — which id becomes `a` depends on the order of
-references in the file, so an edit to the SVG can reassign it. For an id
-the rest of your app needs, put it on the component instead. Props spread
-onto the root `<svg>`, so an `id` prop lands there, and everything inside
-is reachable from it by class:
+Every reference inside the file (`href="#…"`, `url(#…)`, `aria-labelledby`)
+is rewritten to match. An id that nothing else in the file references is
+removed, and which id becomes `a` depends on the order of references, so an
+edit to the SVG can reassign it. So don’t reference an SVG’s inner ids from
+outside it (app CSS, `getElementById`, an `aria-labelledby` on another
+element). Put the id on the component instead, since props land on the root
+`<svg>`, and reach inside by class:
 
 ```tsx
 import Hero from './hero.svg?react';
 
-function Banner() {
+export function Banner() {
     return <Hero id="hero-art" />;
 }
 ```
@@ -234,54 +144,44 @@ function Banner() {
 }
 ```
 
-If an SVG’s ids have to stay as authored, leave `cleanupIds` out and pass
-the rest of the preset as `jobs`:
+To keep an SVG’s ids as written, `exclude` it, or run the preset without
+`cleanupIds` (see [Customizing the job list](#customizing-the-job-list)).
+
+### Customizing the job list
+
+`optimize.jobs` is handed to OXVG’s `optimise` as is. It’s the complete
+list of optimizations to run, not overrides on a preset, so
+`{ jobs: { collapseGroups: true } }` runs that one job and nothing else. To
+start from the default preset, build the list with OXVG’s `extend`, which
+only adds; drop a job by leaving it out:
 
 ```ts
+import svgReact from '@acusti/vite-plugin-svg-react';
 import { extend } from '@oxvg/napi';
 
-// the default preset minus cleanupIds
-const { cleanupIds, ...jobs } = extend('Default');
+// the default preset, minus cleanupIds, with removeDesc removing every <desc>
+const { cleanupIds, ...jobs } = extend('Default', {
+    removeDesc: { removeAny: true },
+});
 
 svgReact({ optimize: { jobs } });
 ```
 
-Or keep the default and leave those files out of the pass. An object form
-of the option takes `include` and `exclude` patterns — a glob, a RegExp, or
-an array of either, matched with Vite’s `createFilter` against each SVG’s
-path relative to the vite root (`icons/star.svg`), for RegExps and globs
-alike — alongside the `jobs` to run. Each is optional: with no `jobs`, the
-default preset runs; with no `include`, every SVG that `exclude` doesn’t
-match is optimized. Excluded SVGs still become components, just from their
-source as written:
+`jobs` is typed as `object` rather than OXVG’s `Jobs`, so that this
+package’s types don’t depend on an optional package. To check a list you
+write by hand, add `satisfies Jobs` (imported from `@oxvg/napi`):
+`{ jobs: { collapseGroups: true } satisfies Jobs }`. OXVG also rejects a
+job name it doesn’t know, so a misspelled job fails the build, naming the
+key.
+
+The plugin manages `prefixIds`. A job list with `cleanupIds` gets the same
+per-file `prefixIds` as `optimize: true` unless it has its own, and a list
+without `cleanupIds` isn’t prefixed. In a `prefixIds` of your own, a
+`prefix` of `{ type: 'Default' }` resolves to that same per-file prefix, so
+this is the default preset with class names prefixed too:
 
 ```ts
-svgReact({
-    optimize: {
-        exclude: ['src/illustrations/**', /\.animated\.svg$/],
-        include: 'src/**',
-    },
-});
-```
-
-`jobs` is handed to OXVG’s `optimise` as-is. An OXVG job list is the
-complete list of the optimizations to run, not a set of overrides on top of
-a preset, so this one runs a single optimization and nothing else:
-
-```ts
-svgReact({ optimize: { jobs: { collapseGroups: true } } });
-```
-
-The plugin owns one key in the list, `prefixIds`. A job list with
-`cleanupIds` gets the per-file `prefixIds` that `optimize: true` uses
-unless it brings its own, so a customized preset stays as collision-safe as
-the default one, and a list without `cleanupIds` isn’t prefixed. In a
-`prefixIds` of your own, a `prefix` of `{ type: 'Default' }` — which is
-meaningless to `optimise` without a path — resolves to that same per-file
-prefix, so this is the default preset with `prefixIds` also prefixing class
-names:
-
-```ts
+import svgReact from '@acusti/vite-plugin-svg-react';
 import { extend } from '@oxvg/napi';
 
 svgReact({
@@ -301,207 +201,225 @@ svgReact({
 A `prefix` of `{ type: 'Prefix', prefix: 'app' }` or `{ type: 'None' }` is
 left alone.
 
-For the default preset with a change to it, build the job list with OXVG’s
-own `extend`:
+### What the default preset removes
+
+- **Classes styled by the SVG’s own `<style>`:** `inlineStyles` folds each
+  rule into a `style` attribute and drops the `class` it matched. That’s
+  usually a generated name like `.cls-1`, but if your app’s CSS styles the
+  same class, leave `inlineStyles` out.
+- **`hidden` and other boolean attributes:** `removeUnknownsAndDefaults`
+  removes `hidden` and `inert` from SVG elements whatever their value, and
+  `removeEmptyAttrs` removes empty attributes such as `hidden=""` or
+  `controls=""` on a `<video>` inside `<foreignObject>`. To keep them,
+  leave `removeEmptyAttrs` out and set `unknownAttrs: false` on
+  `removeUnknownsAndDefaults`.
+- **Whitespace between `<tspan>` elements:** OXVG drops whitespace-only
+  text between the children of a `<text>`, so
+  `<tspan>A</tspan> <tspan>B</tspan>` renders “AB”. This happens with any
+  job list, so `exclude` SVGs with text split across spans.
 
 ```ts
+import svgReact from '@acusti/vite-plugin-svg-react';
 import { extend } from '@oxvg/napi';
+
+// the default preset, keeping boolean attributes
+const { removeEmptyAttrs, removeUnknownsAndDefaults, ...jobs } =
+    extend('Default');
 
 svgReact({
     optimize: {
-        jobs: extend('Default', { removeDesc: { removeAny: true } }),
-    },
-});
-```
-
-`extend` only adds, so drop a job by leaving it out of the object you pass:
-
-```ts
-import { extend } from '@oxvg/napi';
-
-// the default preset minus inlineStyles
-const { inlineStyles, ...jobs } = extend('Default');
-
-svgReact({ optimize: { jobs } });
-```
-
-`jobs` is typed as a plain object rather than as OXVG’s `Jobs`, so that
-this package’s types don’t reference a dependency most installs won’t have.
-For a typed job list, annotate it where you write it:
-
-```ts
-import type { Jobs } from '@oxvg/napi';
-
-svgReact({
-    optimize: { jobs: { removeDesc: { removeAny: true } } satisfies Jobs },
-});
-```
-
-OXVG rejects a job name it doesn’t recognize, so a misspelled job fails the
-build, naming the key; `satisfies Jobs` catches it in your editor first.
-Two more things about OXVG itself:
-
-1. `inlineStyles`, in the default preset, folds a rule from an SVG’s own
-   `<style>` element into a `style` attribute and drops the `class` that
-   matched it — usually a generated name like `.cls-1`, but if you style by
-   class name from your app’s CSS and the SVG carries its own rule for that
-   class, leave `inlineStyles` out as above.
-2. Two jobs in the default preset remove boolean attributes:
-   `removeUnknownsAndDefaults` removes `hidden` and `inert` from SVG
-   elements whatever their value, since they aren’t SVG attributes, and
-   `removeEmptyAttrs` removes empty ones, such as `hidden=""` or
-   `controls=""` on a `<video>` inside `<foreignObject>`. To keep them,
-   leave `removeEmptyAttrs` out and turn off the `unknownAttrs` part of
-   `removeUnknownsAndDefaults`, or `exclude` the files that use them:
-
-    ```ts
-    import { extend } from '@oxvg/napi';
-
-    const { removeEmptyAttrs, removeUnknownsAndDefaults, ...jobs } =
-        extend('Default');
-
-    svgReact({
-        optimize: {
-            jobs: {
-                ...jobs,
-                removeUnknownsAndDefaults: {
-                    ...removeUnknownsAndDefaults,
-                    unknownAttrs: false,
-                },
+        jobs: {
+            ...jobs,
+            removeUnknownsAndDefaults: {
+                ...removeUnknownsAndDefaults,
+                unknownAttrs: false,
             },
         },
-    });
-    ```
+    },
+});
+```
 
-#### SVG files the `optimize` option rejects
+### SVG files `optimize` rejects
 
-This plugin’s own parser is deliberately tolerant of markup that real SVG
-files contain but XML rejects. OXVG’s parser runs first and isn’t, so
-turning `optimize` on narrows what builds. Each case fails loudly, naming
-the file and the line, and each still builds with `optimize` off:
+The plugin’s own parser accepts markup that real SVG files contain but XML
+doesn’t allow. OXVG’s parser runs first and is strict, so turning on
+`optimize` narrows what builds. These fail the build, naming the file and
+line, and build fine with `optimize` off:
 
-- **A doctype whose internal subset declares entities the root element
-  references** — how classic Illustrator (10–CS4) wrote its Adobe
-  namespaces. OXVG rejects any document with a DTD, so the prolog is
-  blanked before it gets there, and the references outlive it:
+- **A doctype that declares entities the root element uses**, as classic
+  Illustrator (10 to CS4) wrote its namespaces:
   `unknown entity reference 'ns_extend'`.
-- **An unknown entity name** anywhere, such as the HTML-only `&nbsp;`,
-  which XML doesn’t define. Without `optimize` these pass through
-  literally; with it, `unknown entity reference 'nbsp'`.
-- **A minimized attribute** (`<svg hidden>`), which is legal inline in HTML
-  but not in XML. Without `optimize` it means what it does in HTML, and
-  renders as `<svg hidden="">`; with it, `expected '=' not '>'`. Once
-  normalized to `hidden=""` it builds, but the default preset then removes
-  it (see item 2 above).
+- **An entity XML doesn’t define**, such as `&nbsp;`:
+  `unknown entity reference 'nbsp'`. Without `optimize` it passes through
+  as written.
+- **An attribute with no value** (`<svg hidden>`), legal in HTML but not in
+  XML: `expected '=' not '>'`. Without `optimize` it renders as
+  `hidden=""`.
 
-If you hit one of these, it’s the option and not your file: normalize the
-SVG once (`svgo`, or any XML formatter) or don’t use the `optimize` option.
+Normalize the file once (with `svgo` or any XML formatter), or `exclude`
+it.
 
-Two inputs don’t fail loudly: they crash OXVG (as of `@oxvg/napi` 0.0.10),
-and because it runs in Vite’s own process, the dev server or the build goes
-down with it, with no error naming the file:
+Two inputs crash OXVG instead (as of `@oxvg/napi` 0.0.10), taking the dev
+server or build down with no error naming the file: path data with
+coordinates after a `Z` and no command letter (`d="M0 0L1 1Z 2 2 3 3"`),
+which OXVG runs out of memory on, and nesting on the order of 20,000 levels
+deep. If Vite exits with no error after you add or change an SVG, `exclude`
+that file. Browsers ignore coordinates after a `Z` with no command, so
+deleting them doesn’t change the drawing.
 
-- **Coordinates after a closepath** with no command letter, such as
-  `d="M0 0L1 1Z 2 2 3 3"`. That path data is invalid (after `Z` the next
-  thing must be a command), and browsers draw only what comes before it,
-  but OXVG runs out of memory on it instead of rejecting it.
-- **Extremely deep nesting**, on the order of 20,000 nested `<g>` elements.
+### Differences from SVGR
 
-If Vite exits with no error after you add or change an SVG, `exclude` that
-file from `optimize`. For the closepath case, you can instead drop the
-trailing coordinates from its path data: browsers ignore them, so the
-drawing doesn’t change.
+Attribute conversion matches SVGR’s: presentation attributes to camelCase,
+`class` to `className`, `xlink:*` and `xml:*` to their React prop names,
+`data-*` and `aria-*` as they are, and `style` strings to objects. These
+SVGR bugs are fixed:
 
-The module wrapper is fixed: a typed component that spreads its props onto
-the root `<svg>`, exported as the default export. Any other option throws
-at config time — rejecting unknown options loudly beats silently generating
-components that don’t match your configuration. That includes the SVGR
-options this plugin deliberately doesn’t carry, most of which have direct
-replacements:
+1. CDATA sections are kept rather than dropped.
+2. `px` values in a `style` attribute stay strings, so `line-height: 20px`
+   doesn’t become a multiplier of 20, and `--gap: 6px` doesn’t become `6`.
+3. A semicolon inside `url(…)` or a CSS comment doesn’t cut a style value
+   short.
+4. CSS comments in a `style` attribute are removed rather than left in as
+   invalid CSS.
+5. An attribute value with a double quote in it no longer produces invalid
+   JSX.
+6. Whitespace between the children of a text element is kept, so
+   `<tspan>A</tspan> <tspan>B</tspan>` renders “A B” (but see
+   [What the default preset removes](#what-the-default-preset-removes)).
+7. A boolean attribute such as `hidden`, or `disabled` on HTML inside
+   `<foreignObject>`, isn’t lost when its value is `""` or `0`.
+8. A value becomes a number only when it round-trips, so `id="001"` stays
+   `001` and the `<use href="#001">` that points to it still works.
 
-- `ref`: unnecessary on React 19, where `ref` is a regular prop — the props
-  spread already delivers it to the `<svg>` DOM node
-- `memo`: wrap at the use site (`memo(Icon)`)
-- `exportType`/`namedExport`: the default export is the only export, which
-  is also the only shape `client.d.ts` types
-- `typescript`: the emitted module is compiled immediately, so this had no
-  observable effect
-- `svgoConfig`: the `optimize` option above, in OXVG’s config vocabulary
-  rather than SVGO’s
-- `jsxRuntime`, `expandProps`, `titleProp`, `descProp`,
-  `replaceAttrValues`, and SVGR’s remaining pipeline options (`plugins`,
-  `template`): not supported
+### The JSX runtime in dev
 
-Migrating from vite-plugin-svgr (or from this plugin’s svgr-based 0.1
-release): the old `svgrOptions` key throws with a message pointing here —
-move `icon`, `svgProps`, and `dimensions` under `svg` and drop the rest.
+When serving (`vite dev`), the plugin compiles components against
+`react/jsx-dev-runtime`, and when building, against `react/jsx-runtime`,
+the same as Vite does for your own components. This isn’t configurable.
+Vite’s dependency scanner never crawls the plugin’s virtual modules, so if
+they imported `react/jsx-runtime` in dev, the optimizer could discover it
+in the middle of the first request and re-optimize. In SSR (for example
+with [@cloudflare/vite-plugin][]) that splits React into two copies and
+fails the first cold request with errors like
+`Cannot read properties of null (reading 'useContext')`.
 
-[svgr options]: https://react-svgr.com/docs/options/
-
-## Why the dev JSX runtime in dev matters
-
-When serving (`vite dev`), the plugin compiles JSX against
-`react/jsx-dev-runtime`; when building, against `react/jsx-runtime`. This
-matches what Vite’s main transform pipeline does for your app’s own
-components, it isn’t configurable, and it’s the plugin’s hard-won
-correctness feature.
-
-Here’s why: Vite’s dependency scanner treats `.svg` imports as assets and
-never crawls the virtual modules this plugin creates. If your app imports
-React only via JSX, the scanner discovers `react/jsx-dev-runtime` from your
-components at startup — but nothing else imports `react/jsx-runtime` in
-dev. If the SVG components were compiled against the production runtime,
-`react/jsx-runtime` would be a dependency that only these uncrawlable
-virtual modules import, so on a cold optimizer cache it gets discovered
-mid-first-request, forcing a re-optimization while the first request is in
-flight.
-
-In SSR environments (e.g. [@cloudflare/vite-plugin][]’s workerd runtime),
-that mid-request re-optimization bumps the `?v=` hash of every optimized
-chunk under the in-flight render, splitting React into two module
-instances, which fails with errors like
-`Cannot read properties of null (reading 'useContext')` — a 500 on the
-first cold request. Emitting the dev runtime in dev keeps these modules on
-the same optimized dependency graph as the rest of your app, so they never
-trigger that path.
-
-As defense in depth, SSR users can additionally pin the React family in
-their server environment’s optimizeDeps so the optimizer never discovers
-anything React-related late:
+As a further safeguard, SSR apps can list the React modules in the server
+environment’s `optimizeDeps`:
 
 ```ts
-environments: {
-    ssr: {
-        optimizeDeps: {
-            include: [
-                'react',
-                'react/jsx-runtime',
-                'react/jsx-dev-runtime',
-                'react-dom/server',
-            ],
+// vite.config.ts
+import svgReact from '@acusti/vite-plugin-svg-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+    environments: {
+        ssr: {
+            optimizeDeps: {
+                include: [
+                    'react',
+                    'react/jsx-runtime',
+                    'react/jsx-dev-runtime',
+                    'react-dom/server',
+                ],
+            },
         },
     },
-},
+    plugins: [svgReact()],
+});
 ```
 
 [@cloudflare/vite-plugin]:
     https://github.com/cloudflare/workers-sdk/tree/main/packages/vite-plugin-cloudflare
 
-## FAQ
+### Why `?react` and not an import attribute
 
-### Why `?react` and not import attributes (`with { type: 'react' }`)?
+TypeScript types a module by its specifier, so
+`declare module '*.svg?react'` can give these imports a component type,
+while an import attribute (`with { type: 'react' }`) is invisible to it.
+Hosts are also required to throw on an attribute type they don’t know, and
+Vite’s dev server passes your imports to the browser mostly as written. A
+query suffix is Vite’s own convention for import transforms (`?url`,
+`?raw`, `?inline`).
 
-Three reasons:
+## API Reference
 
-1. **TypeScript types modules by their specifier string**, so
-   `declare module '*.svg?react'` gives every `?react` import the right
-   component type. Import attributes are invisible to the type system:
-   there’s no way to say “`*.svg` imported with `type: 'react'` is a
-   component, but plain `*.svg` is a URL string.”
-2. **Hosts are spec-required to throw on unknown attribute types**, and
-   Vite’s dev server serves your modules as near-native ESM, rewriting only
-   the specifiers. A custom import attribute would reach the browser intact
-   and hard-fail there.
-3. **Query suffixes are Vite’s own blessed convention** for import
-   transforms (`?url`, `?raw`, `?inline`), so `?react` behaves like the
-   rest of the ecosystem and composes with Vite’s asset handling.
+### vitePluginSVGReact
+
+```ts
+import type { Plugin } from 'vite';
+
+export default function vitePluginSVGReact(options?: Options): Plugin;
+```
+
+`vitePluginSVGReact` checks its options when called and throws on any it
+doesn’t support (see [Options](#options)). With `optimize` on, it loads
+`@oxvg/napi` and checks the job list when Vite resolves its config, so a
+missing package or a job list OXVG rejects fails before any SVG loads.
+
+### Options
+
+```ts
+import type { FilterPattern } from 'vite';
+
+type Options = {
+    optimize?: boolean | OptimizeOptions;
+    svg?: ComponentOptions;
+};
+
+type ComponentOptions = {
+    dimensions?: boolean;
+    icon?: boolean | number | string;
+    svgProps?: Record<string, string>;
+};
+
+type OptimizeOptions = {
+    exclude?: FilterPattern;
+    include?: FilterPattern;
+    jobs?: OptimizeConfig;
+};
+
+type OptimizeConfig = object;
+```
+
+All four are exported as types.
+
+- `svg.dimensions`: `false` removes `width` and `height` from the root
+  `<svg>`, and wins over `icon`. Default `true`.
+- `svg.icon`: sets `width` and `height` to `1em` (`true`) or to the number
+  or string you pass. Default `false`.
+- `svg.svgProps`: extra props for the root `<svg>`, as strings. A value in
+  braces, like `'{props.size}'`, is inserted as a JSX expression. Each one
+  replaces an attribute of the same name, and props passed to the component
+  override it.
+- `optimize`: `true` runs OXVG’s default preset plus per-file `prefixIds`
+  (see [How `optimize` changes ids](#how-optimize-changes-ids)). An object
+  turns it on and narrows it. Default `false`.
+- `optimize.include`, `optimize.exclude`: which SVGs to optimize, as a
+  glob, a RegExp or an array of either, matched with Vite’s `createFilter`
+  against the path relative to the Vite root (`icons/star.svg`). `exclude`
+  wins. Excluded SVGs still become components, from their source as
+  written. By default every SVG is optimized.
+- `optimize.jobs`: the complete OXVG job list to run (see
+  [Customizing the job list](#customizing-the-job-list)). Default: OXVG’s
+  default preset.
+
+The `svg` options use SVGR’s names, with the same meaning; SVGR’s other
+options aren’t supported. The module the plugin generates is fixed: a typed
+component that spreads its props onto the root `<svg>`, as the default
+export. Any other option throws when the plugin is called, rather than
+being ignored. Most of SVGR’s have a replacement:
+
+- `ref`: not needed on React 19, where `ref` is a regular prop that the
+  props spread passes to the `<svg>`
+- `memo`: wrap the component where you use it (`memo(Icon)`)
+- `exportType`, `namedExport`: the default export is the only one, and the
+  only one `client.d.ts` types
+- `typescript`: the module is compiled right away, so it had no visible
+  effect
+- `svgoConfig`: `optimize`, in OXVG’s terms rather than SVGO’s
+- `jsxRuntime`, `expandProps`, `titleProp`, `descProp`,
+  `replaceAttrValues`, `plugins`, `template`: not supported
+
+Moving from vite-plugin-svgr, or from this plugin’s SVGR-based 0.1 release:
+the old `svgrOptions` key throws with a message pointing here. Move `icon`,
+`svgProps` and `dimensions` under `svg` and drop the rest.

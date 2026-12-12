@@ -16,6 +16,11 @@ parsing and matching text (including a forgiving JSON parser for LLM
 output), Vite plugins, and more. Developed for [Outlyne][], where every
 package not in maintenance mode runs in production._
 
+Each actively developed package has a page with live examples at
+[uikit.acusti.ca][], and the React components have stories in the
+[Storybook instance][].
+
+[uikit.acusti.ca]: https://uikit.acusti.ca/
 [outlyne]: https://outlyne.com
 
 ## Packages
@@ -68,8 +73,8 @@ not new features.
 | **[@acusti/post][]**                     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/post)](https://npmx.dev/package/@acusti/post)                                         | A promise-based node.js function for making graphql requests                                             |
 | **[@acusti/appsync-fetch][]**            | [![version](https://npmx.dev/api/registry/badge/version/@acusti/appsync-fetch)](https://npmx.dev/package/@acusti/appsync-fetch)                       | A promise-based node.js function for making AWS AppSync API graphql requests                             |
 | **[@acusti/aws-signature-v4][]**         | [![version](https://npmx.dev/api/registry/badge/version/@acusti/aws-signature-v4)](https://npmx.dev/package/@acusti/aws-signature-v4)                 | An isomorphic module implementing the [AWS Signature V4 (SigV4) signing process][aws sigv4] for requests |
-| **[@acusti/use-is-out-of-bounds][]**     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-is-out-of-bounds)](https://npmx.dev/package/@acusti/use-is-out-of-bounds)         | React hook to check if an element is outside its parent’s bounds                                         |
-| **[@acusti/use-bounding-client-rect][]** | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-bounding-client-rect)](https://npmx.dev/package/@acusti/use-bounding-client-rect) | React hook for getting an element’s `boundingClientRect`                                                 |
+| **[@acusti/use-is-out-of-bounds][]**     | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-is-out-of-bounds)](https://npmx.dev/package/@acusti/use-is-out-of-bounds)         | React hook to check if an element is outside its nearest clipping ancestor (or the viewport)             |
+| **[@acusti/use-bounding-client-rect][]** | [![version](https://npmx.dev/api/registry/badge/version/@acusti/use-bounding-client-rect)](https://npmx.dev/package/@acusti/use-bounding-client-rect) | React hook for an element’s top, right, bottom and left, updated when it resizes                         |
 
 [@acusti/appsync-fetch]:
     https://github.com/acusti/uikit/tree/main/packages/appsync-fetch
@@ -107,18 +112,59 @@ not new features.
     https://github.com/acusti/uikit/tree/main/packages/vite-plugin-react-compiler
 [@acusti/vite-plugin-svg-react]:
     https://github.com/acusti/uikit/tree/main/packages/vite-plugin-svg-react
-
-The React components are documented and illustrated in the [storybook
-instance][], which is located at [`packages/docs/`][packages/docs] in the
-repository.
-
 [storybook instance]: https://uikit.acusti.ca/storybook/
-[packages/docs]: https://github.com/acusti/uikit/tree/main/packages/docs
 
-## Tests
+## Developing
 
-The monorepo uses vitest to run its tests. To run tests across all
-packages, use `bun run test`.
+Use the Bun version that `packageManager` in `package.json` pins, or a
+later one. Older versions rewrite `bun.lock`.
+
+```bash
+bun install
+bun run build    # builds every package but docs and site, in dependency order
+bun run buildall # builds every workspace, docs and site included
+bun run dev      # starts Storybook (packages/docs) on port 6006
+```
+
+An import by package name (`@acusti/<pkg>`) gets that package’s built
+`dist`, not its source. The site and the tests of dependent packages import
+this way, as do some of the stories (see the
+[docs README](packages/docs/README.md)). Rebuild after changing a package,
+with `bun run build` or, for one package,
+`bun run --filter '@acusti/<pkg>' build`.
+
+The site (`packages/site`) has its own commands; see its
+[README](packages/site/README.md).
+
+## Tests and checks
+
+```bash
+bun run check # tsc, lint, format check and one vitest run, all to completion
+bun run test  # vitest in watch mode
+```
+
+`bun run check` lists every check that failed. Run it after
+`bun run build`.
+
+## Package READMEs
+
+Every package README follows the same outline, so readers know where to
+look:
+
+1. A short intro: what the package is for and when to use it. A package in
+   maintenance mode says so first.
+2. `## Installation`
+3. `## Quick Start`, ending with a `### Key Props`, `### Key Options` or
+   `### Key Exports` list, where an optional item’s name ends in `?`
+4. `## Usage`, with an H3 per topic
+5. `## API Reference`
+6. `## Caveats` and `## Upgrading`, when needed
+
+The site builds each listed package’s page from its README’s Quick Start
+and Key list, and the build fails if they don’t match the format that
+`packages/site/scripts/readme-usage.mjs` reads. The
+[site README](packages/site/README.md#package-pages-read-each-readme) has
+the rules.
 
 ## Building and Publishing
 
@@ -144,9 +190,9 @@ updates) is:
 When you are ready to do a release:
 
 ```bash
-bun run build # uses the repo’s workspace runner to build packages in dependency order
-bun check     # runs typecheck, lint, format check & tests and lists every check that failed
-bun version   # runs changeset version & bun i (to update bun.lock with version bump)
+bun run build   # uses the repo’s workspace runner to build packages in dependency order
+bun run check   # runs typecheck, lint, format check & tests and lists every check that failed
+bun run version # runs changeset version & bun i (to update bun.lock with version bump)
 ```
 
 Next, commit the version updates. It’s best to handle a single release at a
@@ -203,12 +249,5 @@ Three things worth knowing:
 - **A `major` changeset takes `0.x` straight to `1.0.0`.** Changesets
   applies the literal semver bump regardless of being pre-1.0 — there’s no
   “0.x major = minor” downgrade.
-
-## Developing
-
-The run script for developing is `bun run dev`, which kicks off the default
-`storybook` command from `packages/docs/package.json` and runs storybook in
-watch mode. Changes to the source files trigger a rebuild, no need to
-manually build anything.
 
 [changesets]: https://github.com/changesets/changesets

@@ -6,1016 +6,339 @@
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/downloads-month/@acusti/css-value-input)](https://npmx.dev/package/@acusti/css-value-input)
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/updated/@acusti/css-value-input)](https://npmx.dev/package/@acusti/css-value-input)
 
-`CSSValueInput` is a React component that renders a specialized text input
-for CSS values with intelligent unit handling, increment/decrement
-controls, validation, and normalization. Designed with the user experience
-of professional design tools like Adobe Illustrator, it automatically
-manages units, enforces constraints, and provides intuitive keyboard
-interactions.
+`CSSValueInput` is a React text input for one CSS value of a given type: a
+length, angle, time, percentage or integer. It adds a unit to a bare
+number, keeps the unit already in use, clamps to `min` and `max`, steps the
+value with ↑/↓, and reports the result through `onSubmitValue` when the
+user commits it. It suits property panels in design tools, where values are
+typed or nudged with the arrow keys.
 
-## Key Features
+It’s built on [`@acusti/input-text`][] and [`@acusti/css-values`][]. To
+parse or format CSS values outside React, css-values works on its own.
 
-- **Smart Unit Management** - Automatically applies appropriate units based
-  on CSS value type
-- **Arrow Key Increment/Decrement** - Use ↑/↓ keys to adjust values (Shift
-  for 10x multiplier)
-- **Automatic Validation** - Enforces min/max bounds and CSS value type
-  constraints
-- **Value Normalization** - Converts inputs to valid CSS values with proper
-  units
-- **Escape to Revert** - Press Escape to restore the last valid value
-- **Custom Validators** - Support for regex or function-based validation of
-  non-numeric values
-- **Flexible Input Types** - Supports length, angle, time, percentage, and
-  integer CSS values
-- **Design Tool UX** - Text selection on focus, enter to confirm, intuitive
-  interactions
+See it
+[in action, with usage](https://uikit.acusti.ca/packages/css-value-input/),
+or try its props in the
+[Storybook examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-CSSValueInput--docs).
+
+[`@acusti/css-values`]:
+    https://github.com/acusti/uikit/tree/main/packages/css-values
+[`@acusti/input-text`]:
+    https://github.com/acusti/uikit/tree/main/packages/input-text
 
 ## Installation
 
 ```bash
 npm install @acusti/css-value-input
-# or
-yarn add @acusti/css-value-input
 ```
+
+It needs `react` and `react-dom` `^19` as peer dependencies.
 
 ## Quick Start
 
+The input keeps its own text: `value` sets it, and `onSubmitValue` reports
+each value the user commits.
+
 ```tsx
 import CSSValueInput from '@acusti/css-value-input';
-import { useState } from 'react';
 
-function StyleEditor() {
-    const [width, setWidth] = useState('100px');
-    const [rotation, setRotation] = useState('0deg');
+type WidthFieldProps = {
+    onWidthChange: (width: string) => void;
+    width: string;
+};
 
+export function WidthField({ onWidthChange, width }: WidthFieldProps) {
     return (
-        <div>
-            <CSSValueInput
-                label="Width"
-                cssValueType="length"
-                value={width}
-                onSubmitValue={setWidth}
-                min={0}
-                max={1000}
-            />
-
-            <CSSValueInput
-                label="Rotation"
-                cssValueType="angle"
-                value={rotation}
-                onSubmitValue={setRotation}
-                step={15}
-            />
-        </div>
+        <CSSValueInput
+            cssValueType="length"
+            label="Width"
+            max={1000}
+            min={0}
+            onSubmitValue={onWidthChange}
+            value={width}
+        />
     );
 }
 ```
 
 ### Key Props
 
-- **`value`** (`string`): The current CSS value, such as `'100px'` or
-  `'45deg'`.
-- **`onSubmitValue`** (`(value: string) => unknown`, required): Called when
-  the user commits a valid value via Enter, blur, or arrow-key stepping.
-- **`cssValueType`**
+- **`value?`** (`string`): Sets the input’s text on mount and replaces it
+  each time it changes. See [How the value works](#how-the-value-works).
+- **`onSubmitValue`** (`(value: string) => unknown`): Called on blur, even
+  if the value didn’t change, unless the text is turned away, and on
+  releasing ↑/↓ after a step. See
+  [When onSubmitValue is called](#when-onsubmitvalue-is-called).
+- **`cssValueType?`**
   (`'length' | 'angle' | 'time' | 'percent' | 'integer'`, default
-  `'length'`): Controls unit normalization and validation for the entered
-  value.
-- **`unit`** (`string`, defaults by `cssValueType`): Fallback unit added to
-  a bare number when the previously submitted value has no unit (e.g.
-  `'rem'` instead of `'px'`); otherwise the previous value’s unit is kept.
-- **`min`** (`number`): Lower numeric bound enforced on submit and arrow
-  stepping.
-- **`max`** (`number`): Upper numeric bound enforced on submit and arrow
-  stepping.
-- **`step`** (`number`, default `1`): Increment applied on ↑/↓ arrow keys
-  (multiplied by 10 with Shift).
-- **`validator`** (`((value: string) => boolean) | RegExp`): Custom
-  validator for allowing non-numeric CSS keywords such as `'auto'` or
-  `'inherit'`.
+  `'length'`): Which units are recognized, and the default unit.
+- **`unit?`** (`string`, default by type): The unit for a bare number when
+  the last submitted value has none; `''` keeps numbers unitless.
+- **`min?`** (`number`): The lowest number allowed, applied on blur and
+  when stepping.
+- **`max?`** (`number`): The highest number allowed, applied on blur and
+  when stepping.
+- **`step?`** (`number`, default `1`): The amount ↑/↓ add or subtract;
+  Shift multiplies it by 10.
+- **`validator?`** (`RegExp` or `(value: string) => boolean`): Accepts text
+  that isn’t a number, such as `auto`.
+
+## Usage
+
+### How the value works
+
+`value` is semi-controlled. It sets the input’s text on mount and replaces
+it each time `value` changes to something new. In between, the text is the
+user’s: a re-render with the same `value` leaves it alone, so you don’t
+need to keep each submitted value in state and pass it back. To set the
+input from elsewhere, pass a new `value`. Passing the same `value` again
+doesn’t undo what the user typed.
+
+### When onSubmitValue is called
+
+- **On blur**, whether or not the value changed: from Tab, clicking away,
+  Enter or Escape. The text is normalized first (see
+  [Numbers and units](#numbers-and-units)). An empty input submits `''`
+  unless `allowEmpty` is `false`. Escape discards the text before it blurs
+  the input, so it submits the last committed value, not what was typed.
+- **On the `keyup` of ↑ or ↓**, when its keydown stepped the value. Text
+  that ↑/↓ can’t step, such as `abc` or a value already at `max`, isn’t
+  submitted.
+
+Text that isn’t a number and that `validator` doesn’t accept is not
+submitted on blur: the input goes back to the last submitted value. With no
+`validator`, all such text is turned away. Because `onSubmitValue` is
+called even when nothing changed, compare with your state if you only want
+changes.
+
+### Numbers and units
+
+On blur, text that starts with a number (as read by `getValueAsNumber`,
+which defaults to `parseFloat`) is normalized:
+
+- A unit that `cssValueType` recognizes is kept: `3em` stays `3em`.
+- A bare number gets the unit of the last submitted value, or `unit` if
+  that has none: after `2rem`, typing `3` gives `3rem`.
+- A unit that the type doesn’t recognize is replaced, not rejected: in a
+  length input, `5deg` becomes `5px` and `50dvh` becomes `50vh`. The
+  recognized units are listed in [`@acusti/css-values`][].
+- The number is clamped to `min` and `max`, keeping its unit.
+- With `cssValueType="integer"`, the number is rounded down with
+  `Math.floor` (`-2.5` becomes `-3`) and any unit is dropped.
+
+`validator` is only consulted for text that doesn’t start with a number, so
+a validator can’t turn away `10abc`, which becomes `10px`.
+
+### Keyboard behavior
+
+- **↑/↓** add or subtract `step` (Shift: 10 × `step`), clamp to `min` and
+  `max`, and keep the unit. The result is rounded to 5 decimal places, or
+  down to a whole number for `integer`. Text that isn’t a number isn’t
+  stepped. With the input empty, they step from `placeholder`, or from 0 if
+  there’s none: with `placeholder="100px"`, ↑ gives `101px`.
+- **Enter** submits the form that owns the input, if any, and then blurs
+  the input, which calls `onSubmitValue`. The form is submitted first, so
+  its `submit` handler reads the text as typed (`5`, not `5px`); use
+  `onSubmitValue` for the normalized value.
+- **Escape** discards the edit: it puts back the last committed value (the
+  last one passed to `onSubmitValue`, ↑/↓ steps included, or a newer
+  `value`), then blurs the input, which calls `onSubmitValue` with that
+  value. From `10px`, ↑ ↑ then typing `50` and Escape submits `11px`,
+  `12px`, then `12px`.
+- The text is selected when the input gets focus.
+
+↑/↓ that an IME uses to move through its candidates are left to the IME.
+Your own `onKeyDown` and `onKeyUp` still receive them. Skip them with
+[`isIMEKeyEvent`][] from `@acusti/input-text`, which can return `false` on
+the `keyup` of a key that ended a composition; to skip that `keyup` too,
+note the `code` of each `keydown` it marks and skip the `keyup` with the
+same `code`.
+
+[`isIMEKeyEvent`]:
+    https://github.com/acusti/uikit/tree/main/packages/input-text#isimekeyevent
+
+### Unitless numbers
+
+`unit=""` keeps bare numbers bare, as `line-height` wants. A typed unit is
+still kept.
+
+```tsx
+import CSSValueInput from '@acusti/css-value-input';
+import { useState } from 'react';
+
+export function LineHeightField() {
+    const [lineHeight, setLineHeight] = useState('1.4');
+
+    return (
+        <CSSValueInput
+            label="Line height"
+            min={0}
+            onSubmitValue={setLineHeight}
+            step={0.1}
+            unit=""
+            value={lineHeight}
+        />
+    );
+}
+```
+
+### Keywords and CSS functions
+
+```tsx
+import CSSValueInput from '@acusti/css-value-input';
+import { useState } from 'react';
+
+const isWidthKeyword = (value: string) =>
+    value === 'auto' || /^calc\(.+\)$/.test(value);
+
+export function WidthField() {
+    const [width, setWidth] = useState('auto');
+
+    return (
+        <CSSValueInput
+            label="Width"
+            onSubmitValue={setWidth}
+            validator={isWidthKeyword}
+            value={width}
+        />
+    );
+}
+```
+
+`auto` and `calc(100% - 2rem)` are submitted as typed; other text that
+isn’t a number, such as `fit-content`, is turned away.
+
+### Integers
+
+```tsx
+import CSSValueInput from '@acusti/css-value-input';
+import { useState } from 'react';
+
+export function ZIndexField() {
+    const [zIndex, setZIndex] = useState('auto');
+
+    return (
+        <CSSValueInput
+            cssValueType="integer"
+            label="Layer"
+            max={999}
+            min={-999}
+            onSubmitValue={setZIndex}
+            validator={/^auto$/}
+            value={zIndex}
+        />
+    );
+}
+```
+
+`4.7` is submitted as `4`, and `2000` as `999`.
+
+### Markup and styling
+
+The package ships no CSS. It renders:
+
+```html
+<label class="cssvalueinput {className} disabled" title="{title}">
+    <div class="cssvalueinput-icon">{icon}</div>
+    <div class="cssvalueinput-label">
+        <p class="cssvalueinput-label-text">{label}</p>
+    </div>
+    <div class="cssvalueinput-value">
+        <input type="text" />
+    </div>
+</label>
+```
+
+The `disabled` class is there only when `disabled` is set, and the icon and
+label elements only when `icon` and `label` are. The wrapping `<label>`
+names the input with the `label` text (and any text in `icon`), or with
+`title` when there’s no `label`. Every `aria-*` attribute and `role` is
+passed to the `<input>`, not the `<label>`, and an `aria-label` there takes
+precedence over that name.
 
 ## API Reference
 
-### Props
-
-Every `aria-*` attribute and `role` is also accepted and forwarded to the
-underlying input (not to the wrapping `<label>`), so the input can be
-annotated directly. An `aria-label` passed here names the input and takes
-precedence over the name it would otherwise get from `label` or `title`:
-
-```tsx
-<CSSValueInput aria-label="Width" aria-describedby="width-hint" … />
-```
+### CSSValueInput
 
 ```ts
-type Props = AriaAttributes & {
-    /**
-     * Boolean indicating if the user can submit an empty value (i.e. clear
-     * the value). Defaults to true.
-     */
+import type { CSSValueType } from '@acusti/css-values';
+import type { InputElement } from '@acusti/input-text';
+import type {
+    AriaAttributes,
+    AriaRole,
+    ChangeEvent,
+    FocusEvent,
+    JSX,
+    KeyboardEvent,
+    ReactNode,
+    Ref,
+} from 'react';
+
+export default function CSSValueInput(props: Props): JSX.Element;
+
+export type Props = AriaAttributes & {
     allowEmpty?: boolean;
-
-    /** Additional CSS class name for styling */
     className?: string;
-
-    /** Type of CSS value: 'length', 'angle', 'time', 'percent', or 'integer' */
     cssValueType?: CSSValueType;
-
-    /** Disable the input */
     disabled?: boolean;
-
-    /**
-     * Function that receives a value and converts it to its numerical equivalent
-     * (i.e. '12px' → 12). Defaults to parseFloat().
-     */
-    getValueAsNumber?: (value: string | number) => number;
-
-    /** Icon element to display before the input */
-    icon?: React.ReactNode;
-
-    /** Label text displayed above the input */
+    getValueAsNumber?: (value: number | string) => number;
+    icon?: ReactNode;
     label?: string;
-
-    /** Maximum allowed numeric value */
     max?: number;
-
-    /** Minimum allowed numeric value */
     min?: number;
-
-    /** HTML name attribute for forms */
     name?: string;
-
-    /** Called when input loses focus */
-    onBlur?: (event: React.FocusEvent<HTMLInputElement>) => unknown;
-
-    /** Called on each keystroke (before validation) */
-    onChange?: (event: React.ChangeEvent<HTMLInputElement>) => unknown;
-
-    /** Called when input gains focus */
-    onFocus?: (event: React.FocusEvent<HTMLInputElement>) => unknown;
-
-    /** Called on key press (before built-in key handling) */
-    onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => unknown;
-
-    /** Called on key release */
-    onKeyUp?: (event: React.KeyboardEvent<HTMLInputElement>) => unknown;
-
-    /**
-     * Called when the user submits a value (Enter key or blur after change).
-     * This is your main callback for getting the validated, normalized CSS value.
-     */
+    onBlur?: (event: FocusEvent<InputElement>) => unknown;
+    onChange?: (event: ChangeEvent<InputElement>) => unknown;
+    onFocus?: (event: FocusEvent<InputElement>) => unknown;
+    onKeyDown?: (event: KeyboardEvent<InputElement>) => unknown;
+    onKeyUp?: (event: KeyboardEvent<InputElement>) => unknown;
     onSubmitValue: (value: string) => unknown;
-
-    /** Placeholder text when input is empty */
     placeholder?: string;
-
-    /** ARIA role for the underlying input element */
+    ref?: Ref<HTMLInputElement>;
     role?: AriaRole;
-
-    /** Step size for arrow key increments (default: 1) */
     step?: number;
-
-    /** HTML tabindex for focus order */
     tabIndex?: number;
-
-    /** Tooltip text */
     title?: string;
-
-    /** Default unit to apply (auto-detected from cssValueType if not provided) */
     unit?: string;
-
-    /** Custom validator for non-numeric values (RegExp or function) */
-    validator?: RegExp | ((value: string) => boolean);
-
-    /** Current value of the input */
+    validator?: ((value: string) => boolean) | RegExp;
     value?: string;
 };
 ```
 
-### CSS Value Types
-
-The component supports all CSS value types from `@acusti/css-values`:
-
-- **`length`** - px, em, rem, %, vh, vw, etc. (default: px)
-- **`angle`** - deg, rad, grad, turn (default: deg)
-- **`time`** - s, ms (default: s)
-- **`percent`** - % (default: %)
-- **`integer`** - whole numbers only (no unit)
-
-## Usage Examples
-
-### Design Tool Property Panel
-
-```tsx
-import CSSValueInput from '@acusti/css-value-input';
-import { useState } from 'react';
-
-function PropertyPanel({ selectedElement }) {
-    const [styles, setStyles] = useState({
-        width: '100px',
-        height: '100px',
-        borderRadius: '0px',
-        rotation: '0deg',
-        opacity: '100%',
-        animationDuration: '0.3s',
-    });
-
-    const updateStyle = (property: string) => (value: string) => {
-        setStyles((prev) => ({ ...prev, [property]: value }));
-        // Apply to selected element
-        if (selectedElement) {
-            selectedElement.style[property] = value;
-        }
-    };
-
-    return (
-        <div className="property-panel">
-            <h3>Transform</h3>
-            <div className="input-group">
-                <CSSValueInput
-                    label="Width"
-                    cssValueType="length"
-                    value={styles.width}
-                    onSubmitValue={updateStyle('width')}
-                    min={0}
-                    icon="📏"
-                />
-
-                <CSSValueInput
-                    label="Height"
-                    cssValueType="length"
-                    value={styles.height}
-                    onSubmitValue={updateStyle('height')}
-                    min={0}
-                    icon="📐"
-                />
-            </div>
-
-            <CSSValueInput
-                label="Border Radius"
-                cssValueType="length"
-                value={styles.borderRadius}
-                onSubmitValue={updateStyle('borderRadius')}
-                min={0}
-                step={5}
-                icon="⭕"
-            />
-
-            <CSSValueInput
-                label="Rotation"
-                cssValueType="angle"
-                value={styles.rotation}
-                onSubmitValue={updateStyle('rotation')}
-                step={15}
-                icon="🔄"
-            />
-
-            <h3>Appearance</h3>
-            <CSSValueInput
-                label="Opacity"
-                cssValueType="percent"
-                value={styles.opacity}
-                onSubmitValue={updateStyle('opacity')}
-                min={0}
-                max={100}
-                step={5}
-                icon="👁️"
-            />
-
-            <CSSValueInput
-                label="Animation Duration"
-                cssValueType="time"
-                value={styles.animationDuration}
-                onSubmitValue={updateStyle('animationDuration')}
-                min={0}
-                step={0.1}
-                icon="⏱️"
-            />
-        </div>
-    );
-}
-```
-
-### Responsive Design Controls
-
-```tsx
-import CSSValueInput from '@acusti/css-value-input';
-import { useState } from 'react';
-
-function ResponsiveControls() {
-    const [breakpoints, setBreakpoints] = useState({
-        mobile: '480px',
-        tablet: '768px',
-        desktop: '1024px',
-        wide: '1440px',
-    });
-
-    const [spacing, setSpacing] = useState({
-        xs: '4px',
-        sm: '8px',
-        md: '16px',
-        lg: '24px',
-        xl: '32px',
-    });
-
-    const updateBreakpoint = (key: string) => (value: string) => {
-        setBreakpoints((prev) => ({ ...prev, [key]: value }));
-    };
-
-    const updateSpacing = (key: string) => (value: string) => {
-        setSpacing((prev) => ({ ...prev, [key]: value }));
-    };
-
-    return (
-        <div className="responsive-controls">
-            <section>
-                <h3>Breakpoints</h3>
-                {Object.entries(breakpoints).map(([key, value]) => (
-                    <CSSValueInput
-                        key={key}
-                        label={key.charAt(0).toUpperCase() + key.slice(1)}
-                        cssValueType="length"
-                        value={value}
-                        onSubmitValue={updateBreakpoint(key)}
-                        min={200}
-                        max={2560}
-                        step={10}
-                        unit="px"
-                    />
-                ))}
-            </section>
-
-            <section>
-                <h3>Spacing Scale</h3>
-                {Object.entries(spacing).map(([key, value]) => (
-                    <CSSValueInput
-                        key={key}
-                        label={key.toUpperCase()}
-                        cssValueType="length"
-                        value={value}
-                        onSubmitValue={updateSpacing(key)}
-                        min={0}
-                        max={100}
-                        step={2}
-                    />
-                ))}
-            </section>
-        </div>
-    );
-}
-```
-
-### Animation Keyframe Editor
-
-```tsx
-import CSSValueInput from '@acusti/css-value-input';
-import { useState } from 'react';
-
-function KeyframeEditor() {
-    const [keyframes, setKeyframes] = useState([
-        {
-            offset: '0%',
-            transform: 'translateX(0px) rotate(0deg)',
-            opacity: '100%',
-        },
-        {
-            offset: '50%',
-            transform: 'translateX(100px) rotate(180deg)',
-            opacity: '50%',
-        },
-        {
-            offset: '100%',
-            transform: 'translateX(0px) rotate(360deg)',
-            opacity: '100%',
-        },
-    ]);
-
-    const [animationSettings, setAnimationSettings] = useState({
-        duration: '2s',
-        delay: '0s',
-        timingFunction: 'ease-in-out',
-        iterations: '1',
-    });
-
-    const updateKeyframe = (
-        index: number,
-        property: string,
-        value: string,
-    ) => {
-        setKeyframes((prev) =>
-            prev.map((kf, i) =>
-                i === index ? { ...kf, [property]: value } : kf,
-            ),
-        );
-    };
-
-    return (
-        <div className="keyframe-editor">
-            <h3>Animation Settings</h3>
-            <div className="animation-controls">
-                <CSSValueInput
-                    label="Duration"
-                    cssValueType="time"
-                    value={animationSettings.duration}
-                    onSubmitValue={(value) =>
-                        setAnimationSettings((prev) => ({
-                            ...prev,
-                            duration: value,
-                        }))
-                    }
-                    min={0}
-                    step={0.1}
-                />
-
-                <CSSValueInput
-                    label="Delay"
-                    cssValueType="time"
-                    value={animationSettings.delay}
-                    onSubmitValue={(value) =>
-                        setAnimationSettings((prev) => ({
-                            ...prev,
-                            delay: value,
-                        }))
-                    }
-                    min={0}
-                    step={0.1}
-                />
-
-                <CSSValueInput
-                    label="Iterations"
-                    cssValueType="integer"
-                    value={animationSettings.iterations}
-                    onSubmitValue={(value) =>
-                        setAnimationSettings((prev) => ({
-                            ...prev,
-                            iterations: value,
-                        }))
-                    }
-                    min={1}
-                    validator={(value) =>
-                        value === 'infinite' || !isNaN(Number(value))
-                    }
-                />
-            </div>
-
-            <h3>Keyframes</h3>
-            {keyframes.map((keyframe, index) => (
-                <div key={index} className="keyframe">
-                    <h4>Keyframe {index + 1}</h4>
-                    <div className="keyframe-controls">
-                        <CSSValueInput
-                            label="Offset"
-                            cssValueType="percent"
-                            value={keyframe.offset}
-                            onSubmitValue={(value) =>
-                                updateKeyframe(index, 'offset', value)
-                            }
-                            min={0}
-                            max={100}
-                            step={5}
-                        />
-
-                        <CSSValueInput
-                            label="Opacity"
-                            cssValueType="percent"
-                            value={keyframe.opacity}
-                            onSubmitValue={(value) =>
-                                updateKeyframe(index, 'opacity', value)
-                            }
-                            min={0}
-                            max={100}
-                            step={10}
-                        />
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
-}
-```
-
-### CSS Grid Layout Builder
-
-```tsx
-import CSSValueInput from '@acusti/css-value-input';
-import { useState } from 'react';
-
-function GridLayoutBuilder() {
-    const [gridSettings, setGridSettings] = useState({
-        columns: '1fr 1fr 1fr',
-        rows: 'auto auto',
-        columnGap: '16px',
-        rowGap: '16px',
-        padding: '20px',
-    });
-
-    const [itemSettings, setItemSettings] = useState({
-        columnStart: '1',
-        columnEnd: '2',
-        rowStart: '1',
-        rowEnd: '2',
-    });
-
-    return (
-        <div className="grid-builder">
-            <h3>Grid Container</h3>
-            <div className="grid-controls">
-                <CSSValueInput
-                    label="Column Gap"
-                    cssValueType="length"
-                    value={gridSettings.columnGap}
-                    onSubmitValue={(value) =>
-                        setGridSettings((prev) => ({
-                            ...prev,
-                            columnGap: value,
-                        }))
-                    }
-                    min={0}
-                    step={4}
-                />
-
-                <CSSValueInput
-                    label="Row Gap"
-                    cssValueType="length"
-                    value={gridSettings.rowGap}
-                    onSubmitValue={(value) =>
-                        setGridSettings((prev) => ({
-                            ...prev,
-                            rowGap: value,
-                        }))
-                    }
-                    min={0}
-                    step={4}
-                />
-
-                <CSSValueInput
-                    label="Padding"
-                    cssValueType="length"
-                    value={gridSettings.padding}
-                    onSubmitValue={(value) =>
-                        setGridSettings((prev) => ({
-                            ...prev,
-                            padding: value,
-                        }))
-                    }
-                    min={0}
-                    step={4}
-                />
-            </div>
-
-            <h3>Grid Item Position</h3>
-            <div className="item-controls">
-                <CSSValueInput
-                    label="Column Start"
-                    cssValueType="integer"
-                    value={itemSettings.columnStart}
-                    onSubmitValue={(value) =>
-                        setItemSettings((prev) => ({
-                            ...prev,
-                            columnStart: value,
-                        }))
-                    }
-                    min={1}
-                />
-
-                <CSSValueInput
-                    label="Column End"
-                    cssValueType="integer"
-                    value={itemSettings.columnEnd}
-                    onSubmitValue={(value) =>
-                        setItemSettings((prev) => ({
-                            ...prev,
-                            columnEnd: value,
-                        }))
-                    }
-                    min={1}
-                />
-
-                <CSSValueInput
-                    label="Row Start"
-                    cssValueType="integer"
-                    value={itemSettings.rowStart}
-                    onSubmitValue={(value) =>
-                        setItemSettings((prev) => ({
-                            ...prev,
-                            rowStart: value,
-                        }))
-                    }
-                    min={1}
-                />
-
-                <CSSValueInput
-                    label="Row End"
-                    cssValueType="integer"
-                    value={itemSettings.rowEnd}
-                    onSubmitValue={(value) =>
-                        setItemSettings((prev) => ({
-                            ...prev,
-                            rowEnd: value,
-                        }))
-                    }
-                    min={1}
-                />
-            </div>
-
-            <div className="preview">
-                <div
-                    style={{
-                        display: 'grid',
-                        gridTemplateColumns: gridSettings.columns,
-                        gridTemplateRows: gridSettings.rows,
-                        columnGap: gridSettings.columnGap,
-                        rowGap: gridSettings.rowGap,
-                        padding: gridSettings.padding,
-                        border: '1px dashed #ccc',
-                        minHeight: '200px',
-                    }}
-                >
-                    <div
-                        style={{
-                            gridColumnStart: itemSettings.columnStart,
-                            gridColumnEnd: itemSettings.columnEnd,
-                            gridRowStart: itemSettings.rowStart,
-                            gridRowEnd: itemSettings.rowEnd,
-                            backgroundColor: '#e3f2fd',
-                            padding: '8px',
-                            border: '1px solid #2196f3',
-                        }}
-                    >
-                        Grid Item
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-}
-```
-
-### Typography Controls
-
-```tsx
-import CSSValueInput from '@acusti/css-value-input';
-import { useState } from 'react';
-
-function TypographyControls() {
-    const [typography, setTypography] = useState({
-        fontSize: '16px',
-        lineHeight: '1.5',
-        letterSpacing: '0px',
-        wordSpacing: '0px',
-        textIndent: '0px',
-    });
-
-    const updateTypography = (property: string) => (value: string) => {
-        setTypography((prev) => ({ ...prev, [property]: value }));
-    };
-
-    return (
-        <div className="typography-controls">
-            <h3>Typography</h3>
-
-            <CSSValueInput
-                label="Font Size"
-                cssValueType="length"
-                value={typography.fontSize}
-                onSubmitValue={updateTypography('fontSize')}
-                min={8}
-                max={72}
-                step={1}
-                icon="🔤"
-            />
-
-            <CSSValueInput
-                label="Line Height"
-                cssValueType="length"
-                value={typography.lineHeight}
-                onSubmitValue={updateTypography('lineHeight')}
-                min={0.5}
-                max={3}
-                step={0.1}
-                unit="" // Line height can be unitless
-                validator={(value) => {
-                    // Allow unitless numbers or length values
-                    return /^(\d*\.?\d+)(px|em|rem|%)?$/.test(value);
-                }}
-                icon="📏"
-            />
-
-            <CSSValueInput
-                label="Letter Spacing"
-                cssValueType="length"
-                value={typography.letterSpacing}
-                onSubmitValue={updateTypography('letterSpacing')}
-                min={-5}
-                max={10}
-                step={0.5}
-                icon="🔤"
-            />
-
-            <CSSValueInput
-                label="Word Spacing"
-                cssValueType="length"
-                value={typography.wordSpacing}
-                onSubmitValue={updateTypography('wordSpacing')}
-                min={-10}
-                max={20}
-                step={1}
-                icon="📝"
-            />
-
-            <CSSValueInput
-                label="Text Indent"
-                cssValueType="length"
-                value={typography.textIndent}
-                onSubmitValue={updateTypography('textIndent')}
-                min={0}
-                max={100}
-                step={5}
-                icon="⬅️"
-            />
-
-            <div className="preview-text" style={typography}>
-                <p>
-                    Lorem ipsum dolor sit amet, consectetur adipiscing
-                    elit. Sed do eiusmod tempor incididunt ut labore et
-                    dolore magna aliqua. Ut enim ad minim veniam, quis
-                    nostrud exercitation.
-                </p>
-            </div>
-        </div>
-    );
-}
-```
-
-### Custom Validator Examples
-
-```tsx
-import CSSValueInput from '@acusti/css-value-input';
-
-function CustomValidators() {
-    // CSS function validator (e.g., calc(), var(), etc.)
-    const cssFunctionValidator = (value: string) => {
-        return (
-            /^(calc|var|min|max|clamp)\(.*\)$/.test(value) ||
-            !isNaN(parseFloat(value))
-        );
-    };
-
-    // Color hex validator
-    const hexColorValidator = /^#([0-9A-Fa-f]{3}){1,2}$/;
-
-    // CSS keyword validator for display property
-    const displayKeywordValidator = (value: string) => {
-        const validKeywords = [
-            'block',
-            'inline',
-            'flex',
-            'grid',
-            'none',
-            'inline-block',
-        ];
-        return validKeywords.includes(value) || !isNaN(parseFloat(value));
-    };
-
-    return (
-        <div>
-            <CSSValueInput
-                label="Width (supports calc)"
-                cssValueType="length"
-                onSubmitValue={(value) => console.log('Width:', value)}
-                validator={cssFunctionValidator}
-                placeholder="100px or calc(50% - 10px)"
-            />
-
-            <CSSValueInput
-                label="Border Color"
-                cssValueType="length" // We'll override the unit behavior
-                onSubmitValue={(value) => console.log('Color:', value)}
-                validator={hexColorValidator}
-                unit="" // No default unit
-                placeholder="#ff0000"
-            />
-
-            <CSSValueInput
-                label="Z-Index"
-                cssValueType="integer"
-                onSubmitValue={(value) => console.log('Z-Index:', value)}
-                min={-999}
-                max={999}
-                step={1}
-                validator={(value) =>
-                    value === 'auto' || !isNaN(parseInt(value))
-                }
-            />
-        </div>
-    );
-}
-```
-
-## Keyboard Interactions
-
-### Arrow Keys
-
-- **↑/↓** - Increment/decrement by step amount (the value is submitted when
-  the key is released)
-- **Shift + ↑/↓** - Increment/decrement by step × 10
-- Works with all numeric CSS value types
-
-The ↑/↓ keys that an IME uses to move through its candidates (e.g. in
-Japanese or Chinese) are left to the IME: they don't step the value, aren't
-prevented, and releasing them doesn't submit. Both still reach `onKeyDown`
-and `onKeyUp`, so a handler of your own that acts on ↑/↓ should skip them
-too, with [`isIMEKeyEvent(event)`] from `@acusti/input-text`, which
-`CSSValueInput` is built on (add it to your own dependencies to import it).
-A keyup has no `keyCode` of 229, so only `isComposing` marks it, which is
-already false on the keyup of a key that ended the composition. The README
-of `@acusti/input-text` says how Chrome, Firefox and Safari behave.
-
-[`isIMEKeyEvent(event)`]:
-    https://github.com/acusti/uikit/tree/main/packages/input-text#isimekeyevent
-
-### Special Keys
-
-- **Enter** - Submit value and blur input
-- **Escape** - Revert to last submitted value and blur
-- **Tab** - Submit value and move to next input
-
-### Value Handling
-
-- **Auto-complete units** - Typing "100" becomes "100px" for length inputs
-- **Unit preservation** - Keeps the unit from the previous value when
-  possible
-- **Range enforcement** - Automatically clamps values to min/max bounds
-- **Type coercion** - Converts integers when cssValueType="integer"
-
-## Styling
-
-The component uses CSS classes with the prefix `cssvalueinput`:
-
-```css
-.cssvalueinput {
-    /* Main container styles */
-}
-
-.cssvalueinput-icon {
-    /* Icon container styles */
-}
-
-.cssvalueinput-label {
-    /* Label container styles */
-}
-
-.cssvalueinput-label-text {
-    /* Label text styles */
-}
-
-.cssvalueinput-value {
-    /* Input wrapper styles */
-}
-
-.cssvalueinput.disabled {
-    /* Disabled state styles */
-}
-```
-
-### Example Styling
-
-```css
-.cssvalueinput {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-bottom: 12px;
-}
-
-.cssvalueinput-label-text {
-    font-size: 12px;
-    font-weight: 600;
-    color: #333;
-    margin: 0;
-}
-
-.cssvalueinput-icon {
-    font-size: 16px;
-    margin-right: 8px;
-}
-
-.cssvalueinput input {
-    padding: 6px 8px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    font-family: monospace;
-    text-align: center;
-}
-
-.cssvalueinput input:focus {
-    outline: 2px solid #007bff;
-    border-color: transparent;
-}
-
-.cssvalueinput.disabled {
-    opacity: 0.6;
-    pointer-events: none;
-}
-```
-
-## Integration with CSS-in-JS
-
-```tsx
-import CSSValueInput from '@acusti/css-value-input';
-import styled from 'styled-components';
-
-const StyledBox = styled.div<{
-    width: string;
-    height: string;
-    rotation: string;
-}>`
-    width: ${(props) => props.width};
-    height: ${(props) => props.height};
-    transform: rotate(${(props) => props.rotation});
-    background: linear-gradient(45deg, #007bff, #28a745);
-    transition: all 0.3s ease;
-`;
-
-function StyledComponentEditor() {
-    const [boxStyles, setBoxStyles] = useState({
-        width: '200px',
-        height: '200px',
-        rotation: '0deg',
-    });
-
-    return (
-        <div>
-            <div className="controls">
-                <CSSValueInput
-                    label="Width"
-                    cssValueType="length"
-                    value={boxStyles.width}
-                    onSubmitValue={(value) =>
-                        setBoxStyles((prev) => ({ ...prev, width: value }))
-                    }
-                />
-
-                <CSSValueInput
-                    label="Height"
-                    cssValueType="length"
-                    value={boxStyles.height}
-                    onSubmitValue={(value) =>
-                        setBoxStyles((prev) => ({
-                            ...prev,
-                            height: value,
-                        }))
-                    }
-                />
-
-                <CSSValueInput
-                    label="Rotation"
-                    cssValueType="angle"
-                    value={boxStyles.rotation}
-                    onSubmitValue={(value) =>
-                        setBoxStyles((prev) => ({
-                            ...prev,
-                            rotation: value,
-                        }))
-                    }
-                    step={15}
-                />
-            </div>
-
-            <StyledBox {...boxStyles}>Styled Component</StyledBox>
-        </div>
-    );
-}
-```
-
-## Accessibility
-
-- **Label Association** - Proper label/input relationships for screen
-  readers
-- **Keyboard Navigation** - Full keyboard control without mouse dependency
-- **Focus Management** - Clear focus indicators and logical tab order
-- **Value Announcements** - Screen readers announce value changes
-- **Error Handling** - Invalid values are reverted with visual feedback
-
-## Browser Compatibility
-
-- **Modern Browsers** - Chrome, Firefox, Safari, Edge (latest)
-- **Mobile Support** - Touch-friendly with virtual keyboard support
-- **SSR Compatible** - Works with Next.js, React Router, etc.
-
-## Common Use Cases
-
-- **Design Tools** - Property panels, style editors, layout builders
-- **CSS Generators** - Live CSS property editors
-- **Animation Tools** - Keyframe editors, timing controls
-- **Theme Builders** - Design system value editors
-- **Form Builders** - CSS-aware form inputs
-- **Component Libraries** - Styleable component property editors
-
-## Demo
-
-See the
-[Storybook documentation and examples](https://uikit.acusti.ca/storybook/?path=/docs/uikit-controls-CSSValueInput--docs)
-for interactive demonstrations of all CSS value input features and
-configurations.
+- `onSubmitValue`: called with the value the user commits. See
+  [When onSubmitValue is called](#when-onsubmitvalue-is-called).
+- `value`: sets the input’s text. See
+  [How the value works](#how-the-value-works).
+- `cssValueType`: `'length'`, `'angle'`, `'time'`, `'percent'` or
+  `'integer'`. Default `'length'`.
+- `unit`: the unit for a bare number when the last submitted value has
+  none. Defaults by type: `px`, `deg`, `s`, `%`, and none for `integer`.
+  `''` keeps numbers unitless.
+- `min`, `max`: clamp the value on blur and when stepping.
+- `step`: the amount ↑/↓ add or subtract. Default `1`.
+- `validator`: a `RegExp` or function that accepts text that isn’t a
+  number. It receives the trimmed text.
+- `allowEmpty`: let the user submit an empty input as `''`. Default `true`.
+  With `false`, an empty input is treated like other text that isn’t a
+  number.
+- `getValueAsNumber`: reads the number in the text, to decide whether it’s
+  a number and to clamp and step it. Default `parseFloat`.
+- `placeholder`: the input’s placeholder, and where ↑/↓ start from when the
+  input is empty.
+- `label`, `icon`, `title`, `className`: see
+  [Markup and styling](#markup-and-styling).
+- `disabled`: disables the input and adds the `disabled` class.
+- `name`, `tabIndex`, `role`, `aria-*`: passed to the `<input>`.
+- `ref`: set to the `<input>`.
+- `onChange`: called with React’s change event on each edit. When Escape
+  puts back a different value, it receives the `keydown` event instead.
+- `onBlur`, `onFocus`, `onKeyDown`, `onKeyUp`: called with the React event,
+  before the component’s own handling. Their events are typed with
+  `InputElement` from `@acusti/input-text`
+  (`HTMLInputElement | HTMLTextAreaElement`); to type a handler on its own,
+  use `NonNullable<Props['onBlur']>`.
+
+## Caveats
+
+The input is `type="text"` with no `inputmode`, so phones show a full text
+keyboard.

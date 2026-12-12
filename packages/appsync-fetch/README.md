@@ -6,148 +6,159 @@
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/downloads-month/@acusti/appsync-fetch)](https://npmx.dev/package/@acusti/appsync-fetch)
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/updated/@acusti/appsync-fetch)](https://npmx.dev/package/@acusti/appsync-fetch)
 
-`appsync-fetch` is a lightweight node.js module that uses [@acusti/post][]
-to make requests to an AWS AppSync graphql API. It expands on
-@acusti/post’s API with an optional third argument for passing in AWS
-credentials, as well as the region. If AWS credentials aren’t provided, it
-uses the same algorithm as `@aws-sdk/credential-providers`’s [`fromEnv`
-helper][fromenv] to get credentials from the standard AWS environment
-variables made available in lambdas. It then uses those credentials to
-construct the appropriate [AWS SigV4][] authorization headers for IAM-based
-authorization.
+`appsyncFetch` sends a GraphQL request to an AWS AppSync API from Node,
+signed for IAM authorization with [SigV4][aws sigv4], and resolves with the
+parsed JSON response. It’s in maintenance mode: still published and fixed
+for bugs and compatibility issues, but no longer under active development.
 
-There are two primary reasons it’s worth using:
+It’s [@acusti/post][] for the request plus [@acusti/aws-signature-v4][] for
+the signing, with no other dependencies, so it suits a Lambda that calls
+AppSync and doesn’t need the AWS SDK or Amplify for it. Like post, it runs
+in Node only.
 
-1. it relies on the native node.js `http`/`https` modules for fetching (via
-   @acusti/post) and on the native node.js `crypto` module for its
-   cryptographic logic; this makes it way lighter weight than alternatives
-   and results in faster start times in your lambdas
-2. its DX ergonomics are carefully tuned for interacting with AppSync
-   GraphQL APIs
-
-[@acusti/post]: https://github.com/acusti/uikit/tree/main/packages/post
 [aws sigv4]:
     https://docs.aws.amazon.com/general/latest/gr/signature-version-4.html
-[fetch]:
-    http://developer.mozilla.org/en-US/docs/Web/API/WindowOrWorkerGlobalScope/fetch
-[fromenv]:
-    https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/modules/_aws_sdk_credential_providers.html#fromenv
+[@acusti/post]: https://github.com/acusti/uikit/tree/main/packages/post
+[@acusti/aws-signature-v4]:
+    https://github.com/acusti/uikit/tree/main/packages/aws-signature-v4
+
+## Installation
+
+```bash
+npm install @acusti/appsync-fetch
+```
+
+## Quick Start
+
+With no third argument, the credentials come from the environment variables
+a Lambda has:
+
+```ts
+import { appsyncFetch } from '@acusti/appsync-fetch';
+
+type ListItemsQuery = {
+    listItems: { items: Array<{ id: string; text: string }> };
+};
+
+const url =
+    'https://example1234.appsync-api.us-west-2.amazonaws.com/graphql';
+
+const { data, errors } = await appsyncFetch<ListItemsQuery>(url, {
+    query: `
+        query ListItems {
+            listItems {
+                items { id text }
+            }
+        }
+    `,
+});
+```
+
+### Key Options
+
+- **`query`** (`string`): The GraphQL query, sent with `variables` as the
+  JSON body. The other request options are post’s; see
+  [Requests and responses](#requests-and-responses).
+- **`variables?`** (`object`): The query’s variables.
+- **`accessKeyId?`** (`string`, third argument): If you leave it out, all
+  three credentials are read from `AWS_ACCESS_KEY_ID`,
+  `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`; see
+  [Credentials](#credentials).
+- **`secretAccessKey?`** (`string`, third argument): Read from the
+  environment only when `accessKeyId` is left out.
+- **`sessionToken?`** (`string`, third argument): For temporary
+  credentials. Read from the environment only when `accessKeyId` is left
+  out.
+- **`region?`** (`string`, third argument): Defaults to the `REGION`
+  environment variable, then the region in the URL.
 
 ## Usage
 
-```
-npm install @acusti/appsync-fetch
-# or
-yarn add @acusti/appsync-fetch
-```
+### Credentials
 
-The package exports `appsyncFetch`, a function that takes similar arguments
-to [`window.fetch`][] (note that `method` is always `POST`) and returns a
-promise. The promise is resolved with the parsed JSON version of the
-request’s response (i.e. `return await response.json()` when using the
-Fetch API), because that’s what you wanted anyways. It also sets all
-required headers, including AWS authorization headers, a Date header, and
-Content-Type.
+Pass `accessKeyId`, `secretAccessKey` and, for temporary credentials,
+`sessionToken` in the third argument. If you leave `accessKeyId` out, all
+three are read from `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and
+`AWS_SESSION_TOKEN` on each call.
 
-In addition, the second argument can take a `query` property (string) and a
-`variables` property (object), which it will JSON.stringify into a valid
-GraphQL request body. You can also pass in `body` as a string directly, but
-if you pass in a `query`, the `body` will be overwritten (you will get a
-type error in typescript if you try to pass both).
+Nothing throws when credentials are missing. If neither the third argument
+nor the environment has both an access key and a secret, the request is
+signed with empty credentials and sent, and AppSync rejects it.
 
-The function also takes an optional third argument where you can manually
-pass in AWS credentials if you don’t wish to rely on the built-in
-credentials handling, which will extract credentials from environment
-variables via `process.env`. Usage is illustrated in the code example
-below.
+### Region
 
-And lastly, if the response is an error (4xx or 5xx), `appsyncFetch` will
-throw an Error object with the response HTTP error and message as the Error
-object message and with the following additional properties:
+The region is the `region` option if you pass one. Otherwise it’s the
+`REGION` environment variable, read once when the package is imported, and
+then the region in the URL (`us-west-2` in
+`….appsync-api.us-west-2.amazonaws.com`). `AWS_REGION`, which Lambda sets,
+isn’t read, so pass `region` when your API is on a custom domain. With no
+region, the request is signed with an empty one and AppSync rejects it.
 
-- `Error.response`: the node.js response `IncomingMessage` object
-- `Error.responseJSON`: if the response body can be parsed as JSON, the
-  JSON representation returned from calling `JSON.parse()` on it
-- `Error.responseText`: the response body as text
+### Requests and responses
 
-[`window.fetch`]: http://developer.mozilla.org/en-US/docs/Web/API/fetch
+The second argument takes [@acusti/post][]’s options: `query` and
+`variables` (or a `body` string), `headers`, `signal`, and a `method` that
+defaults to `POST`. Responses and errors work as in post: the result is the
+parsed JSON, and a status of 400 or more throws an `Error` whose
+`responseJSON` holds the parsed body (see post’s
+[Errors](https://github.com/acusti/uikit/tree/main/packages/post#errors)).
+Check `errors` in the result too, since AppSync can report GraphQL errors
+in a successful response.
 
-```js
-import { appsyncFetch } from '@acusti/appsync-fetch';
+The request is signed with [@acusti/aws-signature-v4][] after post has
+lowercased the headers and filled in `content-length` and `content-type`.
+The signer adds `x-amz-date`, `authorization` and, with a session token,
+`x-amz-security-token`, and drops any `date` header (see its
+[What it changes in the headers](https://github.com/acusti/uikit/tree/main/packages/aws-signature-v4#what-it-changes-in-the-headers)).
+Signing uses the built-in WebCrypto API, not Node’s `crypto` module.
 
-const appsyncURL = 'https://_.appsync-api.us-west-2.amazonaws.com/graphql';
+With types generated by Amplify’s [GraphQL codegen][], pass the query’s
+type as the generic: `import type { ListItemsQuery } from './API';`.
 
-// In its simplest usage, environment variables are used for authorization
-const itemsResult = await appsyncFetch(appsyncURL, {
-    query: `
-        query ListItems {
-            listItems {
-                items {
-                    id
-                    text
-                }
-            }
-        }`,
-});
-// itemsResult is the parsed JSON from the response, e.g.:
-// const response = await fetch(...);
-// const itemsResult = await response.json();
+[graphql codegen]:
+    https://docs.amplify.aws/cli/graphql/client-code-generation/
 
-// You can also pass in variables
-const createdItemResult = await appsyncFetch(appsyncURL, {
-    query: `
-        mutation CreateItem($input: CreateItemInput!) {
-            createItem(input: $input) {
-                id
-            }
-        }`,
-    variables: {
-        input: {
-            text: 'Here is the text of a new item',
-        },
-    },
-});
+## API Reference
 
-// You can also provide the authentication variables manually
-const manualAuthenticationResult = await appsyncFetch(
-    appsyncURL,
-    { query: 'query {...}' },
-    {
-        accessKeyId,
-        secretAccessKey,
-        sessionToken,
-    },
-);
-```
-
-### With TypeScript
-
-You can pass in the expected `data` result from the GraphQL query as a
-generic to `appsyncFetch`. This works very well with the [codegen GraphQL
-API types][] provided by AWS amplify:
+### appsyncFetch
 
 ```ts
-import { ListItemsQuery } from 'API';
+import type { AWSOptions } from '@acusti/aws-signature-v4';
+import type { FetchOptions } from '@acusti/post';
 
-const itemsResult = await appsyncFetch<ListItemsQuery>(appsyncURL, {
-    query: `
-        query ListItems {
-            listItems {
-                items {
-                    id
-                    text
-                }
-            }
-        }`,
-});
+function appsyncFetch<Result>(
+    resource: string,
+    fetchOptions: FetchOptions,
+    awsOptions?: Partial<AWSOptions>,
+): Promise<{ data?: Result; errors?: Array<GraphQLResponseError> }>;
 ```
 
-The type of `itemsResult` will be
-`{ data?: ListItemsQuery, errors?: GraphQLResponseError[] }`, where
-`GraphQLResponseError` is the shape of GraphQL errors returned by appsync
-as illustrated [in the docs][].
+- `resource`: the AppSync GraphQL endpoint URL.
+- `fetchOptions`: post’s options; see
+  [Requests and responses](#requests-and-responses).
+- `awsOptions`: `accessKeyId`, `secretAccessKey`, `sessionToken`, `region`
+  and `service` (default `'appsync'`); see [Credentials](#credentials) and
+  [Region](#region).
 
-[codegen graphql api types]:
-    https://docs.amplify.aws/cli/graphql/client-code-generation/
-[in the docs]:
+`Result` types `data`; it isn’t checked at runtime.
+
+### getHeadersWithAuthorization
+
+Re-exported from [@acusti/aws-signature-v4][], which documents it.
+
+### GraphQLResponseError
+
+```ts
+type GraphQLResponseError = {
+    errorType: string;
+    locations: Array<{ column: number; line: number }>;
+    message: string;
+    path: Array<string>;
+};
+```
+
+The shape of an error in AppSync’s `errors` array, as described in
+[AppSync’s troubleshooting guide][appsync errors]. Exported as a type.
+
+[appsync errors]:
     https://docs.aws.amazon.com/appsync/latest/devguide/troubleshooting-and-common-mistakes.html

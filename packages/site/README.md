@@ -15,11 +15,17 @@ Build the workspace packages first (`bun run build` at the repo root),
 since the site imports their builds.
 
 ```bash
-bun run --filter '@acusti/uikit-site' dev      # dev server with server rendering
+bun run --filter '@acusti/uikit-site' dev      # dev server with server rendering, port 5173
 bun run --filter '@acusti/uikit-site' build    # prerender every route to dist/client
-bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify does
+bun run --filter '@acusti/uikit-site' preview  # serve dist/client as Netlify does, port 4173
+bun run --filter '@acusti/uikit-site' test     # vitest
+bun run --filter '@acusti/uikit-site' tsc      # type-check the site and e2e/
 bun run --filter '@acusti/uikit-site' test:e2e # axe on every page of the build, popups and editors open
 ```
+
+Set `PORT` to use another port for `dev` or `preview`. `test:e2e` needs
+Playwright’s Chromium, which CI installs with
+`bunx playwright install --with-deps --only-shell chromium`.
 
 `test:e2e` (`e2e/a11y.e2e.ts`) runs axe-core with Playwright on every
 prerendered route and the 404, at 1280 and 390 px: as each page loads, with
@@ -29,6 +35,31 @@ first. A finding it reports fails unless the test accepts it, with its
 reason, as a false positive or as pending a fix in review. A pending one
 has its own test that fails once the finding stops reproducing, so its fix
 has to delete it. CI runs the check after building the site.
+
+## Package pages read each README
+
+The build reads the README of every package that `src/catalog.ts` lists
+(`scripts/readme-usage.mjs`, run from `vite.config.js`), and a package
+page’s Usage section shows its Quick Start and Key list. A README that
+doesn’t fit fails the build and `catalog.test.ts`. It needs:
+
+- A `## Quick Start` section that holds only paragraphs and code blocks
+  fenced with backticks, with at least one code block. Lists, block quotes,
+  headings, `~~~` fences and indented code don’t render there, and neither
+  do raw HTML, autolinks, `_emphasis_` (use `*emphasis*`) or formatting
+  nested inside `**…**` or `*…*`.
+- A `### Key Props`, `### Key Options` or `### Key Exports` subsection at
+  the end of Quick Start, made only of top-level `-` or `*` bullets in the
+  form ``- **`name`** (meta): description``. By convention (the script
+  doesn’t check it), the name of an optional prop or option ends in `?`, as
+  in TypeScript (``- **`value?`**``). The `(meta)` part is optional, and a
+  description can continue on indented lines. Nested lists and other
+  content are errors.
+- Anchor links in Quick Start that resolve to a heading in the README.
+
+The page links to the README’s `#api-reference` heading, falling back to
+`#api`, `#options`, `#plugin-options` or `#payload-options`, and to
+`#readme`, the top of the README, when it has none of them.
 
 ## How it’s put together
 
@@ -58,19 +89,20 @@ has to delete it. CI runs the check after building the site.
   worker or WASM.
 - **Playgrounds** (`src/playground/`) render each Interface component on
   its package page with a props panel and generated code. An instance is a
-  `NodeSpec` from `@acusti/uikit-stage`, so it can move to the Stage.
-  `entries.tsx` registers each component: its controls schema (the props a
-  visitor can change, each with a kind and, where it has them, a default
-  and limits), the callbacks that can carry actions and the JSON payload
-  each hands one. `sanitizeProps` drops every prop an entry doesn’t
+  `NodeSpec` from `@acusti/uikit-stage`, so it can move to the Stage (a
+  `/stage/` editor, off until `IS_STAGE_ENABLED` in `src/router.ts` is
+  turned on). `entries.tsx` registers each component: its controls schema
+  (the props a visitor can change, each with a kind and, where it has them,
+  a default and limits), the callbacks that can carry actions and the JSON
+  payload each hands one. `sanitizeProps` drops every prop an entry doesn’t
   declare, and any value its component can’t take (`getShapeError`, such as
   the wrong JSON type, a date that doesn’t parse or an enum value outside
   its options), before a spec renders. What the visitor enters goes through
   only that. `validateProps` and `validateNode` also hold each value to its
   control’s format and limits (`getValueError`), and list reserved names,
-  unknown types and children, for the Stage’s share-link loader (W5) to
-  reject a spec with. The code view is printed by `jsx.ts` and leaves out
-  props equal to their defaults.
+  unknown types and children, for the Stage’s share-link loader to reject a
+  spec with. The code view is printed by `jsx.ts` and leaves out props
+  equal to their defaults.
 - **Interface scenarios** (`src/demos/interface/`) are a realistic demo for
   each Interface package, registered in `demos/index.ts` with the other
   bespoke demos and shown on its package page before its Playground. Each
@@ -100,6 +132,9 @@ has to delete it. CI runs the check after building the site.
   in `src/demos/compiler/examples.ts`, or its test fails.
 - **Styles** are `?sheet` imports rendered with `<Style>`: in the
   prerendered HTML, and kept out of the client JavaScript.
+
+## Design rules
+
 - **Design tokens** are in `src/tokens.css`. `contrast.test.ts` checks each
   text and ground pairing the CSS declares against WCAG AA.
 - **Rules** are black. Most are light (`--rule-thin` 1px, `--rule` 2px,
