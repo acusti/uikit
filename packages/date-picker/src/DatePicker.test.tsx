@@ -131,6 +131,23 @@ describe('DatePicker.tsx', () => {
             expect(getMonthTitles()).toEqual(['March 2024']);
         });
 
+        it('treats a default for a day its month does not have as no date', () => {
+            const onChange = vi.fn<(payload: Payload) => void>();
+            render(
+                <DatePicker
+                    defaultDateStart="2024-02-31"
+                    initialMonth={648}
+                    isRange
+                    onChange={onChange}
+                />,
+            );
+            clickDay(20);
+            expect(onChange).toHaveBeenLastCalledWith({
+                dateEnd: null,
+                dateStart: new Date(2024, 0, 20).toISOString(),
+            });
+        });
+
         it('treats an invalid default as no date', () => {
             const onChange = vi.fn<(payload: Payload) => void>();
             render(

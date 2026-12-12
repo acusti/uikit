@@ -17,6 +17,9 @@ import { appsyncFetch } from './index.js';
 const ACCESS_KEY_ID = 'ASIA1ABCDEF2GHIJKLMO';
 const SECRET_ACCESS_KEY = 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY';
 const SESSION_TOKEN = 'thisisafakesessiontoken';
+// a second key pair, for the environment when the options pass the first
+const ENV_ACCESS_KEY_ID = 'ASIA9ZYXWVU8TSRQPONM';
+const ENV_SECRET_ACCESS_KEY = 'aDifferentFakeSecretAccessKeyForTheEnv0';
 const RESPONSE_AS_JSON = { data: { listItems: { items: [] } } };
 
 // a local server stands in for AppSync and records each request it receives,
@@ -76,7 +79,10 @@ describe('appsyncFetch credentials and region', () => {
     });
 
     it('throws without sending when the options have an access key ID and no secret', async () => {
-        vi.stubEnv('AWS_SECRET_ACCESS_KEY', SECRET_ACCESS_KEY);
+        // the environment's credentials are read only when the options leave
+        // out accessKeyId, so a whole pair there doesn't fill in the secret
+        vi.stubEnv('AWS_ACCESS_KEY_ID', ENV_ACCESS_KEY_ID);
+        vi.stubEnv('AWS_SECRET_ACCESS_KEY', ENV_SECRET_ACCESS_KEY);
         await expect(
             appsyncFetch(resource, { query: '{ x }' }, { accessKeyId: ACCESS_KEY_ID }),
         ).rejects.toThrow(/AWS credentials/);
@@ -125,5 +131,25 @@ describe('appsyncFetch credentials and region', () => {
         expect(receivedHeaders[0].authorization).toMatch(
             new RegExp(`Credential=${ACCESS_KEY_ID}/\\d{8}/us-west-2/appsync/`),
         );
+    });
+
+    it('signs with the credentials passed as options over those in the environment', async () => {
+        vi.stubEnv('AWS_ACCESS_KEY_ID', ENV_ACCESS_KEY_ID);
+        vi.stubEnv('AWS_SECRET_ACCESS_KEY', ENV_SECRET_ACCESS_KEY);
+        vi.stubEnv('AWS_SESSION_TOKEN', SESSION_TOKEN);
+
+        await appsyncFetch(
+            resource,
+            { query: '{ x }' },
+            {
+                accessKeyId: ACCESS_KEY_ID,
+                region: 'us-west-2',
+                secretAccessKey: SECRET_ACCESS_KEY,
+            },
+        );
+        expect(receivedHeaders[0].authorization).toMatch(
+            new RegExp(`Credential=${ACCESS_KEY_ID}/`),
+        );
+        expect(receivedHeaders[0]['x-amz-security-token']).toBeUndefined();
     });
 });

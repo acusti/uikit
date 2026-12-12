@@ -579,6 +579,16 @@ describe('MonthCalendar.tsx', () => {
                     .filter((button) => button.classList.contains('start-date')),
             ).toEqual([]);
         });
+
+        it('marks nothing for a day its month does not have', () => {
+            // Date reads 2024-02-31 as March 2
+            render(<MonthCalendar dateStart="2024-02-31" month={JANUARY_2024 + 2} />);
+            expect(
+                screen
+                    .getAllByRole('button')
+                    .filter((button) => button.classList.contains('start-date')),
+            ).toEqual([]);
+        });
     });
 
     describe('with onChangeMonth', () => {

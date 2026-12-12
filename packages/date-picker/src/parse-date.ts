@@ -4,7 +4,8 @@ const DATE_ONLY_REGEX = /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})$/;
 /**
  * A date prop as a Date. A date-only string (“2024-01-15”) is that day in
  * the local time zone: Date reads it as UTC midnight, which west of UTC is
- * the evening before. Any other string is read as Date reads it.
+ * the evening before. A date-only string for a day its month doesn’t have
+ * (“2024-02-31”) is an invalid date. Any other string is read as Date reads it.
  */
 export const parseDate = (date: Date | number | string) => {
     const parsed = new Date(date);
@@ -12,7 +13,13 @@ export const parseDate = (date: Date | number | string) => {
     const match = DATE_ONLY_REGEX.exec(date);
     if (match == null) return parsed;
     const [year, month, day] = match.slice(1).map(Number);
-    return getLocalMidnight(year, month - 1, day);
+    const localMidnight = getLocalMidnight(year, month - 1, day);
+    // Date rolls a day past the month’s end over (2024-02-31 is March 2), so
+    // a day that isn’t in its month isn’t a date
+    if (localMidnight.getMonth() !== month - 1 || localMidnight.getDate() !== day) {
+        return new Date(Number.NaN);
+    }
+    return localMidnight;
 };
 
 // setFullYear, unlike the Date constructor, keeps years 0–99 as they are;
