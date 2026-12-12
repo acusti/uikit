@@ -650,37 +650,22 @@ const hasTextContent = (text: string) => /\w/.test(text);
 // either keeps its fences.
 const FENCE_LINE_REGEXP = /^[ \t]*```/gm;
 const OPENING_FENCE_AT_END_REGEXP = /(?:^|\n)[ \t]*```[^`\n]*$/;
-const CLOSING_FENCE_LINE_REGEXP = /^[ \t]*```[ \t]*\r?$/;
+// (left as an empty line, so that text on either side of it stays apart)
+const CLOSING_FENCE_LINE_REGEXP = /^[ \t]*```[ \t]*\r?$/m;
 
-// the preamble less the JSON’s opening fence, and whether it had one
-const withoutOpeningFenceLine = (searchPreamble: string) => {
-    const preamble = searchPreamble.trim();
-    const fenceLineCount = preamble.match(FENCE_LINE_REGEXP)?.length ?? 0;
-    if (fenceLineCount % 2 === 0 || !OPENING_FENCE_AT_END_REGEXP.test(preamble)) {
-        return { isFenced: false, preamble };
-    }
-    return {
-        isFenced: true,
-        preamble: preamble.replace(OPENING_FENCE_AT_END_REGEXP, '').trim(),
-    };
-};
-
-// a text less its first line that is a bare fence (left as an empty line, so
-// that text on either side of it stays apart)
-const withoutClosingFenceLine = (text: string) => {
-    const lines = text.split('\n');
-    const index = lines.findIndex((line) => CLOSING_FENCE_LINE_REGEXP.test(line));
-    if (index === -1) return text;
-    lines[index] = '';
-    return lines.join('\n');
-};
+// whether the preamble ends on the JSON’s opening fence
+const isFencedJSON = (preamble: string) =>
+    (preamble.match(FENCE_LINE_REGEXP)?.length ?? 0) % 2 === 1 &&
+    OPENING_FENCE_AT_END_REGEXP.test(preamble);
 
 // what follows the JSON is the postscript, less a comma that it starts with
 // and the JSON’s closing fence, if it was fenced, unless it has no content
 const toPostscript = (rest: string, isFenced: boolean) => {
     if (!hasTextContent(rest)) return '';
-    const postscript = rest.replace(/^\s*,/, '').trim();
-    return (isFenced ? withoutClosingFenceLine(postscript) : postscript).trim();
+    const postscript = rest.replace(/^\s*,/, '');
+    return (
+        isFenced ? postscript.replace(CLOSING_FENCE_LINE_REGEXP, '') : postscript
+    ).trim();
 };
 
 const FENCED_CODE_BLOCK_REGEXP =
@@ -1219,9 +1204,12 @@ export function parseAsJSON(text: string): ParsedResult {
         text = text.slice(notStart.length);
     }
     if (hasTextContent(lastPart)) searchPreamble += lastPart;
-    const opening = withoutOpeningFenceLine(searchPreamble);
-    const { isFenced } = opening;
-    preamble = (reasoning + opening.preamble).trim();
+    searchPreamble = searchPreamble.trim();
+    const isFenced = isFencedJSON(searchPreamble);
+    if (isFenced) {
+        searchPreamble = searchPreamble.replace(OPENING_FENCE_AT_END_REGEXP, '');
+    }
+    preamble = (reasoning + searchPreamble).trim();
 
     // comments are no part of the JSON: read it without them (a number that a
     // comment follows is whole, as it is before anything else)
