@@ -62,12 +62,14 @@ dependencies).
 import Dropdown from '@acusti/dropdown';
 import { useState } from 'react';
 
-// Simple dropdown with a generated button trigger
+// Searchable dropdown with a generated combobox trigger (single child)
 function SimpleDropdown() {
     const [selected, setSelected] = useState('Option 1');
 
     return (
         <Dropdown
+            isSearchable
+            label="Option"
             value={selected}
             onSubmitItem={({ value }) => setSelected(value)}
         >
@@ -139,9 +141,10 @@ function AppMenu() {
   when `isSearchable` is true), or two children where the first is the
   custom trigger and the second is the body. Mark selectable items with
   `data-ukt-item` or `data-ukt-value`.
-- **`value`** (`string | ItemValue`): The currently selected item’s value
-  (or [`ItemValue`](#item-types) `{ label, value }` pair), shown in the
-  trigger and highlighted when the menu opens.
+- **`value`** (`string | ItemValue`): The dropdown’s controlled value (a
+  bare string or [`ItemValue`](#item-types) `{ label, value }` pair). Used
+  to track the selected item (skipping `onSubmitItem` if re-submitted) and
+  shown as the search input’s value when `isSearchable` is true.
 - **`onSubmitItem`** (`(payload: Item) => void`): Called when the user
   submits a leaf item by clicking or pressing Enter or Space. Receives an
   [`Item`](#item-types) with `{ value, label, element, event, path }`.

@@ -16,6 +16,9 @@ const REF_DEF_LABEL_RE = /^\[([^\]]+)\]:\s*$/;
 const KEY_NAME_RE = /^(?:\*\*`([^`]+)`\*\*|`([^`]+)`)\s*/;
 const ABSOLUTE_URL_RE = /^(?:https?:|mailto:)/i;
 const RAW_HTML_TAG_RE = /^<\/?[a-z][a-z0-9-]*(?:\s[^>]*)?\/?>/i;
+const AUTOLINK_RE = /^<(?:https?:\/\/|mailto:)[^>]+>/i;
+const UNSUPPORTED_INTRO_BLOCK_RE = /^(?:\s*(?:[-*+]|\d+[.)])\s+|\s*>|~{3,})/;
+const UNSUPPORTED_KEY_LIST_RE = /^(?:\+|\d+[.)])\s+/;
 
 /**
  * Parses a `- **\`name\`** (meta): description` bullet, supporting nested
@@ -267,8 +270,14 @@ export function parseInline(input, context) {
             }
         }
 
-        // raw HTML outside inline code isn’t rendered on the site
+        // raw HTML and <https://…> autolinks outside inline code aren’t rendered
         if (ch === '<') {
+            const autolink = AUTOLINK_RE.exec(input.slice(index));
+            if (autolink != null) {
+                throw new Error(
+                    `Unsupported autolink in README Quick Start (use [text](url)): ${autolink[0]}`,
+                );
+            }
             const htmlTag = RAW_HTML_TAG_RE.exec(input.slice(index));
             if (htmlTag != null) {
                 throw new Error(
@@ -281,7 +290,13 @@ export function parseInline(input, context) {
         if (ch === '*' && input[index + 1] === '*') {
             const close = input.indexOf('**', index + 2);
             if (close > index + 2) {
-                nodes.push({ kind: 'strong', text: input.slice(index + 2, close) });
+                const text = input.slice(index + 2, close);
+                if (/[`[\]]/.test(text)) {
+                    throw new Error(
+                        `Unsupported nested formatting inside **…** in README Quick Start: **${text}**`,
+                    );
+                }
+                nodes.push({ kind: 'strong', text });
                 index = close + 2;
                 continue;
             }
@@ -291,9 +306,35 @@ export function parseInline(input, context) {
         if (ch === '*' && input[index + 1] !== '*' && input[index + 1] !== ' ') {
             const close = input.indexOf('*', index + 1);
             if (close > index + 1 && input[close - 1] !== ' ') {
-                nodes.push({ kind: 'em', text: input.slice(index + 1, close) });
+                const text = input.slice(index + 1, close);
+                if (/[`[\]]/.test(text)) {
+                    throw new Error(
+                        `Unsupported nested formatting inside *…* in README Quick Start: *${text}*`,
+                    );
+                }
+                nodes.push({ kind: 'em', text });
                 index = close + 1;
                 continue;
+            }
+        }
+
+        // _emphasis_ (only at word boundaries so snake_case identifiers stay plain)
+        if (
+            ch === '_' &&
+            (index === 0 || !/[\p{L}\p{N}_]/u.test(input[index - 1])) &&
+            input[index + 1] !== '_' &&
+            input[index + 1] !== ' '
+        ) {
+            const close = input.indexOf('_', index + 1);
+            const after = input[close + 1];
+            if (
+                close > index + 1 &&
+                input[close - 1] !== ' ' &&
+                (after == null || !/[\p{L}\p{N}_]/u.test(after))
+            ) {
+                throw new Error(
+                    `Unsupported _emphasis_ in README Quick Start (use *emphasis*): ${input.slice(index, close + 1)}`,
+                );
             }
         }
 
@@ -307,6 +348,11 @@ export function parseInline(input, context) {
                     const closeParen = findClosingParen(input, closeBracket + 2);
                     if (closeParen > closeBracket + 2) {
                         const rawHref = input.slice(closeBracket + 2, closeParen).trim();
+                        if (/\s/.test(rawHref)) {
+                            throw new Error(
+                                `Unsupported link title or whitespace in URL in README Quick Start: (${rawHref})`,
+                            );
+                        }
                         nodes.push(makeLink(label, rawHref));
                         index = closeParen + 1;
                         continue;
@@ -469,6 +515,17 @@ export function parseReadmeUsage(markdown, readmeBaseURL) {
             continue;
         }
 
+        // reject unsupported block-level Markdown rather than flattening it into prose
+        if (
+            HEADING_RE.test(line) ||
+            UNSUPPORTED_INTRO_BLOCK_RE.test(line) ||
+            (paragraphLines.length === 0 && /^(?: {4}|\t)/.test(line))
+        ) {
+            throw new Error(
+                `Unsupported block Markdown in README Quick Start: ${line.trim()}`,
+            );
+        }
+
         paragraphLines.push(line.trim());
     }
     flushParagraph();
@@ -497,6 +554,11 @@ export function parseReadmeUsage(markdown, readmeBaseURL) {
         if (/^\s+(?:[-*+]|\d+[.)])\s+/.test(line)) {
             throw new Error(
                 `Nested list items are not supported in \`### ${keyTitle}\`: ${line.trim()}`,
+            );
+        }
+        if (UNSUPPORTED_KEY_LIST_RE.test(line)) {
+            throw new Error(
+                `Unsupported list marker in \`### ${keyTitle}\` (use \`-\` or \`*\`): ${line.trim()}`,
             );
         }
         if (/^[-*]\s+/.test(line)) {
