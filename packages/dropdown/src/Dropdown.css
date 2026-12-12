@@ -416,23 +416,25 @@
     :is([data-ukt-item], [data-ukt-value])[aria-haspopup="menu"] {
         position: relative;
         padding-inline-end: 2em;
+    }
 
-        &::after {
-            content: "";
-            position: absolute;
-            inset-inline-end: 0.9em;
-            inset-block-start: 50%;
-            inline-size: 0.3em;
-            block-size: 0.3em;
-            border-block-start: 0.14em solid currentColor;
-            border-inline-end: 0.14em solid currentColor;
-            translate: 0 -50%;
-            rotate: 45deg;
-        }
+    /* the chevron itself sits at 0,1,1 (the body’s class and ::after), so a
+       consumer’s rule for an item’s ::after can restyle or remove it */
+    :where(:is([data-ukt-item], [data-ukt-value])[aria-haspopup="menu"])::after {
+        content: "";
+        position: absolute;
+        inset-inline-end: 0.9em;
+        inset-block-start: 50%;
+        inline-size: 0.3em;
+        block-size: 0.3em;
+        border-block-start: 0.14em solid currentColor;
+        border-inline-end: 0.14em solid currentColor;
+        translate: 0 -50%;
+        rotate: 45deg;
+    }
 
-        &:dir(rtl)::after {
-            rotate: -45deg;
-        }
+    :where(:is([data-ukt-item], [data-ukt-value])[aria-haspopup="menu"]:dir(rtl))::after {
+        rotate: -45deg;
     }
 
     /* the expanded item anchors its submenu; its disclosure is driven by the
