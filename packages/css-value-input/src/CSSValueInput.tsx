@@ -18,7 +18,7 @@ import {
     type ReactNode,
     type Ref,
     type SyntheticEvent,
-    useEffect,
+    useLayoutEffect,
     useRef,
 } from 'react';
 
@@ -103,14 +103,20 @@ export default function CSSValueInput({
         typeof valueFromProps === 'number' && Number.isFinite(valueFromProps)
             ? String(valueFromProps)
             : valueFromProps;
-    const submittedValueRef = useRef(value ?? '');
+    const normalizedValue = value ?? '';
+    const appliedValueRef = useRef(normalizedValue);
+    const submittedValueRef = useRef(normalizedValue);
 
-    useEffect(() => {
-        submittedValueRef.current = value ?? '';
-    }, [value]);
+    // keep submittedValueRef in step with props.value on commit without
+    // resetting it when an effect re-runs for an unchanged prop (e.g. Activity)
+    useLayoutEffect(() => {
+        if (appliedValueRef.current === normalizedValue) return;
+        appliedValueRef.current = normalizedValue;
+        submittedValueRef.current = normalizedValue;
+    }, [normalizedValue]);
 
     const handleSubmitValue = (event: SyntheticEvent<InputElement>) => {
-        // Store last submittedValue (used to reset value on invalid input)
+        // store last submitted value (used to reset on Escape and invalid input)
         submittedValueRef.current = event.currentTarget.value;
         onSubmitValue(event.currentTarget.value);
     };
@@ -231,8 +237,20 @@ export default function CSSValueInput({
         const input = event.currentTarget;
         if (onKeyDown) onKeyDown(event);
         // a key that an IME is taking (the arrows that move through its
-        // candidates) is the IME’s
+        // candidates, the Escape that cancels it) is the IME’s
         if (isIMEKeyEvent(event)) return;
+        if (event.key === 'Escape') {
+            // handled here rather than via InputText’s discardOnEscape so
+            // Escape reverts to the last submitted value, including arrow steps
+            if (input.value !== submittedValueRef.current) {
+                input.value = submittedValueRef.current;
+                if (onChange) {
+                    onChange(event as unknown as ChangeEvent<InputElement>);
+                }
+            }
+            input.blur();
+            return;
+        }
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
 
         const currentValue = input.value || (placeholder ?? `0${unit}`);
@@ -280,7 +298,6 @@ export default function CSSValueInput({
                 <InputText
                     {...restProps}
                     disabled={disabled}
-                    discardOnEscape
                     initialValue={value}
                     name={name}
                     onBlur={handleBlur}
