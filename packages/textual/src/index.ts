@@ -1,6 +1,7 @@
 // Started from https://stackoverflow.com/a/26900132 but replaced ÿ → ž
 // based on https://symbl.cc/en/unicode-table/
 const WORDS_REGEX = /([0-9A-Za-zÀ-ÖØ-öø-ž])([^\s.-]*)([\s.-]*)/g;
+const LETTER_REGEX = /[A-Za-zÀ-ÖØ-öø-ž]/;
 const SINGLE_WORD_NON_INITIALS_REGEX = /(^[^0-9A-Za-zÀ-ÖØ-öø-ž]+|[^A-Z0-9]+)/g;
 
 // Returns text with equivalent formatting to text-transform: capitalize
@@ -21,9 +22,17 @@ export const getInitials = (name: string, maxLength = 3) => {
     // for single word names, use uppercase letters and numbers
     if (!name.includes(' ')) {
         initials = name.replace(SINGLE_WORD_NON_INITIALS_REGEX, '');
-        // if initials are only numbers, include 1st letter (if present)
-        if (!/[A-Za-zÀ-ÖØ-öø-ž]/.test(initials)) {
-            initials += name.replace(/[^A-Za-zÀ-ÖØ-öø-ž]+/, '')[0];
+        // if initials are only numbers, include 1st letter (if present) in
+        // its place among them, so that cutting to maxLength can’t drop it
+        const firstLetterIndex = name.search(LETTER_REGEX);
+        if (!LETTER_REGEX.test(initials) && firstLetterIndex !== -1) {
+            const initialsBefore = name
+                .slice(0, firstLetterIndex)
+                .replace(SINGLE_WORD_NON_INITIALS_REGEX, '');
+            initials =
+                initialsBefore +
+                name[firstLetterIndex] +
+                initials.slice(initialsBefore.length);
         }
         return initials.substring(0, maxLength).toLocaleUpperCase();
     }

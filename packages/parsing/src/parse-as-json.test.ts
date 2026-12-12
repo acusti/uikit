@@ -867,6 +867,94 @@ describe('@acusti/parsing', () => {
             }
         });
 
+        it('takes only the JSON’s own fences off the preamble and postscript', () => {
+            const fence = '```';
+            const python = `${fence}python\nprint(1)\n${fence}`;
+            // the JSON’s closing fence goes, and the next block’s fences stay…
+            expect(
+                parseAsJSON(
+                    `Here:\n${fence}json\n{"a": 1}\n${fence}\n\nIn Python:\n${python}`,
+                ),
+            ).toEqual({
+                postscript: `In Python:\n${python}`,
+                preamble: 'Here:',
+                value: { a: 1 },
+            });
+            expect(
+                parseAsJSON(`Here:\n${fence}json\n{"a": 1}\n${fence}\n${python}`)
+                    .postscript,
+            ).toBe(python);
+            expect(
+                parseAsJSON(
+                    `${fence}json\n{"a": 1}\n${fence}\nOut:\n${fence}\n1\n${fence}`,
+                ).postscript,
+            ).toBe(`Out:\n${fence}\n1\n${fence}`);
+            // …also where the JSON has no fences of its own
+            expect(parseAsJSON(`{"a": 1}\n\nIn Python:\n${python}`)).toEqual({
+                postscript: `In Python:\n${python}`,
+                preamble: '',
+                value: { a: 1 },
+            });
+            // …and where the walk repairs the JSON, which ends the postscript elsewhere
+            expect(
+                parseAsJSON(
+                    `Here:\n${fence}json\n{"a": 1,}\n${fence}\nIn Python:\n${python}`,
+                ),
+            ).toEqual({
+                postscript: `In Python:\n${python}`,
+                preamble: 'Here:',
+                value: { a: 1 },
+            });
+            // the JSON’s opening fence goes, and an earlier block’s fences stay,
+            // with or without a language
+            for (const earlier of [python, `${fence}\nprint(1)\n${fence}`]) {
+                expect(
+                    parseAsJSON(
+                        `First:\n${earlier}\nThen:\n${fence}json\n{"a": 1}\n${fence}\nDone.`,
+                    ),
+                ).toEqual({
+                    postscript: 'Done.',
+                    preamble: `First:\n${earlier}\nThen:`,
+                    value: { a: 1 },
+                });
+            }
+            // (whatever follows the opening fence on its line)
+            for (const info of ['json title="a.json"', 'json-ld', ' json', '']) {
+                expect(
+                    parseAsJSON(`Here:\n${fence}${info}\n{"a": 1}\n${fence}\nDone.`),
+                    info,
+                ).toEqual({ postscript: 'Done.', preamble: 'Here:', value: { a: 1 } });
+            }
+            // a block that the preamble ends on is an earlier one, when the JSON
+            // after it has no fences, and keeps its closing fence, as a block
+            // after that JSON keeps its opening one
+            const earlier = `Example:\n${fence}\nfoo\n${fence}`;
+            expect(parseAsJSON(`${earlier}\n{"a": 1}`)).toEqual({
+                postscript: '',
+                preamble: earlier,
+                value: { a: 1 },
+            });
+            expect(
+                parseAsJSON(`${earlier}\n{"a": 1}\n${fence}\nbar\n${fence}`).postscript,
+            ).toBe(`${fence}\nbar\n${fence}`);
+            // the JSON’s closing fence goes where text comes between it and the
+            // JSON, also where the walk repairs the JSON…
+            for (const json of ['{"a": 1}', '{"a": 1,}']) {
+                expect(
+                    parseAsJSON(`Here:\n${fence}json\n${json}\nNote\n${fence}\nMore`),
+                    json,
+                ).toEqual({
+                    postscript: 'Note\n\nMore',
+                    preamble: 'Here:',
+                    value: { a: 1 },
+                });
+            }
+            // …and with CRLF line endings
+            expect(
+                parseAsJSON(`Here:\r\n${fence}json\r\n{"a": 1}\r\n${fence}\r\nDone.`),
+            ).toEqual({ postscript: 'Done.', preamble: 'Here:', value: { a: 1 } });
+        });
+
         it('reads the JSON in a code block, whatever comes before the block', () => {
             const fence = '```';
             // code with an object in it, and then the answer in a code block, with

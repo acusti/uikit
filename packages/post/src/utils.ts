@@ -30,7 +30,8 @@ export const getRequestOptionsAndBody = (
     }, {});
 
     if (!headers['content-length']) {
-        headers['content-length'] = String(body.length);
+        // the header counts bytes, and body.length counts UTF-16 code units
+        headers['content-length'] = String(Buffer.byteLength(body));
     }
 
     if (!headers['content-type']) {

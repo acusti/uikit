@@ -515,6 +515,82 @@ describe('MonthCalendar.tsx', () => {
         });
     });
 
+    describe('with a date-only dateStart or dateEnd', () => {
+        afterEach(() => {
+            vi.unstubAllEnvs();
+        });
+
+        const JANUARY_2024 = 648;
+
+        const getDayClasses = (day: number) =>
+            [
+                ...screen.getByRole('button', {
+                    name: new RegExp(`, January ${day}, 2024$`),
+                }).classList,
+            ].filter((name) => name !== 'uktmonthcalendar-month-day-item');
+
+        // west of UTC, UTC midnight is the evening before; east of it, the
+        // morning of the same day
+        for (const timeZone of ['America/Los_Angeles', 'Asia/Tokyo', 'UTC']) {
+            it(`marks that calendar day in ${timeZone}`, () => {
+                vi.stubEnv('TZ', timeZone);
+                render(
+                    <MonthCalendar
+                        dateEnd="2024-01-20"
+                        dateStart="2024-01-15"
+                        isRange
+                        month={JANUARY_2024}
+                    />,
+                );
+                expect(getDayClasses(14)).toEqual([]);
+                expect(getDayClasses(15)).toEqual(['start-date']);
+                expect(getDayClasses(16)).toEqual(['is-selected']);
+                expect(getDayClasses(20)).toEqual(['end-date']);
+                expect(getDayClasses(21)).toEqual([]);
+            });
+        }
+
+        it('marks the 1st of the month, not the last day of the month before', () => {
+            vi.stubEnv('TZ', 'America/Los_Angeles');
+            render(<MonthCalendar dateStart="2024-01-01" month={JANUARY_2024} />);
+            expect(getDayClasses(1)).toEqual(['start-date']);
+        });
+
+        it('reads an expanded year (±YYYYYY) the same way', () => {
+            vi.stubEnv('TZ', 'America/Los_Angeles');
+            render(<MonthCalendar dateStart="+002024-01-15" month={JANUARY_2024} />);
+            expect(getDayClasses(15)).toEqual(['start-date']);
+        });
+
+        it('still reads a time with an offset in that offset', () => {
+            // 00:00 UTC on the 15th is 16:00 on the 14th in Los Angeles
+            vi.stubEnv('TZ', 'America/Los_Angeles');
+            render(
+                <MonthCalendar dateStart="2024-01-15T00:00:00Z" month={JANUARY_2024} />,
+            );
+            expect(getDayClasses(14)).toEqual(['start-date']);
+        });
+
+        it('marks nothing for an invalid date-only string', () => {
+            render(<MonthCalendar dateStart="2024-13-45" month={JANUARY_2024} />);
+            expect(
+                screen
+                    .getAllByRole('button')
+                    .filter((button) => button.classList.contains('start-date')),
+            ).toEqual([]);
+        });
+
+        it('marks nothing for a day its month does not have', () => {
+            // Date reads 2024-02-31 as March 2
+            render(<MonthCalendar dateStart="2024-02-31" month={JANUARY_2024 + 2} />);
+            expect(
+                screen
+                    .getAllByRole('button')
+                    .filter((button) => button.classList.contains('start-date')),
+            ).toEqual([]);
+        });
+    });
+
     describe('with onChangeMonth', () => {
         it('asks for the same month in the year typed in its title', async () => {
             const user = userEvent.setup();

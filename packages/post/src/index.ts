@@ -15,7 +15,7 @@ export type { FetchHeaders, FetchOptions, FetchOptionsWithBody, FetchOptionsWith
 
 type UnknownGQLResponseJSON = {
     data?: unknown;
-    errors: Array<{ message: string }>;
+    errors?: Array<{ message?: unknown } | null>;
 };
 
 export const post = async <ResponseJSON>(url: string, options: FetchOptions) => {
@@ -72,14 +72,16 @@ export const post = async <ResponseJSON>(url: string, options: FetchOptions) => 
         try {
             error.responseJSON = JSON.parse(data) as ResponseJSON;
             const { errors } = error.responseJSON as UnknownGQLResponseJSON;
-            if (errors != null) {
-                error.message =
-                    `: ${messageBase}` +
-                    errors.reduce(
-                        (acc: string, _error: { message: string } | null) =>
-                            acc + acc ? '\n' : '' + _error?.message,
-                        '',
-                    );
+            const errorMessages = Array.isArray(errors)
+                ? errors
+                      .map((_error) => _error?.message)
+                      .filter(
+                          (message): message is string =>
+                              typeof message === 'string' && message !== '',
+                      )
+                : [];
+            if (errorMessages.length > 0) {
+                error.message = `${messageBase}: ${errorMessages.join('\n')}`;
             }
         } catch (innerError) {
             // no need for separate inner error handling

@@ -11,6 +11,7 @@ import {
     getYearFieldName,
     resolveLocale,
 } from './intl.js';
+import { parseDate } from './parse-date.js';
 import styles from './styles/month-calendar.css?inline';
 import {
     getDateFromMonthAndDay,
@@ -203,7 +204,7 @@ export default function MonthCalendar({
     ].reduce(
         (acc: DateRangeDays, date, index) => {
             if (date != null && !(date instanceof Date)) {
-                date = new Date(date);
+                date = parseDate(date);
             }
             if (date == null || Number.isNaN(date.getTime())) return acc;
 
