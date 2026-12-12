@@ -20,6 +20,8 @@ export type GroupId = 'data' | 'interface' | 'toolchain';
 
 export type Package = {
     readonly group: GroupId;
+    /** whether the package ships a client/browser bundle measured by bundle-badge */
+    readonly hasBundleSize: boolean;
     /** the npm package name, e.g. @acusti/dropdown */
     readonly name: string;
     readonly pitch: string;
@@ -65,10 +67,14 @@ export const groups: ReadonlyArray<Group> = [
     },
 ];
 
-// status defaults to 'active'. The home page says every package listed here
-// runs in production in Outlyne, so list only packages it uses.
+// status defaults to 'active' and hasBundleSize defaults to true (set to false
+// on build-time Vite plugins with no client bundle). The home page says every
+// package listed here runs in production in Outlyne, so list only packages it uses.
 const listed: ReadonlyArray<
-    Omit<Package, 'slug' | 'status'> & { status?: PackageStatus }
+    Omit<Package, 'hasBundleSize' | 'slug' | 'status'> & {
+        hasBundleSize?: boolean;
+        status?: PackageStatus;
+    }
 > = [
     {
         group: 'interface',
@@ -127,11 +133,13 @@ const listed: ReadonlyArray<
     },
     {
         group: 'toolchain',
+        hasBundleSize: false,
         name: '@acusti/vite-plugin-react-compiler',
         pitch: 'Runs React Compiler in Vite through oxc’s Rust port, on a vetted version of its bindings.',
     },
     {
         group: 'toolchain',
+        hasBundleSize: false,
         name: '@acusti/vite-plugin-svg-react',
         pitch: 'Imports SVG files as typed React components, compiled with oxc rather than Babel or SVGR.',
     },
@@ -144,6 +152,7 @@ const listed: ReadonlyArray<
 
 export const packages: ReadonlyArray<Package> = listed.map((item) => ({
     ...item,
+    hasBundleSize: item.hasBundleSize ?? true,
     slug: item.name.replace(/^@acusti\//, ''),
     status: item.status ?? 'active',
 }));
@@ -199,6 +208,19 @@ export function getOutsideDependencies(item: Package): ReadonlyArray<string> {
 /** the packages an app installs alongside it (required peer dependencies) */
 export function getPeerDependencies(item: Package): ReadonlyArray<string> {
     return workspaceDependencies[item.name]?.peerDependencies ?? [];
+}
+
+const BUNDLE_BADGE_ORIGIN = 'https://bundlebadge.acusti.ca';
+
+/** themed minzip SVG URL for a package, coloured to match its group */
+export function getBundleBadgeImageURL(item: Package): string {
+    const { colour } = getGroup(item.group);
+    return `${BUNDLE_BADGE_ORIGIN}/minzip/${item.name}?style=bauhaus&color=${colour}`;
+}
+
+/** bundle-badge package page URL (both sizes and past versions) */
+export function getBundleBadgePageURL(item: Package): string {
+    return `${BUNDLE_BADGE_ORIGIN}/package/${item.name}`;
 }
 
 /** what builds on a package: the listed packages that depend on it */
