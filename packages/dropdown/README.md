@@ -7,7 +7,7 @@
 [![Open on npmx.dev](https://npmx.dev/api/registry/badge/updated/@acusti/dropdown)](https://npmx.dev/package/@acusti/dropdown)
 
 `Dropdown` is a React component that renders a trigger and a body anchored
-to it: a button that opens a menu, a search field that opens a list of
+to it, e.g. a button that opens a menu, a search field that opens a list of
 options, or a button that opens a small form. The items are your own
 markup, marked with `data-ukt-*` attributes. Nest a `Dropdown` in another’s
 body to make a submenu, and wrap dropdowns in `Menubar` to make a menu bar
