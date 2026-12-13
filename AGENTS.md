@@ -337,10 +337,3 @@ ships it. For each bump:
 - Commit hashes referenced in these replies can drift after a rebase.
   That’s fine — don’t spend time keeping past replies’ commit references in
   sync.
-
-## Known caveat
-
-- In sandboxed or network-restricted environments,
-  `packages/post/src/index.test.ts` has 2 tests that may fail because they
-  depend on `countries.trevorblades.com`; treat those as expected external
-  failures unless the task is about that integration
