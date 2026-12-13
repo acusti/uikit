@@ -17,8 +17,8 @@ Use it for action menus, menubars, pickers whose items need markup of their
 own (swatches, icons, two-line items) and popover forms. For a plain choice
 among strings in a form, a native `<select>` is simpler and needs no
 JavaScript. A searchable dropdown highlights the best match as you type but
-doesn’t hide the other items, so it isn’t a filtering combobox; filter the
-list yourself if you need one.
+doesn’t hide the other items, so it isn’t a filtering combobox; to filter
+the list, see [Filtering the list](#filtering-the-list).
 
 It needs a browser with the Popover API and CSS anchor positioning (see
 [Caveats](#caveats)).
@@ -189,6 +189,56 @@ export default function TagPicker() {
     );
 }
 ```
+
+### Filtering the list
+
+To show only the items that match, use a text input as the trigger, keep
+its text in state, and render only the matching items, ranked here by
+`sortByBestMatch` from
+[`@acusti/matchmaking`](https://github.com/acusti/uikit/tree/main/packages/matchmaking):
+
+```tsx
+import Dropdown from '@acusti/dropdown';
+import { sortByBestMatch } from '@acusti/matchmaking';
+import { useState } from 'react';
+
+const FRUITS = ['Apple', 'Apricot', 'Banana', 'Blueberry', 'Cherry'];
+
+export default function FruitPicker() {
+    const [text, setText] = useState('');
+    const fruits = sortByBestMatch({
+        excludeMismatches: true,
+        items: FRUITS,
+        text,
+    });
+
+    return (
+        <Dropdown
+            isSearchable
+            label="Fruit"
+            onSubmitItem={({ label }) => setText(label)}
+        >
+            <input
+                onChange={(event) => setText(event.target.value)}
+                placeholder="Pick a fruit…"
+                value={text}
+            />
+            <ul>
+                {fruits.map((fruit) => (
+                    <li data-ukt-value={fruit} key={fruit} role="option">
+                        {fruit}
+                    </li>
+                ))}
+            </ul>
+        </Dropdown>
+    );
+}
+```
+
+The input is controlled, so `onSubmitItem` puts the picked label in it.
+Each item sets `role="option"` itself because the dropdown fills in item
+roles only when it opens, so an item that comes back while it’s open, as
+when the user deletes text, would have none.
 
 ### Item actions
 
