@@ -96,7 +96,9 @@ export default function FontWeightPicker() {
   that’s a form or other controls rather than a list of items. See
   [Popover forms](#popover-forms).
 - **`keepOpenOnSubmit?`** (`boolean`, default `!hasItems`): Keeps the
-  dropdown open after an item is picked, e.g. for a multi-select.
+  dropdown open after a submit. It’s on by default for a
+  [popover form](#popover-forms), so the user can submit a value and keep
+  changing others; with items, it suits a multi-select.
 
 ## Usage
 
