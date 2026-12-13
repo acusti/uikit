@@ -209,8 +209,8 @@ a text field, and on touch screens it has a dotted underline. Clicking it,
 or pressing Enter or Space when it has focus, turns it into a field:
 
 - Type a year and press Enter, or blur the input, to go to that year.
-- ↑ and ↓ step the year by one, and Shift+↑, Shift+↓, Page Up and Page Down
-  by ten, moving the calendar as they go.
+- ↑ and ↓ step the year by one, while Shift+↑, Shift+↓ and Page Up/Page
+  Down step the year by ten, moving the calendar as they go.
 - Escape goes back to the year the field opened with.
 
 The month stays the same unless the limits rule it out in that year, in
