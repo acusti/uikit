@@ -15,8 +15,8 @@ come from `Intl` in any locale, and its styles are included.
 Use it where the calendar should be on screen, such as in a booking form or
 in a popover you open from your own button. It has no text field or popover
 of its own; if a plain date field is enough, the native
-`<input type="date">` is simpler. It needs React 19, which places the
-stylesheets it renders.
+`<input type="date">` is simpler. Requires at least React 19 to handle
+rendering its styles correctly.
 
 See it
 [in action, with usage](https://uikit.acusti.ca/packages/date-picker/), or
