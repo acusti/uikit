@@ -195,7 +195,8 @@ export default function TagPicker() {
 To show only the items that match, use a text input as the trigger, keep
 its text in state, and render only the matching items, ranked here by
 `sortByBestMatch` from
-[`@acusti/matchmaking`](https://github.com/acusti/uikit/tree/main/packages/matchmaking):
+[`@acusti/matchmaking`](https://github.com/acusti/uikit/tree/main/packages/matchmaking),
+which you install too (`npm install @acusti/matchmaking`):
 
 ```tsx
 import Dropdown from '@acusti/dropdown';
