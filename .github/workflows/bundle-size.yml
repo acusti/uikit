@@ -30,7 +30,7 @@ jobs:
                   node-version: 24.x
             - uses: oven-sh/setup-bun@v2
 
-            - uses: preactjs/compressed-size-action@v2
+            - uses: preactjs/compressed-size-action@v3
               with:
                   # the root `build` skips the docs and site workspaces
                   build-script: build
