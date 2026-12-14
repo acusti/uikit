@@ -1,4 +1,4 @@
-import { relative, resolve, sep } from 'node:path';
+import { posix, relative, resolve, sep } from 'node:path';
 import { defaultClientConditions, normalizePath, type Plugin } from 'vite';
 
 import replaceText from './replaceText.js';
@@ -113,6 +113,8 @@ export default function styleSheets({
     // The paths in the output of the sheets a raw library build has emitted.
     // A watch rebuild empties the output, so each build starts this afresh.
     const emitted = new Set<string>();
+    // the directory holding a raw library build’s entries (see `resolveId`)
+    let entryDirectory = '';
     // emits a raw sheet’s processed CSS at its path in the output, once a build
     const emitSheet = async (context: EmitContext, path: string, sheet: RawSheet) => {
         if (emitted.has(path)) return;
@@ -129,13 +131,24 @@ export default function styleSheets({
     // for the ids it handles. The guards repeat them for Vite 6.0–6.2, whose
     // dev server ignores hook filters.
     return {
-        async buildStart() {
+        async buildStart(options) {
             emitted.clear();
-            if (library != null && !('rolldownVersion' in this.meta)) {
+            if (library == null) return;
+            if (!('rolldownVersion' in this.meta)) {
                 this.error(
                     'a library build needs Vite 8 or later, which builds with Rolldown',
                 );
             }
+            if (library !== 'raw') return;
+            const inputs = Array.isArray(options.input)
+                ? options.input
+                : Object.values(options.input ?? {});
+            const entries: Array<string> = [];
+            for (const input of inputs) {
+                const resolved = await this.resolve(input, undefined, { isEntry: true });
+                if (resolved?.external === false) entries.push(resolved.id);
+            }
+            entryDirectory = getCommonDirectory(entries);
         },
         // An app’s client resolves a dual-published library to its raw build.
         // Its server keeps the default one, which Node loads for a dependency
@@ -167,14 +180,30 @@ export default function styleSheets({
                         `${chunk.fileName} imports ${PACKAGE}, which a default library build replaces: take it off the build’s \`external\` list`,
                     );
                 }
-                if (
-                    library === 'raw' &&
-                    chunk.fileName.includes('/') &&
-                    imports.some((id) => HREF_QUERY.test(id))
-                ) {
-                    this.error(
-                        `${chunk.fileName} imports its sheets from paths relative to the output’s root, so a raw library build’s chunks must sit there`,
-                    );
+                if (library !== 'raw') continue;
+                // Rolldown doesn’t document where it renders an absolute import
+                // from (see `resolveId`), so this fails a build in which a
+                // sheet’s import doesn’t lead to a sheet it emitted
+                for (const id of imports) {
+                    const given = HREF_QUERY.exec(id);
+                    if (given == null) continue;
+                    // the specifier ahead of the href, back to its opening quote
+                    const end = chunk.code.indexOf(`?sheet=${given[1]}`);
+                    const start =
+                        Math.max(
+                            chunk.code.lastIndexOf('"', end),
+                            chunk.code.lastIndexOf("'", end),
+                        ) + 1;
+                    const source = end === -1 ? null : chunk.code.slice(start, end);
+                    const path =
+                        source == null
+                            ? null
+                            : posix.join(posix.dirname(chunk.fileName), source);
+                    if (path == null || !emitted.has(path)) {
+                        this.error(
+                            `${chunk.fileName} imports a sheet from ${source ?? 'a path without its href'}, where the build emitted none: another plugin or option (such as \`output.paths\`) rewrote the import, or this version of Rolldown renders it somewhere the plugin doesn’t expect`,
+                        );
+                    }
                 }
             }
         },
@@ -216,6 +245,15 @@ export default function styleSheets({
             },
         },
         name: '@acusti/sheets',
+        // Rolldown makes an absolute external import relative by default only
+        // where the import was written relative (`./x.css?sheet`). This also
+        // covers a sheet imported through an alias or from the Vite root
+        // (`/src/x.css?sheet`), which would otherwise import it by its id.
+        options(options) {
+            return library === 'raw'
+                ? { ...options, makeAbsoluteExternalsRelative: true }
+                : null;
+        },
         resolveId: {
             filter: { id: [/\?sheet(=[^&?]*)?$/, /^@acusti\/sheets$/] },
             async handler(source, importer) {
@@ -241,9 +279,14 @@ export default function styleSheets({
                         );
                     }
                     await emitSheet(this, path, { file: resolved.id, importer });
-                    // relative to the output’s root, where a library’s entry is
                     const href = encodeURIComponent(getHref(config.root, resolved.id));
-                    return { external: true, id: `./${path}?sheet=${href}` };
+                    // Rolldown renders an absolute external import in each
+                    // chunk relative to where that chunk sits (see `options`),
+                    // as though the output’s root were the directory holding
+                    // the entries. So this path, under that directory, leads
+                    // from every chunk to where the sheet is emitted.
+                    const id = posix.join(entryDirectory, path);
+                    return { external: true, id: `${id}?sheet=${href}` };
                 }
                 // A build that keeps comments (a library’s, by default) names
                 // each module by its id, so a build’s is relative to the Vite
@@ -262,6 +305,20 @@ export default function styleSheets({
 
 function getPath(from: string, file: string) {
     return relative(from, file).split(sep).join('/');
+}
+
+// the deepest directory that holds every one of these files
+function getCommonDirectory(files: Array<string>) {
+    const [first = [], ...rest] = files.map((file) =>
+        normalizePath(file).split('/').slice(0, -1),
+    );
+    let length = first.length;
+    for (const segments of rest) {
+        let shared = 0;
+        while (shared < length && segments[shared] === first[shared]) shared += 1;
+        length = shared;
+    }
+    return first.slice(0, length).join('/') || '/';
 }
 
 // A library’s own processed CSS for a sheet, as `?inline` gives it, so that
