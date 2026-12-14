@@ -80,8 +80,8 @@ type EmitContext = LoadContext & {
     error: (message: string) => never;
 };
 
-// a raw library build’s sheet, and the module that imports it
-type RawSheet = { file: string; importer?: string };
+// a library build’s sheet, and the module that imports it
+type LibrarySheet = { file: string; importer?: string };
 
 /**
  * Turns `import sheet from './x.css?sheet'` into a sheet for `<Style>`:
@@ -116,7 +116,7 @@ export default function styleSheets({
     // the directory holding a raw library build’s entries (see `resolveId`)
     let entryDirectory = '';
     // emits a raw sheet’s processed CSS at its path in the output, once a build
-    const emitSheet = async (context: EmitContext, path: string, sheet: RawSheet) => {
+    const emitSheet = async (context: EmitContext, path: string, sheet: LibrarySheet) => {
         if (emitted.has(path)) return;
         // marked before the read, so that another importer resolving the same
         // sheet meanwhile doesn’t emit it too
@@ -227,6 +227,19 @@ export default function styleSheets({
                 if (stripClientCSS && library == null && isClient && mode === 'build') {
                     return `import url from ${JSON.stringify(`${file}?url`)};\nexport default { href: ${href}, url };\n`;
                 }
+                // A default library build carries the text in the sheet’s own
+                // module. Importing Vite’s `?inline` module instead would, with
+                // `preserveModules`, make it a file named for the sheet
+                // (`card.js`), and Rolldown renames the component beside it,
+                // whose name differs only in case (`Card2.js`), unlike in the
+                // raw build.
+                if (library === 'default' && mode === 'build') {
+                    return readProcessedCSS(this, { file }).then((css) => {
+                        if (css == null)
+                            this.error(`unexpected ?inline output for ${file}`);
+                        return `export default { css: ${JSON.stringify(css)}, href: ${href} };\n`;
+                    });
+                }
                 const inline = JSON.stringify(`${file}?inline`);
                 const code = [
                     `import css from ${inline};`,
@@ -323,7 +336,7 @@ function getCommonDirectory(files: Array<string>) {
 
 // A library’s own processed CSS for a sheet, as `?inline` gives it, so that
 // an app adopts the text its default build carries. Null when nothing loads.
-async function readProcessedCSS(context: LoadContext, { file, importer }: RawSheet) {
+async function readProcessedCSS(context: LoadContext, { file, importer }: LibrarySheet) {
     const inline = await context.resolve(`${file}?inline`, importer);
     const loaded = inline == null ? null : await context.load({ id: inline.id });
     const css = /^export default ("(?:[^"\\]|\\.)*");?\s*$/.exec(loaded?.code ?? '');
