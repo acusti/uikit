@@ -1,0 +1,60 @@
+# A raw library build of @acusti/sheets relies on undocumented Rolldown
+# behavior: an absolute external import is rendered in each chunk relative to
+# where the chunk sits, as though the output’s root were the directory holding
+# the entries. This runs its build tests against the latest Rolldown, which
+# Vite adopts some time after it ships, on every change and weekly, to catch a
+# Rolldown change before a Vite release brings it to library authors.
+
+name: Rolldown latest
+
+on:
+    push:
+        branches: [main]
+    # only for changes that can affect the result: a regression in the latest
+    # Rolldown is outside any other pull request’s doing
+    pull_request:
+        branches: [main]
+        paths:
+            - 'packages/sheets/**'
+            - '.github/workflows/rolldown-latest.yml'
+    schedule:
+        - cron: '0 9 * * 1'
+    workflow_dispatch:
+
+jobs:
+    sheets:
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v7
+            - name: Use node.js 24.x
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 24.x
+            # with no version given, setup-bun installs the one packageManager
+            # pins in package.json
+            - name: Use Bun
+              uses: oven-sh/setup-bun@v2
+
+            - name: 📥 Install deps with the latest Rolldown
+              run: |
+                  version="$(npm view rolldown version)"
+                  echo "ROLLDOWN_LATEST=$version" >> "$GITHUB_ENV"
+                  jq --arg v "$version" '.overrides.rolldown = $v' package.json > package.latest.json
+                  mv package.latest.json package.json
+                  bun install
+
+            - name: 🔍 Check the tests will run against it
+              working-directory: packages/sheets
+              run: |
+                  node -e '
+                    const { createRequire } = require("node:module");
+                    const fromVite = createRequire(require.resolve("vite"));
+                    const version = fromVite("rolldown/package.json").version;
+                    console.log(version);
+                    if (version !== process.env.ROLLDOWN_LATEST) process.exit(1);
+                  '
+
+            - name: ⚡ Test @acusti/sheets’s builds
+              working-directory: packages/sheets
+              run: bunx vitest run src/vite.test.ts
