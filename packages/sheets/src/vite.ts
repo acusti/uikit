@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { defaultClientConditions, normalizePath, type Plugin } from 'vite';
 
@@ -16,6 +15,8 @@ export type Options = {
      *   `@acusti/sheets` left external, for an app whose plugin strips the
      *   text. Publish it under the `acusti-sheets` export condition, which the
      *   plugin turns on for an app’s client.
+     *
+     * Either needs Vite 8 or later.
      */
     library?: 'default' | 'raw';
     /**
@@ -109,10 +110,8 @@ export default function styleSheets({
     // the hrefs a raw library build’s imports carry, by the virtual id of
     // their sheet, which is the string `load` gets
     const givenHrefs = new Map<string, string>();
-    // A raw library build’s sheets, by their path in its output, and the ones
-    // this build has emitted. A watch rebuild empties the output, so it
-    // emits them all again.
-    const rawSheets = new Map<string, RawSheet>();
+    // The paths in the output of the sheets a raw library build has emitted.
+    // A watch rebuild empties the output, so each build starts this afresh.
     const emitted = new Set<string>();
     // emits a raw sheet’s processed CSS at its path in the output, once a build
     const emitSheet = async (context: EmitContext, path: string, sheet: RawSheet) => {
@@ -130,23 +129,12 @@ export default function styleSheets({
     // for the ids it handles. The guards repeat them for Vite 6.0–6.2, whose
     // dev server ignores hook filters.
     return {
-        // On a watch rebuild, Rolldown (Vite 8) resolves each import again,
-        // and `resolveId` emits its sheet, but Rollup (Vite 6 and 7) reuses
-        // the resolutions of an importer that didn’t change, so this emits
-        // the sheets it already knows, failing the rebuild on a CSS error as
-        // `resolveId` would. Rolldown can’t load anything from here.
         async buildStart() {
             emitted.clear();
-            if (library !== 'raw' || 'rolldownVersion' in this.meta) return;
-            for (const [path, sheet] of rawSheets) {
-                // A sheet whose file is gone isn’t emitted, but its path is
-                // watched, so that putting it back rebuilds with it. (Rollup
-                // keeps the resolution of an importer that didn’t change.)
-                if (!existsSync(sheet.file)) {
-                    this.addWatchFile(sheet.file);
-                    continue;
-                }
-                await emitSheet(this, path, sheet);
+            if (library != null && !('rolldownVersion' in this.meta)) {
+                this.error(
+                    'a library build needs Vite 8 or later, which builds with Rolldown',
+                );
             }
         },
         // An app’s client resolves a dual-published library to its raw build.
@@ -252,9 +240,7 @@ export default function styleSheets({
                             `${resolved.id} is outside the Vite root, so a raw library build can’t emit it next to its output`,
                         );
                     }
-                    const sheet = { file: resolved.id, importer };
-                    rawSheets.set(path, sheet);
-                    await emitSheet(this, path, sheet);
+                    await emitSheet(this, path, { file: resolved.id, importer });
                     // relative to the output’s root, where a library’s entry is
                     const href = encodeURIComponent(getHref(config.root, resolved.id));
                     return { external: true, id: `./${path}?sheet=${href}` };
