@@ -6,6 +6,7 @@ import {
     build,
     defaultClientConditions,
     type InlineConfig,
+    type Plugin,
     type Rolldown,
     resolveConfig,
 } from 'vite';
@@ -254,23 +255,19 @@ describe('a dual-published library', () => {
 
         function rawLibrary({
             load: loadInline,
-            meta = {},
         }: {
             load: () => Promise<null | { code: string }>;
-            meta?: Record<string, unknown>;
         }) {
             const plugin = styleSheets({ library: 'raw' });
             const emitted: Array<unknown> = [];
-            const watched: Array<string> = [];
             const context = {
-                addWatchFile: (file: string) => watched.push(file),
                 emitFile: (file: unknown) => emitted.push(file),
                 environment: { config: { root: sheetRoot }, mode: 'build' },
                 error: (message: string) => {
                     throw new Error(message);
                 },
                 load: loadInline,
-                meta,
+                meta: { rolldownVersion: '1.2.19' },
                 resolve: (source: string) =>
                     Promise.resolve({
                         id: source.endsWith('?inline')
@@ -279,7 +276,12 @@ describe('a dual-published library', () => {
                     }),
             };
             const buildStart = () =>
-                (plugin.buildStart as (this: unknown) => Promise<void>).call(context);
+                (
+                    plugin.buildStart as (
+                        this: unknown,
+                        options: unknown,
+                    ) => Promise<void>
+                ).call(context, { input: [] });
             const resolveSheet = () =>
                 (
                     plugin.resolveId as Hook<
@@ -290,7 +292,7 @@ describe('a dual-published library', () => {
                     './card.css?sheet',
                     join(sheetRoot, 'app/components/Card.tsx'),
                 );
-            return { buildStart, emitted, resolveSheet, watched };
+            return { buildStart, emitted, resolveSheet };
         }
 
         it('fails on ?inline output that isn’t a string', async () => {
@@ -299,78 +301,43 @@ describe('a dual-published library', () => {
             await expect(resolveSheet()).rejects.toThrow(/unexpected \?inline output/);
         });
 
-        // Rollup reuses the resolutions of an importer that didn’t change, so
-        // its rebuild calls `buildStart` and no `resolveId` for their sheets
-        it('emits a raw library’s sheets again on Rollup', async () => {
+        it('emits each sheet once a build', async () => {
             const { buildStart, emitted, resolveSheet } = rawLibrary({ load: processed });
 
-            await resolveSheet();
             await buildStart();
-            // an importer that changed resolves its sheet again
-            await resolveSheet();
-
-            expect(emitted).toEqual([asset, asset]);
-        });
-
-        it('fails on Rollup when a sheet’s CSS doesn’t compile', async () => {
-            let next = processed;
-            const { buildStart, resolveSheet } = rawLibrary({ load: () => next() });
-
-            await resolveSheet();
-            next = () => Promise.reject(new Error('[postcss] ENOENT: missing.css'));
-
-            await expect(buildStart()).rejects.toThrow('[postcss] ENOENT: missing.css');
-        });
-
-        // so that putting the file back rebuilds with it, since Rollup keeps
-        // the resolution of an importer that didn’t change
-        it('watches on Rollup a sheet whose file is gone, and emits it once it’s back', async () => {
-            let next = processed;
-            const { buildStart, emitted, resolveSheet, watched } = rawLibrary({
-                load: () => next(),
-            });
-
-            await resolveSheet();
-            await rm(sheetFile);
-            next = () => Promise.reject(new Error('ENOENT'));
-            await buildStart();
-            expect(emitted).toEqual([asset]);
-            expect(watched).toEqual([sheetFile]);
-
-            await writeFile(sheetFile, '.card {}\n');
-            next = processed;
-            await buildStart();
-            expect(emitted).toEqual([asset, asset]);
-        });
-
-        // Rolldown resolves each import again, and loads nothing from `buildStart`
-        it('leaves a raw library’s sheets to resolveId on Rolldown', async () => {
-            const loads: Array<string> = [];
-            let next = processed;
-            const { buildStart, emitted, resolveSheet } = rawLibrary({
-                load: () => {
-                    loads.push('load');
-                    return next();
-                },
-                meta: { rolldownVersion: '1.3.4' },
-            });
-
             // other importers of the same sheet in one build, resolving it at
             // the same time or later, emit nothing more
             await Promise.all([resolveSheet(), resolveSheet()]);
             await resolveSheet();
             expect(emitted).toEqual([asset]);
 
-            loads.length = 0;
-            next = () => Promise.reject(new Error('not supported in buildStart'));
+            // a watch rebuild empties the output, and resolves each import again
             await buildStart();
-            expect(loads).toEqual([]);
-
-            next = processed;
             await resolveSheet();
             expect(emitted).toEqual([asset, asset]);
         });
     });
+
+    it.each(['default', 'raw'] as const)(
+        'refuses a %s library build on Rollup',
+        async (library) => {
+            const plugin = styleSheets({ library });
+            const buildStart = plugin.buildStart as (
+                this: unknown,
+                options: unknown,
+            ) => Promise<void>;
+            const context = {
+                error: (message: string) => {
+                    throw new Error(message);
+                },
+                meta: { rollupVersion: '4.60.2' },
+            };
+
+            await expect(buildStart.call(context, { input: [] })).rejects.toThrow(
+                /a library build needs Vite 8 or later/,
+            );
+        },
+    );
 });
 
 // The few lines a default library build renders in place of
@@ -572,6 +539,44 @@ describe('build', () => {
         );
         await mkdir(join(root, 'src/inner'));
         await writeFile(
+            join(root, 'src/inner/card.js'),
+            "import sheet from '../sheet.css?sheet';\nexport default sheet;\n",
+        );
+        await writeFile(
+            join(root, 'src/nested-library.js'),
+            "export { default as card } from './inner/card.js';\nexport const later = () => import('./later.js');\n",
+        );
+        // a component named for its sheet, as `Card.tsx` beside `card.css` is
+        await writeFile(
+            join(root, 'src/Sheet.js'),
+            "import { Style } from '@acusti/sheets';\nimport sheet from './sheet.css?sheet';\nexport default () => Style({ sheet });\n",
+        );
+        await writeFile(
+            join(root, 'src/components.js'),
+            "export { default as Sheet } from './Sheet.js';\n",
+        );
+        // a sheet imported through an alias, and by a path from the Vite root
+        await writeFile(
+            join(root, 'src/alias-library.js'),
+            "import sheet from '@/sheet.css?sheet';\nexport default sheet;\n",
+        );
+        await writeFile(
+            join(root, 'src/root-library.js'),
+            "import sheet from '/src/sheet.css?sheet';\nexport default sheet;\n",
+        );
+        await writeFile(
+            join(root, 'src/inner/aliased.js'),
+            "import sheet from '@/sheet.css?sheet';\nexport default sheet;\n",
+        );
+        await writeFile(
+            join(root, 'src/aliased-library.js'),
+            "export { default } from './inner/aliased.js';\n",
+        );
+        await writeFile(
+            join(root, 'src/later.js'),
+            "import sheet from './sheet.css?sheet';\nexport default sheet;\n",
+        );
+        await writeFile(
             join(root, 'src/component.js'),
             "import sheet from './sheet.css?sheet';\nexport default () => sheet.href;\n",
         );
@@ -580,21 +585,29 @@ describe('build', () => {
     afterAll(() => rm(root, { force: true, recursive: true }));
 
     async function buildEntry({
+        alias = {},
         cssMinify = false,
         entry = 'src/entry.js',
         entryFileNames = '[name].js',
         external = [/^react(\/|$)/],
+        input = join(root, entry),
         options,
+        output: outputOptions,
         plugin = styleSheets(options),
+        plugins = [],
         ssr = false,
         viteRoot = root,
     }: {
+        alias?: Record<string, string>;
         cssMinify?: boolean;
         entry?: string;
         entryFileNames?: string;
         external?: Array<RegExp | string>;
+        input?: Record<string, string> | string;
         options?: Options;
+        output?: Rolldown.OutputOptions;
         plugin?: ReturnType<typeof styleSheets>;
+        plugins?: Array<Plugin>;
         ssr?: boolean;
         viteRoot?: string;
     }) {
@@ -604,9 +617,9 @@ describe('build', () => {
                 minify: false,
                 rolldownOptions: {
                     external,
-                    input: join(root, entry),
+                    input,
                     // at the output’s root, as a library’s entry is
-                    output: { entryFileNames },
+                    output: { entryFileNames, ...outputOptions },
                     preserveEntrySignatures: 'strict',
                 },
                 ssr,
@@ -614,15 +627,14 @@ describe('build', () => {
             },
             configFile: false,
             logLevel: 'silent',
-            plugins: [plugin],
+            plugins: [plugin, ...plugins],
+            resolve: { alias },
             root: viteRoot,
         })) as Rolldown.RolldownOutput;
-        const code = output.output
-            .filter((file) => file.type === 'chunk')
-            .map((chunk) => chunk.code)
-            .join('\n');
+        const chunks = output.output.filter((file) => file.type === 'chunk');
+        const code = chunks.map((chunk) => chunk.code).join('\n');
         const assets = output.output.filter((file) => file.type === 'asset');
-        return { assets, code };
+        return { assets, chunks, code };
     }
 
     it('leaves the text out of a stripping client build and emits it as an asset', async () => {
@@ -710,6 +722,26 @@ describe('build', () => {
         expect(second.assets.map((file) => file.fileName)).toEqual(['src/sheet.css']);
     });
 
+    // A library that maps each component to a file of its own in both builds
+    // (`"./*": { "acusti-sheets": "./dist/raw/*.js", "default": … }`) needs
+    // the two builds to name them alike
+    it('names a library’s modules alike in both builds when it preserves them', async () => {
+        const fileNames = async (library: 'default' | 'raw') => {
+            const { chunks } = await buildEntry({
+                entry: 'src/components.js',
+                options: { library },
+                output: { preserveModules: true },
+            });
+            return chunks
+                .map((chunk) => chunk.fileName)
+                .filter((fileName) => !fileName.startsWith('_virtual/'))
+                .toSorted();
+        };
+
+        expect(await fileNames('default')).toEqual(['Sheet.js', 'components.js']);
+        expect(await fileNames('raw')).toEqual(['Sheet.js', 'components.js']);
+    });
+
     it('refuses a default library build that still imports @acusti/sheets', async () => {
         await expect(
             buildEntry({
@@ -732,15 +764,132 @@ describe('build', () => {
         ).rejects.toThrow(/lazy-library\.js imports @acusti\/sheets/);
     });
 
-    it('refuses a raw library chunk outside the output’s root', async () => {
+    // the sheet imports of each chunk, by its path in the output
+    const sheetImports = (chunks: Array<Rolldown.OutputChunk>) =>
+        Object.fromEntries(
+            chunks
+                .map((chunk) => [
+                    chunk.fileName,
+                    [...chunk.code.matchAll(/["']([^"']+\?sheet=[^"']*)["']/g)].map(
+                        (match) => match[1],
+                    ),
+                ])
+                .filter(([, sources]) => sources!.length > 0),
+        );
+    const SHEET = '?sheet=%40scope%2Fui%2Fsrc%2Fsheet.css';
+
+    it('builds a raw library whose chunks import their sheets from where they sit', async () => {
+        const { chunks } = await buildEntry({
+            entry: 'src/nested-library.js',
+            options: { library: 'raw', prefix: '@scope/ui/' },
+            output: {
+                chunkFileNames: 'chunks/[name].js',
+                entryFileNames: 'esm/[name].js',
+            },
+        });
+
+        expect(sheetImports(chunks)).toEqual({
+            'chunks/later.js': [`../src/sheet.css${SHEET}`],
+            'esm/nested-library.js': [`../src/sheet.css${SHEET}`],
+        });
+    });
+
+    // the layout a library uses so that an app’s bundler drops what it doesn’t import
+    it('builds a raw library that preserves its modules', async () => {
+        const { assets, chunks } = await buildEntry({
+            entry: 'src/nested-library.js',
+            options: { library: 'raw', prefix: '@scope/ui/' },
+            output: { preserveModules: true },
+        });
+
+        expect(sheetImports(chunks)).toEqual({
+            'inner/card.js': [`../src/sheet.css${SHEET}`],
+            'later.js': [`./src/sheet.css${SHEET}`],
+        });
+        expect(assets.map((file) => file.fileName)).toEqual(['src/sheet.css']);
+    });
+
+    // Rolldown renders an absolute import relative to the entries’ common
+    // directory, so a build whose entries aren’t at the Vite root needs the
+    // plugin to find that directory
+    it('builds a raw library with entries in different directories', async () => {
+        const { chunks } = await buildEntry({
+            input: {
+                'inner/card': join(root, 'src/inner/card.js'),
+                later: join(root, 'src/later.js'),
+            },
+            options: { library: 'raw', prefix: '@scope/ui/' },
+        });
+
+        expect(sheetImports(chunks)).toEqual({
+            'inner/card.js': [`../src/sheet.css${SHEET}`],
+            'later.js': [`./src/sheet.css${SHEET}`],
+        });
+    });
+
+    it('builds a raw library whose entry sits in a subdirectory of src', async () => {
+        const { chunks } = await buildEntry({
+            entry: 'src/inner/card.js',
+            options: { library: 'raw', prefix: '@scope/ui/' },
+        });
+
+        expect(sheetImports(chunks)).toEqual({ 'card.js': [`./src/sheet.css${SHEET}`] });
+    });
+
+    // Rolldown makes an absolute external import relative by default only
+    // where the import’s own specifier is relative
+    it('builds a raw library that imports a sheet through an alias', async () => {
+        const { chunks } = await buildEntry({
+            alias: { '@': join(root, 'src') },
+            entry: 'src/alias-library.js',
+            options: { library: 'raw', prefix: '@scope/ui/' },
+        });
+
+        expect(sheetImports(chunks)).toEqual({
+            'alias-library.js': [`./src/sheet.css${SHEET}`],
+        });
+    });
+
+    it('builds a raw library that imports a sheet by its path from the Vite root', async () => {
+        const { chunks } = await buildEntry({
+            entry: 'src/root-library.js',
+            options: { library: 'raw', prefix: '@scope/ui/' },
+        });
+
+        expect(sheetImports(chunks)).toEqual({
+            'root-library.js': [`./src/sheet.css${SHEET}`],
+        });
+    });
+
+    it('builds a raw library that preserves its modules and imports through an alias', async () => {
+        const { chunks } = await buildEntry({
+            alias: { '@': join(root, 'src') },
+            entry: 'src/aliased-library.js',
+            options: { library: 'raw', prefix: '@scope/ui/' },
+            output: { preserveModules: true },
+        });
+
+        expect(sheetImports(chunks)).toEqual({
+            'inner/aliased.js': [`../src/sheet.css${SHEET}`],
+        });
+    });
+
+    // what the build would ship if a bundler rendered the import elsewhere
+    it('refuses a raw library chunk whose sheet import misses the emitted sheet', async () => {
+        const misplace: Plugin = {
+            name: 'misplace',
+            renderChunk: (code) =>
+                code.replace('./src/sheet.css?sheet', './sheet.css?sheet'),
+        };
+
         await expect(
             buildEntry({
                 entry: 'src/library.js',
-                entryFileNames: 'esm/[name].js',
                 options: { library: 'raw' },
+                plugins: [misplace],
             }),
         ).rejects.toThrow(
-            /esm\/library\.js imports its sheets from paths relative to the output’s root/,
+            /library\.js imports a sheet from \.\/sheet\.css, where the build emitted none/,
         );
     });
 

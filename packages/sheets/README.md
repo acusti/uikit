@@ -77,7 +77,7 @@ you need.
 - **`prefix?`** (`string`, default `''`): Put before every sheet’s href. A
   component library should set its own, such as `'@scope/ui/'`.
 - **`library?`** (`'default' | 'raw'`): Builds a component library in one
-  of the two forms it publishes. See
+  of the two forms it publishes, on Vite 8 or later. See
   [Building a component library](#building-a-component-library).
 - **`root?`** (`string`, default Vite’s root): The directory each sheet’s
   href is relative to. See [styleSheets](#stylesheets) for all four.
@@ -212,8 +212,9 @@ In the library’s own Vite dev server (e.g. a Storybook built with Vite), an
 edit to a sheet hot-reloads, where React would keep the old text until a
 reload.
 
-Build both with the plugin’s `library` option and a `prefix` of its own,
-with `vite build` and `vite build --mode raw`, in either order:
+Build both on Vite 8 or later, with the plugin’s `library` option and a
+`prefix` of its own, with `vite build` and `vite build --mode raw`, in
+either order:
 
 ```ts
 // vite.config.ts
@@ -225,8 +226,7 @@ export default defineConfig(({ mode }) => ({
         lib: { entry: 'src/index.ts', fileName: 'index', formats: ['es'] },
         // a directory each, since a build empties its own first
         outDir: mode === 'raw' ? 'dist/raw' : 'dist/default',
-        // Vite 8 calls this `rolldownOptions`, and still accepts this name
-        rollupOptions: { external: [/^react(-dom)?(\/|$)/] },
+        rolldownOptions: { external: [/^react(-dom)?(\/|$)/] },
     },
     plugins: [
         styleSheets({
@@ -238,13 +238,17 @@ export default defineConfig(({ mode }) => ({
 ```
 
 Leave `@acusti/sheets` off the `external` list: the plugin replaces it in
-the default build and keeps it external in the raw one. The raw build
-imports each sheet as `./src/card.css?sheet=<href>`, with the library’s
-processed CSS emitted next to it, so its chunks must sit at the root of its
-output, and every sheet inside the library’s Vite root. The plugin fails a
-library build that breaks any of these. (On Vite 8.3, once a raw build in
-watch mode fails a rebuild, it fails every later one until you restart it.
-Vite 8.4 fixes that.)
+the default build and keeps it external in the raw one. The raw build emits
+each sheet’s processed CSS in its output at the sheet’s path from the Vite
+root and imports it from there (e.g. `./src/card.css?sheet=<href>` from a
+chunk at the root), so every sheet must sit inside that root. The plugin
+fails a library build that keeps `@acusti/sheets` external in its default
+build or imports a sheet from outside the Vite root. The raw build’s chunks
+can sit anywhere in its output, as with `preserveModules`: it sets
+Rolldown’s `makeAbsoluteExternalsRelative` to `true`, which its sheet
+imports rely on. (On Vite 8.3, once a raw build in watch mode fails a
+rebuild, it fails every later one until you restart it. Vite 8.4 fixes
+that.)
 
 Publish the raw build under the `acusti-sheets` export condition, and add
 `@acusti/sheets` as an optional peer dependency (and as a dev dependency,
@@ -391,8 +395,8 @@ The default export of `@acusti/sheets/vite`: the Vite plugin that turns a
   publishes: `'default'`, which works in any React 19 app and imports
   nothing from `@acusti/sheets`, or `'raw'`, which keeps each `?sheet`
   import for an app’s plugin (see
-  [Building a component library](#building-a-component-library)). Default:
-  an app build.
+  [Building a component library](#building-a-component-library)). Needs
+  Vite 8 or later. Default: an app build.
 
 The server and client builds must use the same `prefix` and `root` (see
 [Caveats](#caveats)).
