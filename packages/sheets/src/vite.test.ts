@@ -546,6 +546,15 @@ describe('build', () => {
             join(root, 'src/nested-library.js'),
             "export { default as card } from './inner/card.js';\nexport const later = () => import('./later.js');\n",
         );
+        // a component named for its sheet, as `Card.tsx` beside `card.css` is
+        await writeFile(
+            join(root, 'src/Sheet.js'),
+            "import { Style } from '@acusti/sheets';\nimport sheet from './sheet.css?sheet';\nexport default () => Style({ sheet });\n",
+        );
+        await writeFile(
+            join(root, 'src/components.js'),
+            "export { default as Sheet } from './Sheet.js';\n",
+        );
         // a sheet imported through an alias, and by a path from the Vite root
         await writeFile(
             join(root, 'src/alias-library.js'),
@@ -711,6 +720,26 @@ describe('build', () => {
 
         expect(first.assets.map((file) => file.fileName)).toEqual(['src/sheet.css']);
         expect(second.assets.map((file) => file.fileName)).toEqual(['src/sheet.css']);
+    });
+
+    // A library that maps each component to a file of its own in both builds
+    // (`"./*": { "acusti-sheets": "./dist/raw/*.js", "default": … }`) needs
+    // the two builds to name them alike
+    it('names a library’s modules alike in both builds when it preserves them', async () => {
+        const fileNames = async (library: 'default' | 'raw') => {
+            const { chunks } = await buildEntry({
+                entry: 'src/components.js',
+                options: { library },
+                output: { preserveModules: true },
+            });
+            return chunks
+                .map((chunk) => chunk.fileName)
+                .filter((fileName) => !fileName.startsWith('_virtual/'))
+                .toSorted();
+        };
+
+        expect(await fileNames('default')).toEqual(['Sheet.js', 'components.js']);
+        expect(await fileNames('raw')).toEqual(['Sheet.js', 'components.js']);
     });
 
     it('refuses a default library build that still imports @acusti/sheets', async () => {
