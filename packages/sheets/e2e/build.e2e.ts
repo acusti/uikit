@@ -59,8 +59,9 @@ test('the client build carries no CSS text, and the server build does', async ()
 });
 
 test('the library’s default build imports nothing from @acusti/sheets', async () => {
-    const defaultBuild = await readFile(join(LIBRARY, 'default/index.js'), 'utf8');
-    const rawBuild = await readFile(join(LIBRARY, 'raw/index.js'), 'utf8');
+    // every module of each, which the library builds into a file of its own
+    const defaultBuild = (await readAll(join(LIBRARY, 'default'), '.js')).join('\n');
+    const rawBuild = (await readAll(join(LIBRARY, 'raw'), '.js')).join('\n');
 
     expect(defaultBuild).not.toContain('@acusti/sheets');
     expect(defaultBuild).toContain(`${MARKER}:\\"badge\\"`);
@@ -120,7 +121,7 @@ test('a client render of a sheet the page lacks fetches it and inserts it in ren
         'src/a.css src/b.css @fixture/ui/src/badge.css',
         'src/c.css',
         'tokens',
-        '@fixture/ui/src/later.css',
+        '@fixture/ui/src/later/later.css',
     ]);
     expect(hoisted[0]).toEqual(served);
     expect(hoisted[1]!.text).toContain(`${MARKER}:"c"`);
