@@ -10,5 +10,6 @@ The default build renders plain `<style>` elements and imports nothing from
 `@acusti/sheets`, so it works in any React 19 app. The raw build, published
 under the `acusti-sheets` export condition, is the one the client of a Vite
 app with the plugin loads, so the app’s `stripClientCSS` strips the
-library’s CSS like its own. The README’s “Building a component library”
-section has the build config and the manifest.
+library’s CSS like its own. Library builds need Vite 8 or later. The
+README’s “Building a component library” section has the build config and
+the manifest.

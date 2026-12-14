@@ -254,23 +254,19 @@ describe('a dual-published library', () => {
 
         function rawLibrary({
             load: loadInline,
-            meta = {},
         }: {
             load: () => Promise<null | { code: string }>;
-            meta?: Record<string, unknown>;
         }) {
             const plugin = styleSheets({ library: 'raw' });
             const emitted: Array<unknown> = [];
-            const watched: Array<string> = [];
             const context = {
-                addWatchFile: (file: string) => watched.push(file),
                 emitFile: (file: unknown) => emitted.push(file),
                 environment: { config: { root: sheetRoot }, mode: 'build' },
                 error: (message: string) => {
                     throw new Error(message);
                 },
                 load: loadInline,
-                meta,
+                meta: { rolldownVersion: '1.2.19' },
                 resolve: (source: string) =>
                     Promise.resolve({
                         id: source.endsWith('?inline')
@@ -279,7 +275,12 @@ describe('a dual-published library', () => {
                     }),
             };
             const buildStart = () =>
-                (plugin.buildStart as (this: unknown) => Promise<void>).call(context);
+                (
+                    plugin.buildStart as (
+                        this: unknown,
+                        options: unknown,
+                    ) => Promise<void>
+                ).call(context, { input: [] });
             const resolveSheet = () =>
                 (
                     plugin.resolveId as Hook<
@@ -290,7 +291,7 @@ describe('a dual-published library', () => {
                     './card.css?sheet',
                     join(sheetRoot, 'app/components/Card.tsx'),
                 );
-            return { buildStart, emitted, resolveSheet, watched };
+            return { buildStart, emitted, resolveSheet };
         }
 
         it('fails on ?inline output that isn’t a string', async () => {
@@ -299,78 +300,43 @@ describe('a dual-published library', () => {
             await expect(resolveSheet()).rejects.toThrow(/unexpected \?inline output/);
         });
 
-        // Rollup reuses the resolutions of an importer that didn’t change, so
-        // its rebuild calls `buildStart` and no `resolveId` for their sheets
-        it('emits a raw library’s sheets again on Rollup', async () => {
+        it('emits each sheet once a build', async () => {
             const { buildStart, emitted, resolveSheet } = rawLibrary({ load: processed });
 
-            await resolveSheet();
             await buildStart();
-            // an importer that changed resolves its sheet again
-            await resolveSheet();
-
-            expect(emitted).toEqual([asset, asset]);
-        });
-
-        it('fails on Rollup when a sheet’s CSS doesn’t compile', async () => {
-            let next = processed;
-            const { buildStart, resolveSheet } = rawLibrary({ load: () => next() });
-
-            await resolveSheet();
-            next = () => Promise.reject(new Error('[postcss] ENOENT: missing.css'));
-
-            await expect(buildStart()).rejects.toThrow('[postcss] ENOENT: missing.css');
-        });
-
-        // so that putting the file back rebuilds with it, since Rollup keeps
-        // the resolution of an importer that didn’t change
-        it('watches on Rollup a sheet whose file is gone, and emits it once it’s back', async () => {
-            let next = processed;
-            const { buildStart, emitted, resolveSheet, watched } = rawLibrary({
-                load: () => next(),
-            });
-
-            await resolveSheet();
-            await rm(sheetFile);
-            next = () => Promise.reject(new Error('ENOENT'));
-            await buildStart();
-            expect(emitted).toEqual([asset]);
-            expect(watched).toEqual([sheetFile]);
-
-            await writeFile(sheetFile, '.card {}\n');
-            next = processed;
-            await buildStart();
-            expect(emitted).toEqual([asset, asset]);
-        });
-
-        // Rolldown resolves each import again, and loads nothing from `buildStart`
-        it('leaves a raw library’s sheets to resolveId on Rolldown', async () => {
-            const loads: Array<string> = [];
-            let next = processed;
-            const { buildStart, emitted, resolveSheet } = rawLibrary({
-                load: () => {
-                    loads.push('load');
-                    return next();
-                },
-                meta: { rolldownVersion: '1.3.4' },
-            });
-
             // other importers of the same sheet in one build, resolving it at
             // the same time or later, emit nothing more
             await Promise.all([resolveSheet(), resolveSheet()]);
             await resolveSheet();
             expect(emitted).toEqual([asset]);
 
-            loads.length = 0;
-            next = () => Promise.reject(new Error('not supported in buildStart'));
+            // a watch rebuild empties the output, and resolves each import again
             await buildStart();
-            expect(loads).toEqual([]);
-
-            next = processed;
             await resolveSheet();
             expect(emitted).toEqual([asset, asset]);
         });
     });
+
+    it.each(['default', 'raw'] as const)(
+        'refuses a %s library build on Rollup',
+        async (library) => {
+            const plugin = styleSheets({ library });
+            const buildStart = plugin.buildStart as (
+                this: unknown,
+                options: unknown,
+            ) => Promise<void>;
+            const context = {
+                error: (message: string) => {
+                    throw new Error(message);
+                },
+                meta: { rollupVersion: '4.60.2' },
+            };
+
+            await expect(buildStart.call(context, { input: [] })).rejects.toThrow(
+                /a library build needs Vite 8 or later/,
+            );
+        },
+    );
 });
 
 // The few lines a default library build renders in place of
