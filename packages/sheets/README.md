@@ -238,13 +238,17 @@ export default defineConfig(({ mode }) => ({
 ```
 
 Leave `@acusti/sheets` off the `external` list: the plugin replaces it in
-the default build and keeps it external in the raw one. The raw build
-imports each sheet as `./src/card.css?sheet=<href>`, with the library’s
-processed CSS emitted next to it, so its chunks must sit at the root of its
-output, and every sheet inside the library’s Vite root. The plugin fails a
-library build that breaks any of these. (On Vite 8.3, once a raw build in
-watch mode fails a rebuild, it fails every later one until you restart it.
-Vite 8.4 fixes that.)
+the default build and keeps it external in the raw one. The raw build emits
+each sheet’s processed CSS in its output at the sheet’s path from the Vite
+root and imports it from there (e.g. `./src/card.css?sheet=<href>` from a
+chunk at the root), so every sheet must sit inside that root. The plugin
+fails a library build that keeps `@acusti/sheets` external in its default
+build or imports a sheet from outside the Vite root. The raw build’s chunks
+can sit anywhere in its output, as with `preserveModules`: it sets
+Rolldown’s `makeAbsoluteExternalsRelative` to `true`, which its sheet
+imports rely on. (On Vite 8.3, once a raw build in watch mode fails a
+rebuild, it fails every later one until you restart it. Vite 8.4 fixes
+that.)
 
 Publish the raw build under the `acusti-sheets` export condition, and add
 `@acusti/sheets` as an optional peer dependency (and as a dev dependency,
