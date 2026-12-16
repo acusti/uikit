@@ -16,7 +16,9 @@ type Props = {
     onKeyUp?: Handler;
     /**
      * Priority defines what order handlers should be invoked and defaults to 0.
-     * It can be any number between -50 (lowest priority) and 50 (highest priority).
+     * It can be any number between -50 (lowest priority) and 50 (highest priority);
+     * a fractional priority is rounded to the nearest whole number, a priority
+     * outside that range is clamped to -50 or 50, and NaN is treated as 0.
      */
     priority?: number;
 };
