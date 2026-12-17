@@ -2894,6 +2894,55 @@ describe('@acusti/dropdown', () => {
             expect(getInput().value).toBe('Bold & Direct');
         });
 
+        it('replaces typed text when a new value has the same label', async () => {
+            const user = userEvent.setup();
+            const renderTwins = (value: string) => (
+                <Voices value={value}>
+                    <ul>
+                        <li data-ukt-value="warm">Warm</li>
+                        <li data-ukt-value="warm-2">Warm</li>
+                    </ul>
+                </Voices>
+            );
+            const { rerender } = render(renderTwins('warm'));
+
+            await user.clear(getInput());
+            await user.type(getInput(), 'xyz');
+            rerender(renderTwins('warm-2'));
+            expect(getInput().value).toBe('Warm');
+        });
+
+        it('replaces typed text when the label of the same value changes', async () => {
+            const user = userEvent.setup();
+            const { rerender } = render(
+                <Voices value={{ label: 'Warm', value: 'warm' }} />,
+            );
+
+            await user.clear(getInput());
+            await user.type(getInput(), 'xyz');
+            rerender(<Voices value={{ label: 'Toasty', value: 'warm' }} />);
+            expect(getInput().value).toBe('Toasty');
+        });
+
+        it('replaces typed text when the matching item renders with no text', async () => {
+            const user = userEvent.setup();
+            const { rerender } = render(
+                <Voices value="none">
+                    <ul />
+                </Voices>,
+            );
+
+            await user.type(getInput(), 'xyz');
+            rerender(
+                <Voices value="none">
+                    <ul>
+                        <li data-ukt-value="none" />
+                    </ul>
+                </Voices>,
+            );
+            expect(getInput().value).toBe('');
+        });
+
         it('fills in a label once the matching item renders', () => {
             const { rerender } = render(
                 <Voices value="bold">

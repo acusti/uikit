@@ -150,8 +150,8 @@ text selected, so typing replaces it and Tab moves on. A pick by touch or
 stylus leaves the input unfocused, so the on-screen keyboard doesn’t come
 back. The input shows the label of `value` (the label of the item whose
 `data-ukt-value` matches it, or the `label` of an `ItemValue`), and a pick
-writes the picked label. When `value` changes, the input shows the new
-label, even over text the user has typed. A re-render with the same `value`
+writes the picked label. When `value` or its label changes, the input shows
+the new label, even over text the user has typed. Any other re-render
 leaves typed text alone. A text input in a custom trigger is yours to fill:
 a pick writes the picked label into it, but a controlled input there shows
 the picked label only if your `onSubmitItem` sets its value.
