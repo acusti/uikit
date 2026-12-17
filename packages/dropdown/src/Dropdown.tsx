@@ -442,6 +442,43 @@ function RootDropdown({
           ? 0
           : -1;
     const inputElementRef = useRef<HTMLInputElement | null>(null);
+    // A searchable dropdown with no custom trigger renders its own input,
+    // which takes its text from valueLabel. A custom trigger’s input is the
+    // consumer’s to fill, so this only ever writes to the generated one.
+    const hasGeneratedInput = isSearchable && !isValidElement(trigger);
+    const inputText = hasGeneratedInput ? (valueLabel ?? '') : '';
+    // The text last written from valueLabel (the defaultValue on mount). A
+    // layout effect runs again when a <Suspense> boundary shows its content
+    // after its fallback, so comparing against this, not running on every
+    // effect run, keeps such a re-run from overwriting what was typed since.
+    const appliedInputTextRef = useRef(inputText);
+
+    // When the label of the value changes (a new value from the parent, or a
+    // label that resolves once its item renders), the generated input shows
+    // it, replacing any text that was typed or picked since, the way a native
+    // <select> follows its value. A re-render with the same label leaves the
+    // input’s text alone. A layout effect, so the input shows the new label
+    // in the same commit as the render that sets it.
+    useLayoutEffect(() => {
+        if (appliedInputTextRef.current === inputText) return;
+        appliedInputTextRef.current = inputText;
+        const inputElement = inputElementRef.current;
+        if (!hasGeneratedInput || !inputElement) return;
+        // Writing a value the input already has moves the caret to the end
+        // and ends an IME composition in Safari, so skip it
+        if (inputElement.value === inputText) return;
+        // A pick leaves the focused input’s text selected, so that typing
+        // replaces it; keep it that way when the parent’s label for the
+        // picked value differs from the item’s text
+        const isAllSelected =
+            inputElement.ownerDocument.activeElement === inputElement &&
+            inputElement.value.length > 0 &&
+            inputElement.selectionStart === 0 &&
+            inputElement.selectionEnd === inputElement.value.length;
+        inputElement.value = inputText;
+        if (isAllSelected) inputElement.select();
+    }, [hasGeneratedInput, inputText]);
+
     // Whether the consumer authors aria-selected in the body themselves, in
     // which case this component’s aria-selected fill-ins stand down (set per
     // open in handleBodyRef)
