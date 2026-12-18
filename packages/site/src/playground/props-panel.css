@@ -37,13 +37,37 @@
     line-height: 1.35;
 }
 
+/* instance-specific callout, visually separate from generic prop docs */
+.playground-control-note {
+    margin: 0;
+    padding: 0.3125rem 0.5rem;
+    border: var(--rule-thin) solid var(--ink);
+    border-left: 4px solid var(--cyan);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+.playground-control-note[data-tone="muted"] {
+    border-style: dashed;
+    border-left-style: solid;
+    border-left-color: var(--yellow);
+}
+
+.playground-control-note-subject {
+    font-family: var(--font-mono);
+    font-weight: var(--weight-medium);
+}
+
 .playground-control-boolean {
     align-items: center;
     gap: 0.25rem 0.625rem;
     grid-template-columns: auto minmax(0, 1fr);
 }
 
-.playground-control-boolean .playground-control-description {
+.playground-control-boolean .playground-control-description,
+.playground-control-boolean .playground-control-note {
     grid-column: 2;
 }
 
@@ -72,6 +96,43 @@
 
 .playground-control-input-mono {
     font-family: var(--font-mono);
+}
+
+.playground-control-color {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.playground-control-color .playground-control-input {
+    flex: 1;
+}
+
+.playground-control-swatch {
+    width: 2.375rem;
+    height: auto;
+    flex: none;
+    padding: 0.1875rem;
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    cursor: pointer;
+}
+
+.playground-control-swatch[data-unset="true"] {
+    opacity: 0.35;
+}
+
+.playground-control-swatch::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+/* separate rules so browsers don’t drop the block over the other vendor’s pseudo-element */
+.playground-control-swatch::-webkit-color-swatch {
+    border: none;
+}
+
+.playground-control-swatch::-moz-color-swatch {
+    border: none;
 }
 
 .playground-control-css-value {
