@@ -15,7 +15,7 @@ const getImage = () => screen.getByRole('img', { name: 'Example' });
 describe('the SVG playground', () => {
     it('builds every example in every variant, with a valid Playground entry', () => {
         expect(examples.map(({ name }) => name)).toEqual([
-            'triangle.svg',
+            'wordmark.svg',
             'badge.svg',
             'illustrator.svg',
             'stamp.svg',
@@ -32,6 +32,29 @@ describe('the SVG playground', () => {
         }
     });
 
+    it('leaves explicit root fill alone and uses color for outline icons (Lucide shape)', () => {
+        const entry = createEntry(
+            { componentName: 'SvgAlert', name: 'alert.svg' },
+            {
+                acceptsFill: true,
+                acceptsStroke: true,
+                Component: () => null,
+                currentColor: 'root-stroke',
+                hasRootFill: true,
+                hasViewBox: true,
+                renderedHeight: null,
+            },
+        );
+        expect(entry.example).toMatchObject({ color: '#ff0090' });
+        expect(entry.example).not.toHaveProperty('fill');
+        expect(entry.example).not.toHaveProperty('stroke');
+        expect(entry.controls.color.note).toEqual({
+            subject: 'alert.svg',
+            text: 'root stroke uses currentColor, so color sets it until stroke is set.',
+            tone: 'active',
+        });
+    });
+
     it('renders the component the plugin builds with the options picked', () => {
         render(<SvgReactDemo />);
         fireEvent.click(screen.getByRole('button', { name: 'stamp.svg' }));
@@ -40,7 +63,7 @@ describe('the SVG playground', () => {
         // only the Playground’s width is left
         fireEvent.click(screen.getByRole('checkbox', { name: /svg\.dimensions/ }));
         expect(getImage().hasAttribute('height')).toBe(false);
-        expect(getImage().getAttribute('width')).toBe('8rem');
+        expect(getImage().getAttribute('width')).toBe('14rem');
     });
 
     it('optimizes only with optimize on, prefixing the ids it minifies', () => {
@@ -75,26 +98,27 @@ describe('the SVG playground', () => {
         render(<SvgReactDemo />);
         const text = () => document.body.textContent;
         expect(getImage().hasAttribute('height')).toBe(false);
-        expect(text()).toContain('This SVG has a viewBox, so width scales it.');
+        expect(text()).toContain('wordmark.svg: has a viewBox, so width scales it.');
         // icon sizes the root 1em square, so the Playground’s width only
         // widens the box around a drawing that stays 1em tall
         fireEvent.click(screen.getByRole('checkbox', { name: /svg\.icon/ }));
         expect(getImage().getAttribute('height')).toBe('1em');
         expect(text()).toContain(
-            'The component sets height="1em", so width pads or crops the drawing instead of scaling it.',
+            'wordmark.svg: sets height="1em", so width pads or crops instead of scaling.',
         );
         // the same for an SVG with its own height, as long as dimensions keeps it
         fireEvent.click(screen.getByRole('checkbox', { name: /svg\.icon/ }));
         fireEvent.click(screen.getByRole('button', { name: 'illustrator.svg' }));
         // OXVG drops the px
-        expect(text()).toContain('The component sets height="96"');
+        expect(text()).toContain('illustrator.svg: sets height="96"');
         fireEvent.click(screen.getByRole('checkbox', { name: /svg\.dimensions/ }));
-        expect(text()).toContain('This SVG has a viewBox, so width scales it.');
+        expect(text()).toContain('illustrator.svg: has a viewBox, so width scales it.');
     });
 
     it('says when dimensions changes nothing', () => {
         render(<SvgReactDemo />);
-        const note = 'This SVG has no width or height, so dimensions changes nothing';
+        const note =
+            'This SVG has no width or height, so svg.dimensions has no effect unless svg.icon is enabled.';
         expect(document.body.textContent).toContain(note);
         // icon adds a width and height, which dimensions off removes again
         fireEvent.click(screen.getByRole('checkbox', { name: /svg\.icon/ }));
@@ -106,18 +130,74 @@ describe('the SVG playground', () => {
 
     it('says when a prop does nothing for the SVG, or crops it', () => {
         render(<SvgReactDemo />);
+        // all three paint props show with SVG-specific notes; stroke starts unset
+        expect(screen.getByRole('textbox', { name: 'color' })).toBeTruthy();
         expect(document.body.textContent).toContain(
-            'This SVG paints with currentColor, so color sets it.',
+            'wordmark.svg: root fill uses currentColor; clear fill to control it with color.',
+        );
+        expect(document.body.textContent).toContain(
+            'wordmark.svg: shapes without their own fill inherit this.',
+        );
+        expect(document.body.textContent).toContain(
+            'wordmark.svg: shapes without their own stroke inherit this.',
+        );
+        expect(getImage().getAttribute('fill')).toBe('#ff0090');
+        expect(getImage().hasAttribute('stroke')).toBe(false);
+        // clearing fill leaves the root’s own fill="currentColor" intact
+        fireEvent.change(screen.getByRole('textbox', { name: 'fill' }), {
+            target: { value: '' },
+        });
+        expect(getImage().getAttribute('fill')).toBe('currentColor');
+        // picking a colour via the native swatch updates the live SVG directly
+        fireEvent.change(screen.getByLabelText('Pick fill'), {
+            target: { value: '#ffe600' },
+        });
+        fireEvent.change(screen.getByLabelText('Pick stroke'), {
+            target: { value: '#35c3ed' },
+        });
+        expect(getImage().getAttribute('fill')).toBe('#ffe600');
+        expect(getImage().getAttribute('stroke')).toBe('#35c3ed');
+        fireEvent.click(screen.getByRole('button', { name: 'illustrator.svg' }));
+        expect(document.body.textContent).toContain(
+            'illustrator.svg: paints with currentColor, so color sets it.',
+        );
+        expect(document.body.textContent).toContain(
+            'illustrator.svg: every shape sets its own fill, so fill changes nothing.',
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'badge.svg' }));
+        expect(document.body.textContent).toContain(
+            'badge.svg: doesn’t use currentColor, so color changes nothing.',
+        );
+        expect(document.body.textContent).toContain(
+            'badge.svg: every shape sets its own fill, so fill changes nothing.',
+        );
+        expect(document.body.textContent).toContain(
+            'badge.svg: every shape sets its own stroke, so stroke changes nothing.',
         );
         fireEvent.click(screen.getByRole('button', { name: 'stamp.svg' }));
-        expect(document.body.textContent).toContain(
-            'This SVG doesn’t use currentColor, so color changes nothing.',
-        );
         // with its own height dropped, as nothing else sets one
         fireEvent.click(screen.getByRole('checkbox', { name: /svg\.dimensions/ }));
         expect(document.body.textContent).toContain(
-            'This SVG has no viewBox, so width crops or pads it instead of scaling it.',
+            'stamp.svg: has no viewBox, so width crops or pads instead of scaling.',
         );
+    });
+
+    it('changes the preview canvas colour and contrasting ink without adding a prop', () => {
+        render(<SvgReactDemo />);
+        const preview = screen.getByRole('group', { name: 'SvgWordmark, live' });
+        expect(preview.style.backgroundColor).toBe('#ffffff');
+        expect(preview.style.color).toBe('#141414');
+        fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
+        expect(preview.style.backgroundColor).toBe('#141414');
+        expect(preview.style.color).toBe('#ffffff');
+        fireEvent.change(screen.getByLabelText('Pick canvas color'), {
+            target: { value: '#35c3ed' },
+        });
+        expect(preview.style.backgroundColor).toBe('#35c3ed');
+        expect(preview.style.color).toBe('#141414');
+        fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+        expect(preview.style.backgroundColor).toBe('#ffffff');
+        expect(preview.style.color).toBe('#141414');
     });
 
     describe('with your own SVG', () => {
@@ -174,18 +254,18 @@ describe('the SVG playground', () => {
             pasteNew(SQUARE);
             await screen.findByRole('generic', { name: 'pasted.svg?react' });
             const image = getImage();
-            const color = () => screen.getByRole('textbox', { name: 'color' });
-            fireEvent.change(color(), { target: { value: 'red' } });
+            const fill = () => screen.getByRole('textbox', { name: 'fill' });
+            fireEvent.change(fill(), { target: { value: 'red' } });
             // half typed
             paste(SQUARE.replace('/>', ''));
             await screen.findByRole('heading', { name: 'Invalid SVG' });
             expect(getImage()).toBe(image);
-            expect(color()).toHaveProperty('value', 'red');
+            expect(fill()).toHaveProperty('value', 'red');
             paste(SQUARE.replace('1 1', '2 2'));
             await waitFor(() =>
                 expect(getImage().getAttribute('viewBox')).toBe('0 0 2 2'),
             );
-            expect(color()).toHaveProperty('value', 'red');
+            expect(fill()).toHaveProperty('value', 'red');
         });
 
         it('says it’s generating only once a build runs long', async () => {
@@ -231,9 +311,9 @@ describe('the SVG playground', () => {
             const image = await screen.findByRole('img', { name: 'Example' });
             expect(image.querySelector('rect')).not.toBe(null);
             expect(image.getAttribute('height')).toBe('40');
-            expect(document.body.textContent).toContain('The component sets height="40"');
+            expect(document.body.textContent).toContain('pasted.svg: sets height="40"');
             expect(document.body.textContent).toContain(
-                'This SVG paints with currentColor, so color sets it.',
+                'pasted.svg: paints with currentColor, so color sets it.',
             );
         });
 
@@ -296,21 +376,21 @@ describe('the SVG playground', () => {
             const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>';
             pasteNew(svg);
             await screen.findByRole('generic', { name: 'pasted.svg?react' });
-            const color = () => screen.getByRole('textbox', { name: 'color' });
-            fireEvent.change(color(), { target: { value: 'red' } });
+            const fill = () => screen.getByRole('textbox', { name: 'fill' });
+            fireEvent.change(fill(), { target: { value: 'red' } });
             // typing into the paste is the same SVG, changed
             paste(svg.replace('1 1', '2 2'));
             await waitFor(() =>
                 expect(getImage().getAttribute('viewBox')).toBe('0 0 2 2'),
             );
-            expect(color()).toHaveProperty('value', 'red');
+            expect(fill()).toHaveProperty('value', 'red');
             // a fragment pasted into it is an edit too
             const box = getPasteBox();
             box.setSelectionRange(5, 5);
             fireEvent.paste(box);
             paste(svg.replace('<svg ', '<svg id="a" ').replace('2 2', '1 1'));
             await waitFor(() => expect(getImage().getAttribute('id')).toBe('a'));
-            expect(color()).toHaveProperty('value', 'red');
+            expect(fill()).toHaveProperty('value', 'red');
             // a paste over it that changes nothing (the same text, or no
             // text at all) fires no change, and the next edit is still an edit
             box.setSelectionRange(0, box.value.length);
@@ -318,13 +398,13 @@ describe('the SVG playground', () => {
             await new Promise((resolve) => setTimeout(resolve));
             paste(svg.replace('<svg ', '<svg id="b" '));
             await waitFor(() => expect(getImage().getAttribute('id')).toBe('b'));
-            expect(color()).toHaveProperty('value', 'red');
+            expect(fill()).toHaveProperty('value', 'red');
             // a paste over it is a new one
             pasteNew(svg.replace('1 1', '3 3'));
             await waitFor(() =>
                 expect(getImage().getAttribute('viewBox')).toBe('0 0 3 3'),
             );
-            expect(color()).toHaveProperty('value', '#ffe600');
+            expect(fill()).toHaveProperty('value', '');
         });
 
         it('takes a file dropped on the upload control, named by the text on its button', async () => {

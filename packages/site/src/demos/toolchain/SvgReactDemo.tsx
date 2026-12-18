@@ -10,6 +10,8 @@ import { type ComponentType, useEffect, useId, useRef, useState } from 'react';
 import examples from 'virtual:svg-react-examples';
 
 import Highlighted from '../../Highlighted.js';
+import { getContrastInk } from '../../playground/color.js';
+import ColorSwatch from '../../playground/ColorSwatch.js';
 import Playground from '../../playground/Playground.js';
 import { defineEntry, type RegistryEntry } from '../../playground/registry.js';
 import { getVariantKey, type Variant } from '../../svg/variants.js';
@@ -22,7 +24,15 @@ type Example = (typeof examples)[number];
 type Segments = Built['highlighted'];
 
 /** what the Playground needs to render a component and say how its props act */
-type Live = Pick<Built, 'currentColor' | 'hasViewBox' | 'renderedHeight'> & {
+type Live = Pick<
+    Built,
+    | 'acceptsFill'
+    | 'acceptsStroke'
+    | 'currentColor'
+    | 'hasRootFill'
+    | 'hasViewBox'
+    | 'renderedHeight'
+> & {
     Component: ComponentType<React.SVGProps<SVGSVGElement>>;
 };
 /** an SVG and its component, from an example or a visitor’s build */
@@ -43,9 +53,41 @@ const OPTIONS = [
 // the plugin’s defaults, but with optimize on, the more telling way to start
 const INITIAL_VARIANT: Variant = { dimensions: true, icon: false, optimize: true };
 
+const INITIAL_CANVAS = '#ffffff';
+const CANVAS_PRESETS = [
+    { label: 'Light', value: '#ffffff' },
+    { label: 'Dark', value: '#141414' },
+] as const;
+
 /** the Playground’s entry for an SVG’s component, built one way */
 export function createEntry(example: Named, built: Live): RegistryEntry {
     const { Component } = built;
+
+    const initialProps: {
+        'aria-label': string;
+        color?: string;
+        fill?: string;
+        role: 'img' | 'none';
+        stroke?: string;
+        width: string;
+    } = {
+        'aria-label': 'Example',
+        role: 'img',
+        width: '14rem',
+    };
+    // leave explicit root fills (such as fill="none" on outline icons) alone
+    const setsInitialFill = built.acceptsFill && !built.hasRootFill;
+    if (setsInitialFill) {
+        initialProps.fill = '#ff0090';
+    }
+    if (
+        built.currentColor === 'inner' ||
+        built.currentColor === 'root-stroke' ||
+        (built.currentColor === 'root-both' && !setsInitialFill)
+    ) {
+        initialProps.color = '#ff0090';
+    }
+
     return defineEntry<React.SVGProps<SVGSVGElement>, 'aria-label'>({
         callbacks: {},
         controls: {
@@ -54,15 +96,28 @@ export function createEntry(example: Named, built: Live): RegistryEntry {
                 kind: 'string',
                 label: 'aria-label',
                 maxLength: 80,
+                order: 1,
             },
             color: {
-                description:
-                    built.currentColor !== 'none'
-                        ? 'This SVG paints with currentColor, so color sets it.'
-                        : 'This SVG doesn’t use currentColor, so color changes nothing.',
-                kind: 'string',
+                kind: 'color',
                 label: 'color',
-                maxLength: 40,
+                note: getColorNote(example.name, built.currentColor),
+            },
+            fill: {
+                allowNone: true,
+                kind: 'color',
+                label: 'fill',
+                note: built.acceptsFill
+                    ? {
+                          subject: example.name,
+                          text: 'shapes without their own fill inherit this.',
+                          tone: 'active',
+                      }
+                    : {
+                          subject: example.name,
+                          text: 'every shape sets its own fill, so fill changes nothing.',
+                          tone: 'muted',
+                      },
             },
             role: {
                 description:
@@ -70,52 +125,109 @@ export function createEntry(example: Named, built: Live): RegistryEntry {
                 kind: 'enum',
                 label: 'role',
                 options: ['img', 'none'],
+                order: 1,
+            },
+            stroke: {
+                allowNone: true,
+                kind: 'color',
+                label: 'stroke',
+                note: built.acceptsStroke
+                    ? {
+                          subject: example.name,
+                          text: 'shapes without their own stroke inherit this.',
+                          tone: 'active',
+                      }
+                    : {
+                          subject: example.name,
+                          text: 'every shape sets its own stroke, so stroke changes nothing.',
+                          tone: 'muted',
+                      },
             },
             width: {
-                description: getWidthNote(built),
                 kind: 'css-length',
                 label: 'width',
                 max: 400,
                 min: 0,
+                note: getWidthNote(example.name, built),
             },
         },
-        example: {
-            'aria-label': 'Example',
-            color: '#ffe600',
-            role: 'img',
-            width: '8rem',
-        },
+        example: initialProps,
         import: {
             exportName: 'default',
             localName: example.componentName,
             source: `./${example.name}?react`,
         },
         packageName: '@acusti/vite-plugin-svg-react',
-        render: (values) => (
-            <Component
-                aria-label={
-                    typeof values['aria-label'] === 'string'
-                        ? values['aria-label']
-                        : undefined
-                }
-                className="toolchain-svg"
-                color={typeof values.color === 'string' ? values.color : undefined}
-                role={typeof values.role === 'string' ? values.role : undefined}
-                width={typeof values.width === 'string' ? values.width : undefined}
-            />
-        ),
+        render: (values) => {
+            // omit unset props so spreading {...props} onto the generated <svg>
+            // doesn’t overwrite the root’s own attributes (such as fill="currentColor")
+            const props: React.SVGProps<SVGSVGElement> = {};
+            if (typeof values['aria-label'] === 'string') {
+                props['aria-label'] = values['aria-label'];
+            }
+            if (typeof values.color === 'string') props.color = values.color;
+            if (typeof values.fill === 'string') props.fill = values.fill;
+            if (typeof values.role === 'string') props.role = values.role;
+            if (typeof values.stroke === 'string') props.stroke = values.stroke;
+            if (typeof values.width === 'string') props.width = values.width;
+            return <Component className="toolchain-svg" {...props} />;
+        },
         type: example.componentName,
     });
 }
 
+/** what the color prop does, given where the SVG uses currentColor */
+function getColorNote(subject: string, currentColor: Live['currentColor']) {
+    switch (currentColor) {
+        case 'inner':
+            return {
+                subject,
+                text: 'paints with currentColor, so color sets it.',
+                tone: 'active' as const,
+            };
+        case 'root-fill':
+            return {
+                subject,
+                text: 'root fill uses currentColor; clear fill to control it with color.',
+                tone: 'active' as const,
+            };
+        case 'root-stroke':
+            return {
+                subject,
+                text: 'root stroke uses currentColor, so color sets it until stroke is set.',
+                tone: 'active' as const,
+            };
+        case 'root-both':
+            return {
+                subject,
+                text: 'root fill and stroke use currentColor, so color sets whichever isn’t overridden.',
+                tone: 'active' as const,
+            };
+        case 'none':
+            return {
+                subject,
+                text: 'doesn’t use currentColor, so color changes nothing.',
+                tone: 'muted' as const,
+            };
+    }
+}
+
 /** what the width prop does to the drawing, as this variant renders it */
-function getWidthNote({ hasViewBox, renderedHeight }: Live) {
+function getWidthNote(subject: string, { hasViewBox, renderedHeight }: Live) {
     if (renderedHeight != null) {
-        return `The component sets height="${renderedHeight}", so width pads or crops the drawing instead of scaling it.`;
+        return {
+            subject,
+            text: `sets height="${renderedHeight}", so width pads or crops instead of scaling.`,
+            tone: 'muted' as const,
+        };
     }
     return hasViewBox
-        ? 'This SVG has a viewBox, so width scales it.'
-        : 'This SVG has no viewBox, so width crops or pads it instead of scaling it.';
+        ? { subject, text: 'has a viewBox, so width scales it.', tone: 'active' as const }
+        : {
+              subject,
+              text: 'has no viewBox, so width crops or pads instead of scaling.',
+              tone: 'muted' as const,
+          };
 }
 
 const getText = (segments: Segments) => segments.map(([text]) => text).join('');
@@ -156,6 +268,7 @@ export default function SvgReactDemo() {
     const id = useId();
     const [selected, setSelected] = useState<number | typeof VISITOR>(0);
     const [variant, setVariant] = useState(INITIAL_VARIANT);
+    const [canvas, setCanvas] = useState(INITIAL_CANVAS);
     // revision counts new SVGs, a paste that replaces the box or an upload,
     // as against edits to the one in the box
     const [visitorSVG, setVisitorSVG] = useState<VisitorInput>({
@@ -269,17 +382,14 @@ export default function SvgReactDemo() {
         );
     };
 
+    const previewMarkup =
+        shown == null || failure?.stage === 'parse' ? null : shown.original.markup;
+
     return (
         <>
-            {playground == null ? null : (
-                <Playground
-                    entry={createEntry(playground.named, playground.live)}
-                    key={playground.key}
-                />
-            )}
             <DemoFrame
-                lede="Pick an SVG, or bring your own, and the plugin’s options: the file as written, what OXVG makes of it, and the module the plugin generates, which the Playground above renders."
-                title="What the plugin generates"
+                lede="Pick an SVG, or bring your own, and toggle the plugin’s options. Both the live component and the generated module below update together."
+                title="SVG & options"
             >
                 <Style sheet={toolchainSheet} />
                 <div aria-label="SVG" className="demo-options" role="group">
@@ -442,39 +552,73 @@ export default function SvgReactDemo() {
                         </p>
                     </div>
                 ) : null}
-                <fieldset className="toolchain-svg-options">
-                    <legend className="playground-label">Options</legend>
-                    {OPTIONS.map(({ description, name }) => (
-                        <label className="demo-toggle" key={name}>
-                            <input
-                                checked={variant[name]}
-                                onChange={(event) => {
-                                    const { checked } = event.currentTarget;
-                                    if (name === 'optimize' && checked && isVisitor) {
-                                        prefetchOXVG(true);
-                                    }
-                                    setVariant((last) => ({
-                                        ...last,
-                                        [name]: checked,
-                                    }));
-                                }}
-                                type="checkbox"
+                <div
+                    className={
+                        previewMarkup == null
+                            ? 'toolchain-svg-controls'
+                            : 'demo-cells toolchain-svg-controls toolchain-svg-controls-split'
+                    }
+                >
+                    <fieldset className="demo-cell toolchain-svg-options">
+                        <legend className="playground-label">Options</legend>
+                        <div className="toolchain-svg-toggles">
+                            {OPTIONS.map(({ description, name }) => (
+                                <label className="demo-toggle" key={name}>
+                                    <input
+                                        checked={variant[name]}
+                                        onChange={(event) => {
+                                            const { checked } = event.currentTarget;
+                                            if (
+                                                name === 'optimize' &&
+                                                checked &&
+                                                isVisitor
+                                            ) {
+                                                prefetchOXVG(true);
+                                            }
+                                            setVariant((last) => ({
+                                                ...last,
+                                                [name]: checked,
+                                            }));
+                                        }}
+                                        type="checkbox"
+                                    />
+                                    <span>
+                                        <code>
+                                            {name === 'optimize' ? name : `svg.${name}`}
+                                        </code>
+                                        : {description}
+                                    </span>
+                                </label>
+                            ))}
+                            {hasDimensions ? null : (
+                                <p className="toolchain-svg-note">
+                                    This SVG has no width or height, so{' '}
+                                    <code>svg.dimensions</code> has no effect unless{' '}
+                                    <code>svg.icon</code> is enabled.
+                                </p>
+                            )}
+                        </div>
+                    </fieldset>
+                    {previewMarkup == null ? null : (
+                        <div className="demo-cell toolchain-svg-preview-cell">
+                            <h4 className="playground-label">Original SVG</h4>
+                            <div
+                                // hidden from assistive tech: it pictures the markup
+                                // below, and the Playground below shows the same SVG
+                                // with a name
+                                aria-hidden
+                                className="toolchain-svg-original"
+                                // in the page, so currentColor takes the page’s colour,
+                                // as it would where the file is inlined; a visitor’s SVG
+                                // renders unisolated (plans/showcase-site.md)
+                                // oxlint-disable-next-line react/no-danger
+                                dangerouslySetInnerHTML={{ __html: previewMarkup }}
                             />
-                            <span>
-                                <code>{name === 'optimize' ? name : `svg.${name}`}</code>:{' '}
-                                {description}
-                            </span>
-                        </label>
-                    ))}
-                    {hasDimensions ? null : (
-                        <p className="toolchain-svg-note">
-                            This SVG has no width or height, so dimensions changes nothing
-                            unless icon adds them.
-                        </p>
+                        </div>
                     )}
-                </fieldset>
+                </div>
                 {isVisitor && visitorSVG.svg === '' ? (
-                    <p className="demo-body demo-empty">
+                    <p className="demo-body demo-empty toolchain-svg-empty">
                         Paste an SVG or upload one to see what the plugin makes of it. It
                         renders in this page, scripts and styles included.
                     </p>
@@ -484,8 +628,75 @@ export default function SvgReactDemo() {
                         The playground’s code didn’t load. Reload the page to try again.
                     </p>
                 )}
-                {shown == null ? null : <Panes id={id} shown={shown} />}
             </DemoFrame>
+            {playground == null ? null : (
+                <Playground
+                    colorSwatch={ColorSwatch}
+                    entry={createEntry(playground.named, playground.live)}
+                    key={playground.key}
+                    onReset={() => setCanvas(INITIAL_CANVAS)}
+                    previewAside={
+                        <div
+                            aria-labelledby={`${id}-canvas-label`}
+                            className="toolchain-svg-canvas"
+                            role="group"
+                        >
+                            <span
+                                className="toolchain-svg-canvas-label"
+                                id={`${id}-canvas-label`}
+                            >
+                                Canvas
+                            </span>
+                            <ColorSwatch
+                                aria-label="Pick canvas color"
+                                fallback={INITIAL_CANVAS}
+                                onPick={(picked) => setCanvas(picked ?? INITIAL_CANVAS)}
+                                title={canvas}
+                                value={canvas}
+                            />
+                            <div
+                                aria-label="Canvas presets"
+                                className="toolchain-svg-canvas-presets"
+                                role="group"
+                            >
+                                {CANVAS_PRESETS.map(({ label, value }) => (
+                                    <button
+                                        aria-pressed={canvas.toLowerCase() === value}
+                                        className="demo-option toolchain-svg-canvas-preset"
+                                        key={value}
+                                        onClick={() => setCanvas(value)}
+                                        type="button"
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    }
+                    previewStyle={{
+                        backgroundColor: canvas,
+                        color: getContrastInk(canvas),
+                    }}
+                    subtitle={
+                        <>
+                            from <code>{playground.named.name}?react</code>
+                        </>
+                    }
+                />
+            )}
+            {shown == null ? null : (
+                <DemoFrame
+                    lede={
+                        <>
+                            The file as written, what OXVG outputs, and the module
+                            generated for <code>{shown.name}?react</code>.
+                        </>
+                    }
+                    title="What the plugin generates"
+                >
+                    <Panes id={id} shown={shown} />
+                </DemoFrame>
+            )}
         </>
     );
 }
@@ -567,7 +778,16 @@ function fromVisitor(build: VisitorBuild): Shown {
     if ('failure' in build) {
         return { componentName, module: build, name, optimized, original };
     }
-    const { currentColor, evaluation, hasViewBox, highlighted, renderedHeight } = build;
+    const {
+        acceptsFill,
+        acceptsStroke,
+        currentColor,
+        evaluation,
+        hasRootFill,
+        hasViewBox,
+        highlighted,
+        renderedHeight,
+    } = build;
     return {
         componentName,
         module: evaluation.ok
@@ -575,8 +795,11 @@ function fromVisitor(build: VisitorBuild): Shown {
                   evaluationError: null,
                   highlighted,
                   live: {
+                      acceptsFill,
+                      acceptsStroke,
                       Component: evaluation.Component as Live['Component'],
                       currentColor,
+                      hasRootFill,
                       hasViewBox,
                       renderedHeight,
                   },
@@ -624,22 +847,10 @@ function Panes({ id, shown }: { id: string; shown: Shown }) {
     const { module, optimized, original } = shown;
     return (
         <div className="demo-cells toolchain-svg-cells">
-            <div className="demo-cell">
+            <div className="demo-cell toolchain-svg-code-cell">
                 <h4 className="playground-label" id={`${id}-original`}>
                     {shown.name} · {original.bytes} bytes
                 </h4>
-                <div
-                    // hidden from assistive tech: it pictures the markup
-                    // below, and the Playground above shows the same SVG
-                    // with a name
-                    aria-hidden
-                    className="toolchain-svg-original"
-                    // in the page, so currentColor takes the page’s colour,
-                    // as it would where the file is inlined; a visitor’s SVG
-                    // renders unisolated (plans/showcase-site.md)
-                    // oxlint-disable-next-line react/no-danger
-                    dangerouslySetInnerHTML={{ __html: original.markup }}
-                />
                 <Highlighted
                     aria-labelledby={`${id}-original`}
                     className="demo-code demo-code-ink toolchain-svg-code"
@@ -647,7 +858,7 @@ function Panes({ id, shown }: { id: string; shown: Shown }) {
                 />
             </div>
             {'failure' in module ? (
-                <div className="demo-cell toolchain-svg-failure">
+                <div className="demo-cell toolchain-svg-aside">
                     <h4 className="playground-label">
                         {module.failure.stage === 'parse' ? 'Invalid SVG' : 'No module'}
                     </h4>
@@ -658,7 +869,13 @@ function Panes({ id, shown }: { id: string; shown: Shown }) {
                 </div>
             ) : (
                 <>
-                    <div className="demo-cell">
+                    <div
+                        className={
+                            optimized == null
+                                ? 'demo-cell toolchain-svg-aside'
+                                : 'demo-cell toolchain-svg-code-cell toolchain-svg-aside'
+                        }
+                    >
                         {optimized == null ? (
                             <>
                                 <h4 className="playground-label">Optimized</h4>
@@ -681,7 +898,7 @@ function Panes({ id, shown }: { id: string; shown: Shown }) {
                             </>
                         )}
                     </div>
-                    <div className="demo-cell toolchain-svg-component">
+                    <div className="demo-cell toolchain-svg-code-cell toolchain-svg-component">
                         <h4 className="playground-label" id={`${id}-component`}>
                             {shown.name}?react
                         </h4>
