@@ -45,11 +45,11 @@ describe('buildVisitorSVG', () => {
         const build = await buildVisitorSVG({ name: 'pasted.svg', svg: SVG }, VARIANT);
         expect(build).toMatchObject({
             componentName: 'SvgPasted',
+            currentColor: 'inner',
             hasDimensions: false,
             hasViewBox: true,
             optimized: null,
             renderedHeight: null,
-            usesCurrentColor: true,
         });
         const code =
             'failure' in build ? '' : build.highlighted.map(([text]) => text).join('');
@@ -144,10 +144,10 @@ describe('buildVisitorSVG', () => {
         const sized = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64"/>';
         const build = await buildVisitorSVG({ name: 'pasted.svg', svg: sized }, VARIANT);
         expect(build).toMatchObject({
+            currentColor: 'none',
             hasDimensions: true,
             hasViewBox: false,
             renderedHeight: '64',
-            usesCurrentColor: false,
         });
         const icon = await buildVisitorSVG(
             { name: 'pasted.svg', svg: SVG },
