@@ -232,7 +232,7 @@ export function getCardSVG(card, { measure, wordmark }) {
         })
         .join('');
     const title = card.isWordmark
-        ? `<svg x="${MARGIN}" y="${titleY - titleSize}" width="${titleSize * wordmark.ratio}" height="${titleSize}" viewBox="${wordmark.viewBox}" color="${INK}">${wordmark.content}</svg>`
+        ? `<svg x="${MARGIN}" y="${titleY - titleSize}" width="${titleSize * wordmark.ratio}" height="${titleSize}" viewBox="${wordmark.viewBox}" fill="${INK}">${wordmark.content}</svg>`
         : `<text x="${MARGIN}" y="${titleY}" font-family="${FAMILY}" font-size="${titleSize}" font-weight="700" letter-spacing="${TITLE_TRACKING * titleSize}" fill="${INK}">${escapeXML(card.title)}</text>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
 <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="${PAPER}"/>

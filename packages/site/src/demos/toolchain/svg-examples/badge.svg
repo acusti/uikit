@@ -1,16 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <defs>
-    <linearGradient id="badge-fill" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="badge-fill" x1="0" y1="0" x2="0.8" y2="1">
       <stop offset="0" stop-color="#ffe600"/>
-      <stop offset="1" stop-color="#ff7a00"/>
+      <stop offset="0.55" stop-color="#ff5e4d"/>
+      <stop offset="1" stop-color="#ff0090"/>
     </linearGradient>
     <clipPath id="badge-clip">
-      <circle cx="60" cy="60" r="56"/>
+      <circle cx="60" cy="60" r="54"/>
     </clipPath>
   </defs>
-  <g clip-path="url(#badge-clip)">
+  <g clip-path="url(#badge-clip)" stroke="none">
     <rect width="120" height="120" fill="url(#badge-fill)"/>
-    <path d="M0 84 L120 52 L120 120 L0 120 Z" fill="#141414" fill-opacity="0.18"/>
+    <circle cx="42" cy="42" r="18" fill="#35c3ed"/>
+    <path d="M0 80 L50 48 L88 76 L120 58 L120 120 L0 120 Z" fill="#141414" fill-opacity="0.22"/>
+    <path d="M0 90 L120 74 L120 120 L0 120 Z" fill="#141414"/>
+    <rect x="24" y="97" width="72" height="4" fill="#ffe600"/>
   </g>
-  <circle cx="60" cy="60" r="56" fill="none" stroke="#141414" stroke-width="6"/>
+  <circle cx="60" cy="60" r="54" fill="none" stroke="#141414" stroke-width="5"/>
 </svg>
