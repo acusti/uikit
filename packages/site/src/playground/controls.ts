@@ -12,11 +12,24 @@ export type BooleanControl = ControlBase & { default?: boolean; kind: 'boolean' 
 /** an entry in an `items` control: what a list item shows, and the value it submits */
 export type ItemValue = { label: string; value: string };
 
+/** an annotation specific to the current instance, distinct from generic prop docs */
+export type ControlNote = {
+    /** optional subject label shown before the note (e.g. a filename) */
+    subject?: string;
+    text: string;
+    /** 'muted' marks a caveat such as a prop having no effect or cropping */
+    tone?: 'active' | 'muted';
+};
+
 type ControlBase = {
     /** a sentence on what the prop does, shown under its control */
     description?: string;
     /** the props panel’s label for the control */
     label: string;
+    /** an annotation specific to the current instance, shown as a callout */
+    note?: ControlNote;
+    /** sorts before KIND_ORDER (defaults to 0); higher numbers move controls later */
+    order?: number;
     /**
      * The component reads the prop only when it mounts (e.g. a `default…`
      * prop), so the Playground remounts the instance when the panel changes it
@@ -25,7 +38,12 @@ type ControlBase = {
 };
 
 /** a colour as a hex code or a CSS colour function with plain numeric arguments */
-export type ColorControl = ControlBase & { default?: string; kind: 'color' };
+export type ColorControl = ControlBase & {
+    /** also accept SVG’s `none` paint keyword (for fill and stroke props) */
+    allowNone?: boolean;
+    default?: string;
+    kind: 'color';
+};
 
 export type Control =
     | BooleanControl
@@ -256,10 +274,13 @@ export function getValueError(control: Control, value: JsonValue): null | string
         case 'date':
         case 'enum':
             return null;
-        case 'color':
-            return typeof value === 'string' && isColor(value)
-                ? null
-                : 'must be a hex colour or a colour function';
+        case 'color': {
+            if (typeof value !== 'string') {
+                return 'must be a hex colour or a colour function';
+            }
+            if (control.allowNone && value.trim().toLowerCase() === 'none') return null;
+            return isColor(value) ? null : 'must be a hex colour or a colour function';
+        }
         case 'css-length': {
             const length = typeof value === 'string' ? parseCSSLength(value) : null;
             if (length == null) return 'must be a CSS length, such as 12px or 1.5rem';

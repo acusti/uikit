@@ -4,9 +4,16 @@
 // between the two; the code is generated from the spec, never parsed back.
 import { Style } from '@acusti/sheets';
 import type { EventPayload, JsonValue, NodeSpec, PropValue } from '@acusti/uikit-stage';
-import { type ReactNode, useId, useState } from 'react';
+import {
+    type ComponentType,
+    type CSSProperties,
+    type ReactNode,
+    useId,
+    useState,
+} from 'react';
 
 import Highlighted from '../Highlighted.js';
+import type { ColorSwatchProps } from './ColorSwatch.js';
 import { getShapeError } from './controls.js';
 import frameSheet from './frame.css?sheet';
 import kitThemeSheet from './kit-theme.css?sheet';
@@ -29,6 +36,12 @@ type CallbackEvent = { id: number; name: string; payload: EventPayload };
 const EVENT_LOG_LENGTH = 4;
 
 type Props = {
+    /**
+     * Native colour-picker swatch, forwarded to PropsPanel. Pages that declare
+     * `kind: 'color'` controls must pass `ColorSwatch` here; injecting it keeps
+     * the picker code out of pages without colour controls (such as `/`).
+     */
+    colorSwatch?: ComponentType<ColorSwatchProps>;
     entry: RegistryEntry;
     /** what renders while forked: the code editor and its output */
     forked?: ReactNode;
@@ -48,8 +61,14 @@ type Props = {
      * to the start: an owner that forked it goes back to mode 'spec' here
      */
     onReset?: () => void;
+    /** optional panel rendered beside the live preview (stacks below on narrow screens) */
+    previewAside?: ReactNode;
+    /** optional inline styles for the live preview canvas (e.g. background colour) */
+    previewStyle?: CSSProperties;
     /** the spec to start from: the entry’s example if left out */
     spec?: NodeSpec;
+    /** short provenance line shown beside the title (e.g. a source file) */
+    subtitle?: ReactNode;
 };
 
 export function createExampleSpec(entry: RegistryEntry, id: string): NodeSpec {
@@ -61,13 +80,17 @@ export function createExampleSpec(entry: RegistryEntry, id: string): NodeSpec {
 }
 
 export default function Playground({
+    colorSwatch,
     entry,
     forked,
     mode = 'spec',
     onEditCode,
     onEditCodeIntent,
     onReset,
+    previewAside,
+    previewStyle,
     spec: initialSpec,
+    subtitle,
 }: Props) {
     const id = useId();
     const [initial] = useState(() => initialSpec ?? createExampleSpec(entry, id));
@@ -127,9 +150,14 @@ export default function Playground({
             <Style sheet={kitThemeSheet} />
             <Style sheet={playgroundSheet} />
             <header className="playground-header">
-                <h3 className="playground-title" id={titleId}>
-                    {entry.type}
-                </h3>
+                <div className="playground-heading">
+                    <h3 className="playground-title" id={titleId}>
+                        {entry.type}
+                    </h3>
+                    {subtitle == null ? null : (
+                        <p className="playground-subtitle">{subtitle}</p>
+                    )}
+                </div>
                 <div className="playground-actions">
                     {onEditCode == null ? null : (
                         <button
@@ -156,14 +184,20 @@ export default function Playground({
                 <div className="playground-forked">{forked}</div>
             ) : (
                 <>
-                    <div
-                        aria-label={`${entry.type}, live`}
-                        className="playground-preview"
-                        role="group"
-                    >
-                        <div className="playground-instance" key={revision}>
-                            {entry.render(sanitized.values, callbacks)}
+                    <div className="playground-preview-cell">
+                        <div
+                            aria-label={`${entry.type}, live`}
+                            className="playground-preview"
+                            role="group"
+                            style={previewStyle}
+                        >
+                            <div className="playground-instance" key={revision}>
+                                {entry.render(sanitized.values, callbacks)}
+                            </div>
                         </div>
+                        {previewAside == null ? null : (
+                            <div className="playground-preview-aside">{previewAside}</div>
+                        )}
                     </div>
                     <div className="playground-code-cell">
                         <h4 className="playground-label" id={`${id}-code`}>
@@ -180,6 +214,7 @@ export default function Playground({
             <div className="playground-panel">
                 <h4 className="playground-label">Props</h4>
                 <PropsPanel
+                    colorSwatch={colorSwatch}
                     controls={entry.controls}
                     disabled={isForked}
                     onChange={handleChange}

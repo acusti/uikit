@@ -156,7 +156,8 @@ describe('getShapeError', () => {
 describe('getValueError', () => {
     const cases: Array<[Control, Array<unknown>, Array<unknown>]> = [
         [{ kind: 'boolean', label: 'B' }, [true, false], ['true', 0, null]],
-        [{ kind: 'color', label: 'C' }, ['#000'], ['red', 0]],
+        [{ kind: 'color', label: 'C' }, ['#000'], ['red', 'none', 0]],
+        [{ allowNone: true, kind: 'color', label: 'C' }, ['#000', 'none'], ['red', 0]],
         [
             { kind: 'css-length', label: 'L', max: 100, min: 0 },
             ['10px', '0', '100%'],

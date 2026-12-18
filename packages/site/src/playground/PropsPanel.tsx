@@ -9,8 +9,9 @@ import InputText from '@acusti/input-text';
 import { Style } from '@acusti/sheets';
 import type { JsonValue } from '@acusti/uikit-stage';
 import uniquify from '@acusti/uniquify';
-import { useId, useRef, useState } from 'react';
+import { type ComponentType, useId, useRef, useState } from 'react';
 
+import type { ColorSwatchProps } from './ColorSwatch.js';
 import {
     type Control,
     type ControlKind,
@@ -27,6 +28,12 @@ import type { ControlValues } from './registry.js';
 type ChangeHandler = (name: string, value: JsonValue | undefined) => void;
 
 type Props = {
+    /**
+     * Native colour-picker swatch for `kind: 'color'` controls. Injected rather
+     * than statically imported so pages without colour controls (such as `/`)
+     * don’t bundle the picker code; pass `ColorSwatch` on pages that use it.
+     */
+    colorSwatch?: ComponentType<ColorSwatchProps>;
     controls: ControlsSchema;
     /** a forked instance’s panel is disabled: its code is the source now */
     disabled?: boolean;
@@ -47,6 +54,7 @@ const KIND_ORDER: ReadonlyArray<ControlKind> = [
 ];
 
 type FieldProps = {
+    colorSwatch?: ComponentType<ColorSwatchProps>;
     control: Control;
     name: string;
     onChange: ChangeHandler;
@@ -54,6 +62,7 @@ type FieldProps = {
 };
 
 export default function PropsPanel({
+    colorSwatch,
     controls,
     disabled = false,
     onChange,
@@ -61,6 +70,7 @@ export default function PropsPanel({
 }: Props) {
     const entries = Object.entries(controls).toSorted(
         ([, first], [, second]) =>
+            (first.order ?? 0) - (second.order ?? 0) ||
             KIND_ORDER.indexOf(first.kind) - KIND_ORDER.indexOf(second.kind),
     );
     return (
@@ -70,6 +80,7 @@ export default function PropsPanel({
             <legend className="visually-hidden">Props</legend>
             {entries.map(([name, control]) => (
                 <ControlField
+                    colorSwatch={colorSwatch}
                     control={control}
                     key={name}
                     name={name}
@@ -81,18 +92,46 @@ export default function PropsPanel({
     );
 }
 
-function ControlField({ control, name, onChange, value }: FieldProps) {
+function ControlField({
+    colorSwatch: Swatch,
+    control,
+    name,
+    onChange,
+    value,
+}: FieldProps) {
     const id = useId();
     // a number or length field, so a rejected value can be put back in place
     // (a remount would drop the focus of someone typing in it)
     const inputRef = useRef<HTMLInputElement>(null);
     const descriptionId = control.description == null ? undefined : `${id}-description`;
-    const description =
-        descriptionId == null ? null : (
-            <p className="playground-control-description" id={descriptionId}>
-                {control.description}
-            </p>
-        );
+    const noteId = control.note == null ? undefined : `${id}-note`;
+    const describedBy = [descriptionId, noteId].filter(Boolean).join(' ') || undefined;
+    const description = (
+        <>
+            {descriptionId == null ? null : (
+                <p className="playground-control-description" id={descriptionId}>
+                    {control.description}
+                </p>
+            )}
+            {control.note == null ? null : (
+                <p
+                    className="playground-control-note"
+                    data-tone={control.note.tone}
+                    id={noteId}
+                >
+                    {control.note.subject == null ? null : (
+                        <>
+                            <code className="playground-control-note-subject">
+                                {control.note.subject}
+                            </code>
+                            :{' '}
+                        </>
+                    )}
+                    {control.note.text}
+                </p>
+            )}
+        </>
+    );
     // a string is unset when it is emptied, unless the control’s default is
     // a string to go back to
     const setText = (text: string) =>
@@ -103,7 +142,7 @@ function ControlField({ control, name, onChange, value }: FieldProps) {
             return (
                 <div className="playground-control playground-control-boolean">
                     <input
-                        aria-describedby={descriptionId}
+                        aria-describedby={describedBy}
                         checked={
                             typeof value === 'boolean'
                                 ? value
@@ -120,7 +159,72 @@ function ControlField({ control, name, onChange, value }: FieldProps) {
                     {description}
                 </div>
             );
-        case 'color':
+        case 'color': {
+            const current = typeof value === 'string' ? value : (control.default ?? '');
+            return (
+                <div className="playground-control">
+                    <label className="playground-control-label" htmlFor={id}>
+                        {control.label}
+                    </label>
+                    <div className="playground-control-color">
+                        {Swatch == null ? null : (
+                            <Swatch
+                                allowTransparent
+                                aria-describedby={describedBy}
+                                aria-label={`Pick ${control.label}`}
+                                fallback="#141414"
+                                onPick={(picked) =>
+                                    onChange(
+                                        name,
+                                        picked ??
+                                            (control.allowNone ? 'none' : undefined),
+                                    )
+                                }
+                                value={current}
+                            />
+                        )}
+                        {/*
+                         * no discardOnEscape: each change is passed back as
+                         * initialValue, which leaves Escape nothing to discard
+                         */}
+                        <InputText
+                            aria-describedby={describedBy}
+                            className="playground-control-input playground-control-input-mono"
+                            id={id}
+                            initialValue={current}
+                            maxLength={40}
+                            onChangeValue={(text) => {
+                                // a colour applies once CSS takes it as one (or
+                                // `none` for SVG paint props), so a half-typed one
+                                // leaves the instance on its last colour
+                                if (text !== '') {
+                                    const isNone =
+                                        control.allowNone &&
+                                        text.trim().toLowerCase() === 'none';
+                                    if (!isNone && !CSS.supports('color', text)) return;
+                                }
+                                setText(text);
+                            }}
+                            selectTextOnFocus
+                        />
+                        {current === '' ? null : (
+                            <button
+                                aria-label={`Clear ${control.label.toLowerCase()}`}
+                                className="playground-control-button"
+                                onClick={() => {
+                                    document.getElementById(id)?.focus();
+                                    onChange(name, undefined);
+                                }}
+                                type="button"
+                            >
+                                Clear
+                            </button>
+                        )}
+                    </div>
+                    {description}
+                </div>
+            );
+        }
         case 'string':
             return (
                 <div className="playground-control">
@@ -132,25 +236,14 @@ function ControlField({ control, name, onChange, value }: FieldProps) {
                      * initialValue, which leaves Escape nothing to discard
                      */}
                     <InputText
-                        aria-describedby={descriptionId}
+                        aria-describedby={describedBy}
                         className="playground-control-input"
                         id={id}
                         initialValue={
                             typeof value === 'string' ? value : (control.default ?? '')
                         }
-                        maxLength={
-                            control.kind === 'string'
-                                ? (control.maxLength ?? MAX_STRING_LENGTH)
-                                : 40
-                        }
-                        onChangeValue={(text) => {
-                            // a colour applies once CSS takes it as one, so a
-                            // half-typed one leaves the instance on its last colour
-                            if (control.kind === 'color' && text !== '') {
-                                if (!CSS.supports('color', text)) return;
-                            }
-                            setText(text);
-                        }}
+                        maxLength={control.maxLength ?? MAX_STRING_LENGTH}
+                        onChangeValue={setText}
                         selectTextOnFocus
                     />
                     {description}
@@ -168,7 +261,7 @@ function ControlField({ control, name, onChange, value }: FieldProps) {
             return (
                 <div className="playground-control">
                     <CSSValueInput
-                        aria-describedby={descriptionId}
+                        aria-describedby={describedBy}
                         className="playground-control-css-value"
                         cssValueType={isNumber && control.integer ? 'integer' : 'length'}
                         label={control.label}
@@ -210,7 +303,7 @@ function ControlField({ control, name, onChange, value }: FieldProps) {
             return (
                 <DateField
                     control={control}
-                    descriptionId={descriptionId}
+                    descriptionId={describedBy}
                     id={id}
                     onChange={(date) => onChange(name, date)}
                     value={typeof value === 'string' ? value : undefined}
@@ -231,7 +324,7 @@ function ControlField({ control, name, onChange, value }: FieldProps) {
                         value={current}
                     >
                         <button
-                            aria-describedby={descriptionId}
+                            aria-describedby={describedBy}
                             aria-labelledby={`${id}-label ${id}`}
                             className="playground-control-trigger"
                             id={id}
