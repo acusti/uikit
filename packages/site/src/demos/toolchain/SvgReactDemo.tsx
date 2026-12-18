@@ -22,7 +22,7 @@ type Example = (typeof examples)[number];
 type Segments = Built['highlighted'];
 
 /** what the Playground needs to render a component and say how its props act */
-type Live = Pick<Built, 'hasViewBox' | 'renderedHeight' | 'usesCurrentColor'> & {
+type Live = Pick<Built, 'currentColor' | 'hasViewBox' | 'renderedHeight'> & {
     Component: ComponentType<React.SVGProps<SVGSVGElement>>;
 };
 /** an SVG and its component, from an example or a visitor’s build */
@@ -56,9 +56,10 @@ export function createEntry(example: Named, built: Live): RegistryEntry {
                 maxLength: 80,
             },
             color: {
-                description: built.usesCurrentColor
-                    ? 'This SVG paints with currentColor, so color sets it.'
-                    : 'This SVG doesn’t use currentColor, so color changes nothing.',
+                description:
+                    built.currentColor !== 'none'
+                        ? 'This SVG paints with currentColor, so color sets it.'
+                        : 'This SVG doesn’t use currentColor, so color changes nothing.',
                 kind: 'string',
                 label: 'color',
                 maxLength: 40,
@@ -566,8 +567,7 @@ function fromVisitor(build: VisitorBuild): Shown {
     if ('failure' in build) {
         return { componentName, module: build, name, optimized, original };
     }
-    const { evaluation, hasViewBox, highlighted, renderedHeight, usesCurrentColor } =
-        build;
+    const { currentColor, evaluation, hasViewBox, highlighted, renderedHeight } = build;
     return {
         componentName,
         module: evaluation.ok
@@ -576,9 +576,9 @@ function fromVisitor(build: VisitorBuild): Shown {
                   highlighted,
                   live: {
                       Component: evaluation.Component as Live['Component'],
+                      currentColor,
                       hasViewBox,
                       renderedHeight,
-                      usesCurrentColor,
                   },
               }
             : { evaluationError: evaluation.error.message, highlighted, live: null },

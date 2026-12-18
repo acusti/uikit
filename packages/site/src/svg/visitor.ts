@@ -16,7 +16,7 @@ import type { Evaluation } from '../live/evaluate.js';
 import { highlight } from '../live/highlight.js';
 import { highlightXML } from './highlight.js';
 import { compile, optimize, type OptimizeResult } from './optimizer.js';
-import { getRenderedHeight, getSVGTraits } from './traits.js';
+import { type CurrentColorUsage, getRenderedHeight, getSVGTraits } from './traits.js';
 import type { Variant } from './variants.js';
 
 export { prefetchOptimizer } from './optimizer.js';
@@ -48,14 +48,17 @@ export type VisitorBuild = {
 } & (
     | { failure: BuildFailure }
     | {
+          acceptsFill: boolean;
+          acceptsStroke: boolean;
+          currentColor: CurrentColorUsage;
           /** the module’s code, highlighted, and the component it evaluates to */
           evaluation: Evaluation;
           /** whether turning dimensions over would change the module */
           hasDimensions: boolean;
+          hasRootFill: boolean;
           hasViewBox: boolean;
           highlighted: ReadonlyArray<Segment>;
           renderedHeight: null | string;
-          usesCurrentColor: boolean;
       }
 );
 
@@ -149,13 +152,16 @@ export async function buildVisitorSVG(
     const traits = getSVGTraits(source);
     return {
         ...base,
+        acceptsFill: traits.acceptsFill,
+        acceptsStroke: traits.acceptsStroke,
+        currentColor: traits.currentColor,
         evaluation: runModule(compiled.compiled, `${name}?react`),
         hasDimensions: generate(source, !variant.dimensions) !== code,
+        hasRootFill: traits.hasRootFill,
         hasViewBox: traits.hasViewBox,
         highlighted: highlight(code),
         optimized,
         renderedHeight: getRenderedHeight(variant, traits.height),
-        usesCurrentColor: traits.usesCurrentColor,
     };
 }
 
