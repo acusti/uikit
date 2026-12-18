@@ -70,7 +70,7 @@ const { data, errors } = await appsyncFetch<ListItemsQuery>(url, {
   credentials. Read from the environment only when `accessKeyId` is left
   out.
 - **`region?`** (`string`, third argument): Defaults to the `REGION`
-  environment variable, then the region in the URL.
+  environment variable, then the region in the URL, then `AWS_REGION`.
 
 ## Usage
 
@@ -81,18 +81,17 @@ Pass `accessKeyId`, `secretAccessKey` and, for temporary credentials,
 three are read from `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and
 `AWS_SESSION_TOKEN` on each call.
 
-Nothing throws when credentials are missing. If neither the third argument
-nor the environment has both an access key and a secret, the request is
-signed with empty credentials and sent, and AppSync rejects it.
+If neither the third argument nor the environment has both an access key
+and a secret, `appsyncFetch` rejects with an error naming the missing
+credentials, and nothing is sent.
 
 ### Region
 
 The region is the `region` option if you pass one. Otherwise it’s the
-`REGION` environment variable, read once when the package is imported, and
-then the region in the URL (`us-west-2` in
-`….appsync-api.us-west-2.amazonaws.com`). `AWS_REGION`, which Lambda sets,
-isn’t read, so pass `region` when your API is on a custom domain. With no
-region, the request is signed with an empty one and AppSync rejects it.
+`REGION` environment variable, then the region in the URL (`us-west-2` in
+`….appsync-api.us-west-2.amazonaws.com`), then `AWS_REGION`, which Lambda
+sets. The environment is read on each call. With no region, the request is
+signed with an empty one and AppSync rejects it.
 
 ### Requests and responses
 

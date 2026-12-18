@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-static-element-interactions */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ import {
     isEventTargetUsingKeyEvent,
     NON_TEXT_INPUT_TYPES,
 } from './handlers.js';
+import useKeyboardEvents from './useKeyboardEvents.js';
 
 const noop = () => {}; // eslint-disable-line no-empty-function
 
@@ -285,6 +286,51 @@ describe('@acusti/use-keyboard-events', () => {
                 isUsingKeyEvent = null;
                 await user.type(input, ' ');
                 expect(isUsingKeyEvent).toBe(true);
+            });
+        });
+
+        describe('priority', () => {
+            afterEach(cleanup);
+
+            // each hook pushes its name when it handles a keydown on the document
+            const renderHandlers = (priorities: Array<number | undefined>) => {
+                const calls: Array<string> = [];
+                for (const priority of priorities) {
+                    renderHook(() =>
+                        useKeyboardEvents({
+                            onKeyDown: () => {
+                                calls.push(String(priority));
+                            },
+                            priority,
+                        }),
+                    );
+                }
+                fireEvent.keyDown(document.body, { key: 'a' });
+                return calls;
+            };
+
+            it('calls a handler with a fractional priority', () => {
+                expect(renderHandlers([0.5])).toEqual(['0.5']);
+                cleanup();
+                expect(renderHandlers([-49.9])).toEqual(['-49.9']);
+            });
+
+            it('orders a fractional priority among whole ones by the nearest whole number', () => {
+                // 0.6 rounds to 1, ahead of 0; -0.6 rounds to -1, behind it
+                expect(renderHandlers([0, -0.6, 0.6, 2])).toEqual([
+                    '2',
+                    '0.6',
+                    '0',
+                    '-0.6',
+                ]);
+            });
+
+            it('clamps a fractional priority past either end of the range', () => {
+                expect(renderHandlers([50.7, -50.7, 0])).toEqual(['50.7', '0', '-50.7']);
+            });
+
+            it('treats a priority of NaN as the default of 0', () => {
+                expect(renderHandlers([NaN, 1, -1])).toEqual(['1', 'NaN', '-1']);
             });
         });
 

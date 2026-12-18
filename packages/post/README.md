@@ -70,8 +70,7 @@ console.log(result.data?.country.native);
 ### What it sends
 
 - Header names are lowercased.
-- `content-length` is computed from the body unless you pass one (but see
-  [Caveats](#caveats) for non-ASCII bodies).
+- `content-length` is the body’s length in bytes unless you pass one.
 - `query` is trimmed, and each line break followed by spaces becomes a
   single space. The body is `{"query": …}`, with `"variables"` added when
   you pass `variables`.
@@ -97,8 +96,9 @@ properties:
   empty
 - `responseJSON`: the body parsed as JSON, when it is JSON
 
-The message includes the status code. For a GraphQL error response, read
-the errors from `responseJSON.errors` rather than from the message:
+The message is `Received <status> response`. For a GraphQL error response,
+each error’s message follows it after a colon, one per line. To handle the
+errors one by one, read them from `responseJSON.errors`:
 
 ```ts
 import { post } from '@acusti/post';
@@ -182,25 +182,3 @@ type FetchOptionsWithQuery = {
 ```
 
 All four are exported as types.
-
-## Caveats
-
-`content-length` is computed from the body’s string length, which is
-shorter than its length in bytes when it has non-ASCII characters (such as
-`'México'` in `variables`). The server then reads a cut-off body and
-rejects the request. For such a body, build it yourself and pass its byte
-length:
-
-```ts
-import { getBodyFromQuery, post } from '@acusti/post';
-
-const body = getBodyFromQuery({
-    query: 'query Search($name: String!) { search(name: $name) { id } }',
-    variables: { name: 'México' },
-});
-
-await post('https://example.com/graphql', {
-    body,
-    headers: { 'content-length': String(Buffer.byteLength(body)) },
-});
-```

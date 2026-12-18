@@ -1,4 +1,13 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    afterAll,
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 
 import {
     getCanonicalString,
@@ -114,6 +123,76 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`;
                 'content-type': 'application/json; charset=UTF-8',
                 'x-amz-date': DATE_TIME_STRING,
                 'x-amz-security-token': SESSION_TOKEN,
+            });
+        });
+
+        describe('region', () => {
+            // an AppSync custom domain, whose host names no region
+            const CUSTOM_DOMAIN_RESOURCE = 'https://api.example.com/graphql';
+
+            const getRegionInScope = async (
+                resource: string,
+                region?: string,
+            ): Promise<string> => {
+                const headers = await getHeadersWithAuthorization(
+                    resource,
+                    { body: '{}', method: 'POST' },
+                    {
+                        accessKeyId: ACCESS_KEY_ID,
+                        secretAccessKey: SECRET_ACCESS_KEY,
+                        ...(region == null ? {} : { region }),
+                    },
+                );
+                // Credential=<key>/<date>/<region>/<service>/aws4_request
+                return headers.authorization.split('/')[2];
+            };
+
+            // the env is set after import, as a caller (or a test harness) may do
+            beforeEach(() => {
+                vi.stubEnv('AWS_REGION', undefined);
+                vi.stubEnv('REGION', undefined);
+            });
+
+            afterEach(() => {
+                vi.unstubAllEnvs();
+            });
+
+            it('uses AWS_REGION, which Lambda sets, when the URL names no region', async () => {
+                vi.stubEnv('AWS_REGION', 'eu-west-1');
+                expect(await getRegionInScope(CUSTOM_DOMAIN_RESOURCE)).toBe('eu-west-1');
+            });
+
+            it('prefers the region in the URL to AWS_REGION', async () => {
+                // a Lambda in one region calling an API in another must sign for the API’s
+                vi.stubEnv('AWS_REGION', 'us-east-1');
+                expect(await getRegionInScope(RESOURCE)).toBe(REGION);
+            });
+
+            it('reads REGION when called, not when imported', async () => {
+                vi.stubEnv('REGION', 'ap-southeast-2');
+                expect(await getRegionInScope(CUSTOM_DOMAIN_RESOURCE)).toBe(
+                    'ap-southeast-2',
+                );
+            });
+
+            it('prefers REGION to the region in the URL', async () => {
+                vi.stubEnv('REGION', 'ap-southeast-2');
+                vi.stubEnv('AWS_REGION', 'us-east-1');
+                expect(await getRegionInScope(RESOURCE)).toBe('ap-southeast-2');
+            });
+
+            it('ignores an empty AWS_REGION or REGION', async () => {
+                vi.stubEnv('REGION', '');
+                vi.stubEnv('AWS_REGION', '');
+                expect(await getRegionInScope(RESOURCE)).toBe(REGION);
+            });
+
+            it('prefers the region option to the environment and the URL', async () => {
+                vi.stubEnv('REGION', 'ap-southeast-2');
+                vi.stubEnv('AWS_REGION', 'us-east-1');
+                expect(await getRegionInScope(RESOURCE, 'ca-central-1')).toBe(
+                    'ca-central-1',
+                );
             });
         });
     });

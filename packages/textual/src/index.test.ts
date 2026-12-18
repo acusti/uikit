@@ -79,6 +79,26 @@ describe('@acusti/textual', () => {
             expect(getInitials('4ty')).toBe('4T');
         });
 
+        it('for single-word names with only digits as initials, keeps the 1st letter in its place before cutting to the max length', () => {
+            // the letter comes first in the name, so it comes first in the initials
+            expect(getInitials('user123')).toBe('U12');
+            expect(getInitials('user123', 2)).toBe('U1');
+            expect(getInitials('user123', 1)).toBe('U');
+            // digits on both sides of the first letter keep their order around it
+            expect(getInitials('1a2')).toBe('1A2');
+            expect(getInitials('12ab34')).toBe('12A');
+            // a non-ASCII Latin first letter is kept the same way
+            expect(getInitials('ölaf9')).toBe('Ö9');
+            // a word with no letter at all gives its digits alone
+            expect(getInitials('2024')).toBe('202');
+        });
+
+        it('returns only what it finds, never “undefined”, for a single word with no Latin letter', () => {
+            expect(getInitials('Иван')).toBe('');
+            expect(getInitials('Иван2')).toBe('2');
+            expect(getInitials('***')).toBe('');
+        });
+
         it('ignores any extra whitespace in the input text', () => {
             expect(getInitials(' \nfranklin\t\t delano   roosevelt \n ')).toBe('FDR');
         });

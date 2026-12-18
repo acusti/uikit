@@ -148,10 +148,11 @@ range mode.
 - **A day that’s clicked** comes back as the ISO time of that day’s local
   midnight, from `toISOString()`. In Los Angeles, January 15, 2024 is
   `'2024-01-15T08:00:00.000Z'`; in Tokyo it’s `'2024-01-14T15:00:00.000Z'`.
-  Read it with `new Date()` rather than taking the date from the text.
-- **A default date** comes back the way you passed it, if `onChange`
-  reports it again: a string unchanged, and a `Date` or number as
-  `toISOString()` of that exact time.
+  Read it with `new Date()` rather than taking the date from the text. On a
+  day whose clocks skip midnight for daylight saving time, it’s the time of
+  1:00, the day’s first moment.
+- **A default date** comes back the same way, as the ISO time of its day’s
+  local midnight, if `onChange` reports it again.
 - **One date:** each click calls `onChange({ dateStart })`, with no
   `dateEnd` key.
 - **A range:** the first click calls
@@ -161,14 +162,14 @@ range mode.
   days between the first one and it; pointing at an earlier day highlights
   none.
 
-### Date-only strings are read as UTC
+### Which day a date means
 
-A string such as `'2024-01-15'` is parsed by `new Date()` as midnight UTC,
-which is the day before anywhere west of UTC. In Los Angeles,
-`defaultDateStart="2024-01-15"` highlights January 14, and
-`defaultDateStart="2024-03-01"` opens on February. Pass a `Date`, a
-timestamp, or an ISO string with a time and no zone, such as
-`'2024-01-15T00:00'`, which is read as local time.
+A date-only string such as `'2024-01-15'` means that day in the local time
+zone, and `'2024-01'` or `'2024'` the 1st of that month. Any other date,
+whether a `Date`, a timestamp or a string with a time, means the local day
+its time falls on. A date-only string for a day its month doesn’t have,
+such as `'2024-02-31'`, is invalid, as is a string `new Date()` can’t read,
+and the picker treats an invalid date as none.
 
 ### Limiting the months
 
@@ -346,8 +347,8 @@ React.
 
 - `className`: added to the root `.uktdatepicker` element.
 - `defaultDateEnd`, `defaultDateStart`: the range end and the date (or
-  range start) selected on mount. `null` and `''` mean none. See
-  [Date-only strings are read as UTC](#date-only-strings-are-read-as-utc).
+  range start) selected on mount. `null`, `''` and an invalid date mean
+  none. See [Which day a date means](#which-day-a-date-means).
 - `initialMonth`: the month number to show first. Default: the month of
   `defaultDateStart`; with no start date, of `defaultDateEnd`, or else of
   today. With `isTwoUp`, an end date’s month or today’s is the second month
@@ -398,7 +399,8 @@ either; use `ComponentProps<typeof MonthCalendar>`.
 - `month`: required; the month number to show.
 - `dateStart`, `dateEnd`: the days to mark `.start-date` and `.end-date`,
   with the days between them marked `.is-selected`. They’re swapped if out
-  of order, and can be in other months.
+  of order, and can be in other months. See
+  [Which day a date means](#which-day-a-date-means).
 - `dateEndPreview`: with no `dateEnd`, the days between `dateStart` and
   this one are marked `.is-selected`, if this one is later. It isn’t
   swapped like `dateEnd`.

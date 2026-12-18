@@ -75,9 +75,8 @@ function EditorShortcuts({
   run after it.
 - **`onKeyUp?`** (`(event: KeyboardEvent) => unknown`): The same for
   `keyup`.
-- **`priority?`** (integer from `-50` to `50`, default `0`): Higher runs
-  first. Fractional values never run; see
-  [Priority and order](#priority-and-order).
+- **`priority?`** (number from `-50` to `50`, default `0`): Higher runs
+  first; see [Priority and order](#priority-and-order).
 - **`ignoreUsedKeyboardEvents?`** (`boolean`, default `true`): Skip this
   hook’s handlers when the focused field is using the key; see
   [Keys a field is using](#keys-a-field-is-using).
@@ -88,16 +87,17 @@ function EditorShortcuts({
 
 ### Priority and order
 
-`priority` must be an integer from -50 to 50. Larger values run first.
-Values outside the range are clamped to it, so `100` runs as `50`. A
-fractional value such as `0.5` registers a handler that never runs.
+`priority` is a number from -50 to 50. Larger values run first. Values
+outside the range are clamped to it, so `100` runs as `50`. A fractional
+value is rounded to the nearest whole number, so `0.5` runs as `1`, and
+`NaN` runs as `0`.
 
 Handlers with the same priority run in the order they were added. The hook
 adds a handler again whenever its function, `priority` or
 `ignoreUsedKeyboardEvents` changes, which moves it after its peers. An
 inline function changes on every render, so when two handlers at the same
-priority must run in a fixed order, give them different priorities or wrap
-them in `useCallback`.
+priority must run in a fixed order, give them priorities that round to
+different whole numbers, or wrap them in `useCallback`.
 
 Returning `false` from a handler stops every handler that would run after
 it for that event: lower priorities, and later handlers at the same
@@ -187,7 +187,8 @@ it unmounts or the handler changes.
 - `onKeyDown`, `onKeyUp`: called with the native `KeyboardEvent`. Return
   `false` to stop the handlers that would run after this one.
 - `onKeyPress`: the same for the deprecated `keypress` event.
-- `priority`: an integer from -50 to 50. Default `0`.
+- `priority`: a number from -50 to 50, rounded to a whole number. Default
+  `0`.
 
 ### isPrimaryModifierPressed
 
@@ -231,8 +232,9 @@ and `submit`.
 ## Caveats
 
 Pass each hook call its own function. Handlers are stored by function
-identity. One function passed to two calls with the same `priority` runs
-once per event, and unmounting either component removes it for both. With
-different priorities it runs once for each priority, and unmounting one
-leaves it running at the other priority without its options, so an
-`ignoreUsedKeyboardEvents: false` there no longer applies.
+identity. One function passed to two calls with priorities that round to
+the same whole number runs once per event, and unmounting either component
+removes it for both. With priorities that round to different whole numbers
+it runs once for each, and unmounting one leaves it running at the other
+priority without its options, so an `ignoreUsedKeyboardEvents: false` there
+no longer applies.

@@ -28,10 +28,15 @@ export function addHandler({
     priority?: number;
 }) {
     if (!handler) return noop;
-    // normalize priority to be zero-based between min and max (for use as an array index)
+    // normalize priority to a whole number from 0 to max - min, for use as an
+    // array index: the dispatch loop counts down through whole indexes only
+    const roundedPriority = Math.round(_priority ?? 0);
     const priority = Math.min(
         PRIORITY_MAX + PRIORITY_MODIFIER,
-        Math.max(0, (_priority ?? 0) + PRIORITY_MODIFIER),
+        Math.max(
+            0,
+            (Number.isNaN(roundedPriority) ? 0 : roundedPriority) + PRIORITY_MODIFIER,
+        ),
     );
 
     const handlersByPriority = handlersData[eventType];
