@@ -23,7 +23,7 @@ import { getVariantKey, VARIANTS } from './variants.js';
 
 /** the examples, from the site root */
 export const SVG_EXAMPLE_FILES = [
-    'src/shapes/triangle.svg',
+    'src/wordmark.svg',
     'src/demos/toolchain/svg-examples/badge.svg',
     'src/demos/toolchain/svg-examples/illustrator.svg',
     'src/demos/toolchain/svg-examples/stamp.svg',
