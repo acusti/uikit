@@ -68,7 +68,6 @@ declare module 'virtual:svg-react-examples' {
         readonly original: {
             readonly bytes: number;
             readonly highlighted: Segments;
-            readonly markup: string;
         };
         readonly variants: Readonly<
             Record<

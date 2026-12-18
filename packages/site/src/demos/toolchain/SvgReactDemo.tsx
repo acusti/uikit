@@ -554,7 +554,10 @@ function fromExample(example: Example, built: Built, variant: Variant): Shown {
         module: { evaluationError: null, highlighted: built.highlighted, live: built },
         name: example.name,
         optimized: variant.optimize ? example.optimized : null,
-        original: example.original,
+        original: {
+            ...example.original,
+            markup: getText(example.original.highlighted),
+        },
     };
 }
 

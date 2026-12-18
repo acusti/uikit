@@ -61,6 +61,35 @@ export function getInitialChunks(chunks) {
 }
 
 /**
+ * merges unstyled token runs and replaces token class lists with indices into
+ * `tokenNames` so pre-highlighted SVG examples compress well in the client bundle
+ */
+function compactSegments(segments, styledTokens, tokenNames, tokenIndex) {
+    const compacted = [];
+    for (const [text, classes] of segments) {
+        const kept = classes
+            .split(' ')
+            .filter((name) => styledTokens.has(name))
+            .join(' ');
+        const last = compacted.at(-1);
+        if (last != null && last[1] === kept) {
+            compacted[compacted.length - 1] = [last[0] + text, kept];
+        } else {
+            compacted.push([text, kept]);
+        }
+    }
+    return compacted.flatMap(([text, kept]) => {
+        let index = tokenIndex.get(kept);
+        if (index == null) {
+            index = tokenNames.length;
+            tokenNames.push(kept);
+            tokenIndex.set(kept, index);
+        }
+        return [text, index];
+    });
+}
+
+/**
  * The SVG playground’s examples, as a module: the data src/svg/
  * examples.build.ts gathers, with each variant’s component, which the
  * plugin builds in a module of its own (its options in the id), so it ships
@@ -68,43 +97,108 @@ export function getInitialChunks(chunks) {
  * @param {string} root
  */
 async function getSVGReactExamples(root) {
-    const { dependencies, module } = await runnerImport('/src/svg/examples.build.ts', {
-        configFile: false,
-        root,
-    });
-    const files = new Set(dependencies);
+    const codeCSSFile = join(root, 'src', 'code.css');
+    const [{ dependencies, module }, codeCSS] = await Promise.all([
+        runnerImport('/src/svg/examples.build.ts', {
+            configFile: false,
+            root,
+        }),
+        readFile(codeCSSFile, 'utf8'),
+    ]);
+    // derive styled tok-* classes from code.css so new token styles aren’t stripped
+    const styledTokens = new Set(
+        Array.from(codeCSS.matchAll(/\.(tok-[\w-]+)/g), (match) => match[1]),
+    );
+    const tokenNames = ['', ...styledTokens];
+    const tokenIndex = new Map(tokenNames.map((name, index) => [name, index]));
+    const files = new Set([...dependencies, codeCSSFile]);
     const imports = [];
-    const data = module.examples.map(({ file, path, variants, ...example }) => {
-        files.add(file);
-        return {
-            ...example,
-            variants: Object.fromEntries(
-                Object.entries(variants).map(([key, { variant, ...built }]) => {
-                    const index = imports.length;
-                    const query = new URLSearchParams({
-                        dimensions: String(variant.dimensions),
-                        file: path,
-                        icon: String(variant.icon),
-                        optimize: String(variant.optimize),
-                    });
-                    const source = `${SVG_REACT_COMPONENT}?${query}`;
-                    imports.push(
-                        `import Component${index} from ${JSON.stringify(source)};`,
-                    );
-                    // the index of its import, which the module swaps for it
-                    return [key, { ...built, Component: index }];
-                }),
-            ),
-        };
-    });
+    // keep each example’s deduplicated variants right beside its original and
+    // optimized markup so gzip’s 32 kB window can share matches across them
+    const data = module.examples.map(
+        ({ file, optimized, original, path, variants, ...example }) => {
+            files.add(file);
+            const byCode = new Map();
+            const unique = [];
+            const variantMap = Object.fromEntries(
+                Object.entries(variants).map(
+                    ([key, { code, highlighted, variant, ...built }]) => {
+                        let localIndex = byCode.get(code);
+                        if (localIndex == null) {
+                            localIndex = unique.length;
+                            byCode.set(code, localIndex);
+                            const componentIndex = imports.length;
+                            const query = new URLSearchParams({
+                                dimensions: String(variant.dimensions),
+                                file: path,
+                                icon: String(variant.icon),
+                                optimize: String(variant.optimize),
+                            });
+                            const source = `${SVG_REACT_COMPONENT}?${query}`;
+                            imports.push(
+                                `import Component${componentIndex} from ${JSON.stringify(source)};`,
+                            );
+                            unique.push({
+                                ...built,
+                                Component: componentIndex,
+                                highlighted: compactSegments(
+                                    highlighted,
+                                    styledTokens,
+                                    tokenNames,
+                                    tokenIndex,
+                                ),
+                            });
+                        }
+                        return [key, localIndex];
+                    },
+                ),
+            );
+            return {
+                ...example,
+                optimized: {
+                    ...optimized,
+                    highlighted: compactSegments(
+                        optimized.highlighted,
+                        styledTokens,
+                        tokenNames,
+                        tokenIndex,
+                    ),
+                },
+                original: {
+                    ...original,
+                    highlighted: compactSegments(
+                        original.highlighted,
+                        styledTokens,
+                        tokenNames,
+                        tokenIndex,
+                    ),
+                },
+                unique,
+                variants: variantMap,
+            };
+        },
+    );
     const code = [
         ...imports,
         `const components = [${imports.map((_, index) => `Component${index}`).join(', ')}];`,
+        `const tokens = ${JSON.stringify(tokenNames)};`,
+        'const expand = (flat) => {',
+        '    const out = [];',
+        '    for (let i = 0; i < flat.length; i += 2) out.push([flat[i], tokens[flat[i + 1]]]);',
+        '    return out;',
+        '};',
         `const examples = ${JSON.stringify(data)};`,
-        'for (const { variants } of examples) {',
-        '    for (const variant of Object.values(variants)) {',
+        'for (const example of examples) {',
+        '    example.original.highlighted = expand(example.original.highlighted);',
+        '    example.optimized.highlighted = expand(example.optimized.highlighted);',
+        '    for (const variant of example.unique) {',
         '        variant.Component = components[variant.Component];',
+        '        variant.highlighted = expand(variant.highlighted);',
         '    }',
+        '    for (const [key, index] of Object.entries(example.variants)) {',
+        '        example.variants[key] = example.unique[index];',
+        '    }',
+        '    delete example.unique;',
         '}',
         'export default examples;',
     ].join('\n');

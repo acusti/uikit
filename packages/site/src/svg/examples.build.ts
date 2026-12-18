@@ -49,7 +49,6 @@ export const examples = await Promise.all(
             original: {
                 bytes: Buffer.byteLength(original),
                 highlighted: highlightXML(original),
-                markup: original,
             },
             path,
             variants: Object.fromEntries(
@@ -63,6 +62,7 @@ export const examples = await Promise.all(
                     return [
                         getVariantKey(variant),
                         {
+                            code,
                             highlighted: highlight(code),
                             ...traits,
                             renderedHeight: getRenderedHeight(variant, traits.height),
