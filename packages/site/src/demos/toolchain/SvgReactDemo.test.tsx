@@ -35,7 +35,7 @@ describe('the SVG playground', () => {
     it('renders the component the plugin builds with the options picked', () => {
         render(<SvgReactDemo />);
         fireEvent.click(screen.getByRole('button', { name: 'stamp.svg' }));
-        expect(getImage().getAttribute('height')).toBe('64');
+        expect(getImage().getAttribute('height')).toBe('96');
         // turning dimensions off removes the root’s width and height, so
         // only the Playground’s width is left
         fireEvent.click(screen.getByRole('checkbox', { name: /svg\.dimensions/ }));

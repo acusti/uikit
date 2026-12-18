@@ -4,14 +4,26 @@
 	 width="96px" height="96px" viewBox="0 0 96 96" style="enable-background:new 0 0 96 96;" xml:space="preserve">
 <style type="text/css">
 	.st0{fill:currentColor;}
-	.st1{fill:none;stroke:currentColor;stroke-width:6.0000;stroke-linecap:round;stroke-miterlimit:10.0000;}
+	.st1{fill:none;stroke:currentColor;stroke-width:3.0000;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:10.0000;}
+	.st2{fill:none;stroke:currentColor;stroke-width:1.5000;stroke-linecap:round;stroke-miterlimit:10.0000;}
 </style>
 <g>
 	<g>
-		<rect x="12.0000" y="12.0000" class="st1" width="72.0000" height="72.0000"/>
+		<circle class="st1" cx="48.0000" cy="48.0000" r="38.0000"/>
+		<circle class="st2" cx="48.0000" cy="48.0000" r="24.0000"/>
 	</g>
 	<g>
-		<circle class="st0" cx="48.0000" cy="48.0000" r="16.0000"/>
+		<line class="st1" x1="48.0000" y1="4.0000" x2="48.0000" y2="12.0000"/>
+		<line class="st1" x1="48.0000" y1="84.0000" x2="48.0000" y2="92.0000"/>
+		<line class="st1" x1="4.0000" y1="48.0000" x2="12.0000" y2="48.0000"/>
+		<line class="st1" x1="84.0000" y1="48.0000" x2="92.0000" y2="48.0000"/>
+	</g>
+	<g>
+		<polygon class="st1" points="48.0000,16.0000 54.0000,42.0000 80.0000,48.0000 54.0000,54.0000 48.0000,80.0000 42.0000,54.0000 16.0000,48.0000 42.0000,42.0000"/>
+		<polygon class="st0" points="48.0000,16.0000 54.0000,42.0000 48.0000,48.0000"/>
+		<polygon class="st0" points="80.0000,48.0000 54.0000,54.0000 48.0000,48.0000"/>
+		<polygon class="st0" points="48.0000,80.0000 42.0000,54.0000 48.0000,48.0000"/>
+		<polygon class="st0" points="16.0000,48.0000 42.0000,42.0000 48.0000,48.0000"/>
 	</g>
 </g>
 </svg>
