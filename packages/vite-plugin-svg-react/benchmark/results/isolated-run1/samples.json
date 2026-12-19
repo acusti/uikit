@@ -1,0 +1,1085 @@
+{
+    "startedAt": "2026-12-19T08:08:13.448Z",
+    "builds": [
+        {
+            "round": 0,
+            "variant": "acusti",
+            "warmup": true,
+            "milliseconds": 727.097875,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 0,
+            "variant": "svgr",
+            "warmup": true,
+            "milliseconds": 540.058209,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 0,
+            "variant": "acusti-optimize",
+            "warmup": true,
+            "milliseconds": 547.4913750000001,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 0,
+            "variant": "svgr-optimize",
+            "warmup": true,
+            "milliseconds": 682.7124170000002,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 0,
+            "variant": "svgr-svgo4",
+            "warmup": true,
+            "milliseconds": 698.4048750000002,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 1,
+            "variant": "svgr",
+            "warmup": true,
+            "milliseconds": 399.0999999999999,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 1,
+            "variant": "acusti-optimize",
+            "warmup": true,
+            "milliseconds": 245.14075000000003,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 1,
+            "variant": "svgr-optimize",
+            "warmup": true,
+            "milliseconds": 541.2889579999996,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 1,
+            "variant": "svgr-svgo4",
+            "warmup": true,
+            "milliseconds": 567.280917,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 1,
+            "variant": "acusti",
+            "warmup": true,
+            "milliseconds": 217.15762499999983,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 2,
+            "variant": "acusti-optimize",
+            "warmup": true,
+            "milliseconds": 243.99283400000058,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 2,
+            "variant": "svgr-optimize",
+            "warmup": true,
+            "milliseconds": 535.8432080000002,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 2,
+            "variant": "svgr-svgo4",
+            "warmup": true,
+            "milliseconds": 565.9395420000001,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 2,
+            "variant": "acusti",
+            "warmup": true,
+            "milliseconds": 216.81404199999997,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 2,
+            "variant": "svgr",
+            "warmup": true,
+            "milliseconds": 393.62883299999976,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 3,
+            "variant": "svgr-optimize",
+            "warmup": true,
+            "milliseconds": 545.1375830000006,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 3,
+            "variant": "svgr-svgo4",
+            "warmup": true,
+            "milliseconds": 581.1068750000004,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 3,
+            "variant": "acusti",
+            "warmup": true,
+            "milliseconds": 221.5249160000003,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 3,
+            "variant": "svgr",
+            "warmup": true,
+            "milliseconds": 400.982958999999,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 3,
+            "variant": "acusti-optimize",
+            "warmup": true,
+            "milliseconds": 247.45558300000084,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 4,
+            "variant": "svgr-svgo4",
+            "warmup": true,
+            "milliseconds": 566.553167,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 4,
+            "variant": "acusti",
+            "warmup": true,
+            "milliseconds": 217.06912499999999,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 4,
+            "variant": "svgr",
+            "warmup": true,
+            "milliseconds": 411.6313339999997,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 4,
+            "variant": "acusti-optimize",
+            "warmup": true,
+            "milliseconds": 250.781332999999,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 4,
+            "variant": "svgr-optimize",
+            "warmup": true,
+            "milliseconds": 574.2361250000013,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 5,
+            "variant": "acusti",
+            "warmup": true,
+            "milliseconds": 221.2519169999996,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 5,
+            "variant": "svgr",
+            "warmup": true,
+            "milliseconds": 400.8524159999997,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 5,
+            "variant": "acusti-optimize",
+            "warmup": true,
+            "milliseconds": 244.36495800000012,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 5,
+            "variant": "svgr-optimize",
+            "warmup": true,
+            "milliseconds": 557.0060420000009,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 5,
+            "variant": "svgr-svgo4",
+            "warmup": true,
+            "milliseconds": 604.2804169999999,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 6,
+            "variant": "svgr",
+            "warmup": true,
+            "milliseconds": 403.7337499999994,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 6,
+            "variant": "acusti-optimize",
+            "warmup": true,
+            "milliseconds": 243.8299590000006,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 6,
+            "variant": "svgr-optimize",
+            "warmup": true,
+            "milliseconds": 543.4146659999988,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 6,
+            "variant": "svgr-svgo4",
+            "warmup": true,
+            "milliseconds": 571.0044170000001,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 6,
+            "variant": "acusti",
+            "warmup": true,
+            "milliseconds": 218.544249999999,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 7,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 248.73216599999978,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 7,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 539.8182499999984,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 7,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 580.557249999998,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 7,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 218.57845799999996,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 7,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 401.2989170000001,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 8,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 555.6983330000003,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 8,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 577.7974579999973,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 8,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 216.75054100000125,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 8,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 401.9049580000028,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 8,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 248.67245800000092,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 9,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 566.9630410000027,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 9,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 217.9202499999992,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 9,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 399.92504199999894,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 9,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 246.03533400000015,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 9,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 558.1452080000017,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 10,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 222.91899999999805,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 10,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 402.6608329999981,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 10,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 244.83783299999777,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 10,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 545.5134169999983,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 10,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 577.6054580000018,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 11,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 405.4774580000012,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 11,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 246.25029200000063,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 11,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 549.505250000002,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 11,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 569.1569999999992,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 11,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 219.23433300000033,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 12,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 253.81862499999988,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 12,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 565.2520420000001,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 12,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 590.3664580000004,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 12,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 223.27458299999853,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 12,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 403.6784579999985,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 13,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 549.1758750000008,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 13,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 589.1426659999997,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 13,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 217.3259999999973,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 13,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 398.17795900000056,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 13,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 247.05362500000047,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 14,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 579.414334000001,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 14,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 218.45558299999902,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 14,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 402.02862500000265,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 14,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 245.4934579999972,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 14,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 546.4079579999998,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 15,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 216.9153750000005,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 15,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 464.2752499999988,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 15,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 267.34612500000003,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 15,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 545.5084580000002,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 15,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 571.0090839999975,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 16,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 406.43737499999406,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 16,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 247.50824999999895,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 16,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 535.213917000001,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 16,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 571.8903749999954,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 16,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 217.61524999999529,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 17,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 245.75962500000605,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 17,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 557.799125000005,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 17,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 589.3501659999965,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 17,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 220.87004100000195,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 17,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 415.93187500000204,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 18,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 567.018415999999,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 18,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 626.8700000000026,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 18,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 231.92654100000073,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 18,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 416.7608340000006,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 18,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 253.6320840000044,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 19,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 587.0407080000004,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 19,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 220.2201669999995,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 19,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 431.75008399999933,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 19,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 259.0350829999952,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 19,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 574.3453329999975,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 20,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 223.20079200000328,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 20,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 416.2981249999939,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 20,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 249.04333299999416,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 20,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 550.5698339999944,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 20,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 585.3347920000015,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 21,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 415.1890840000051,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 21,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 249.34375,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 21,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 549.4758749999964,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 21,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 582.7047920000041,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 21,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 220.10670799999934,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 22,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 250.89974999999686,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 22,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 550.2764160000006,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 22,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 583.1645419999986,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 22,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 224.36899999999878,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 22,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 411.5420410000006,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 23,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 553.5957500000004,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 23,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 588.6320840000044,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 23,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 220.04308300000412,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 23,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 409.96975000000384,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 23,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 249.7980000000025,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 24,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 587.4835000000021,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 24,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 224.34145899999567,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 24,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 409.73083300000144,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 24,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 262.075874999995,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 24,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 592.2575419999994,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 25,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 221.32658400000219,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        },
+        {
+            "round": 25,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 411.14041700000234,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 25,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 250.44216700000106,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 25,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 559.2579590000023,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 25,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 599.0619999999981,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 26,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 411.950334000001,
+            "hash": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "stdout": ""
+        },
+        {
+            "round": 26,
+            "variant": "acusti-optimize",
+            "warmup": false,
+            "milliseconds": 252.01487500000076,
+            "hash": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "stdout": ""
+        },
+        {
+            "round": 26,
+            "variant": "svgr-optimize",
+            "warmup": false,
+            "milliseconds": 556.122540999997,
+            "hash": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "stdout": ""
+        },
+        {
+            "round": 26,
+            "variant": "svgr-svgo4",
+            "warmup": false,
+            "milliseconds": 591.3334169999944,
+            "hash": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "stdout": ""
+        },
+        {
+            "round": 26,
+            "variant": "acusti",
+            "warmup": false,
+            "milliseconds": 221.06879100000515,
+            "hash": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "stdout": ""
+        }
+    ]
+}
