@@ -43,13 +43,13 @@ async function loadFixture({
     const filePath = join(import.meta.dirname, 'fixtures', fixture);
     const load = plugin.load as {
         handler: (
-            this: { addWatchFile: (id: string) => void },
+            this: { addWatchFile: (file: string) => void },
             id: string,
         ) => Promise<{ code: string }>;
     };
     const { code } = await load.handler.call(
         { addWatchFile: () => undefined },
-        `\0vite-plugin-svg-react:${filePath}`,
+        `${filePath}?react`,
     );
 
     moduleCount += 1;
@@ -198,10 +198,10 @@ describe('rendered SVG components', () => {
         expect(svg.getAttribute('role')).toBe('img');
     });
 
-    // The tests above hand the load hook a pre-built virtual id; this one
-    // runs a real `vite build` so the `.svg?react` import travels Vite’s own
+    // The tests above hand the load hook an id directly; this one runs a
+    // real `vite build` so the `.svg?react` import travels Vite’s own
     // resolution and plugin pipeline (enforce: 'pre' ordering ahead of asset
-    // handling, resolveId → virtual id → load), then renders the bundle.
+    // handling), then renders the bundle.
     it('transforms an .svg?react import end to end through a real Vite build', async () => {
         await mkdir(OUTPUT_DIRECTORY, { recursive: true });
         const entryPath = join(OUTPUT_DIRECTORY, 'entry.ts');

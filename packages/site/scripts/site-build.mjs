@@ -31,9 +31,8 @@ const SVG_REACT_EXAMPLES = 'virtual:svg-react-examples';
 // one example’s component in one variant, as the plugin builds it
 const SVG_REACT_COMPONENT = `${SVG_REACT_EXAMPLES}/component`;
 const COMPILER_RUNTIME = 'react/compiler-runtime';
-// the prefix of the virtual ids vite-plugin-svg-react gives a ?react import
-// (its internal VIRTUAL_PREFIX): change the two together
-const SVG_REACT_PREFIX = '\0vite-plugin-svg-react:';
+// what a ?react import resolves to is the SVG’s own path plus this query
+const SVG_REACT_QUERY = '?react';
 
 const toPosix = (path) => path.split(sep).join('/');
 
@@ -382,10 +381,10 @@ export default function siteBuild({ root }) {
                 const svgFiles = new Set();
                 for (const chunk of chunks) {
                     for (const [id, module] of Object.entries(chunk.modules)) {
-                        if (id.startsWith(SVG_REACT_PREFIX)) {
+                        if (id.endsWith(`.svg${SVG_REACT_QUERY}`)) {
                             svgFiles.add(
                                 toPosix(
-                                    relative(root, id.slice(SVG_REACT_PREFIX.length)),
+                                    relative(root, id.slice(0, -SVG_REACT_QUERY.length)),
                                 ),
                             );
                         }
@@ -441,7 +440,6 @@ export default function siteBuild({ root }) {
             if (id.startsWith(svgReactComponentId)) {
                 const query = new URLSearchParams(id.slice(id.indexOf('?')));
                 const file = join(root, query.get('file'));
-                this.addWatchFile(file);
                 const plugin = await getVariantPlugin(
                     {
                         dimensions: query.get('dimensions') === 'true',
@@ -450,9 +448,11 @@ export default function siteBuild({ root }) {
                     },
                     this.environment.config.command,
                 );
+                // under this hook’s context, the plugin’s own addWatchFile
+                // watches the SVG for this module
                 const { code } = await plugin.load.handler.call(
-                    { addWatchFile: () => undefined },
-                    `${SVG_REACT_PREFIX}${file}`,
+                    this,
+                    `${file}${SVG_REACT_QUERY}`,
                 );
                 return code;
             }
