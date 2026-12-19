@@ -1,0 +1,443 @@
+{
+    "bootstrapMethod": "10000 resamples of round-paired values; percentile interval for median; fixed LCG seed; descriptive, not a controlled-host guarantee",
+    "comparisons": {
+        "acusti-062 above acusti-070": {
+            "milliseconds": {
+                "medianMilliseconds": 45.837041499937186,
+                "interval95Milliseconds": [
+                    -25.500625000044238,
+                    146.06016649998492
+                ],
+                "medianShare": 0.0037235308401503205,
+                "interval95Share": [
+                    -0.0020490690795616,
+                    0.011490575561381316
+                ],
+                "roundsSlower": 12,
+                "rounds": 20,
+                "differencesMilliseconds": [
+                    66.96750000001339,
+                    18.145584000012605,
+                    -154.2920420000155,
+                    -239.1710000000312,
+                    65.41508399997838,
+                    1829.376123999944,
+                    -33.844416000065394,
+                    215.45724999997765,
+                    -9.917874999984633,
+                    53.04395799996564,
+                    -268.0808749999851,
+                    151.96387500001583,
+                    274.56641600001603,
+                    140.156457999954,
+                    431.83641699992586,
+                    -44.9435419999063,
+                    38.63012499990873,
+                    -17.156834000023082,
+                    182.9893340000417,
+                    -83.06850099994335
+                ]
+            },
+            "clientMilliseconds": {
+                "medianMilliseconds": 30,
+                "interval95Milliseconds": [
+                    10,
+                    50
+                ],
+                "medianShare": 0.005440465620992404,
+                "interval95Share": [
+                    0.0018050541516245488,
+                    0.009034669626534344
+                ],
+                "roundsSlower": 15,
+                "rounds": 20,
+                "differencesMilliseconds": [
+                    10,
+                    10,
+                    -170,
+                    30,
+                    20,
+                    40,
+                    -80,
+                    100,
+                    50,
+                    20,
+                    -60,
+                    150,
+                    220,
+                    40,
+                    150,
+                    -80,
+                    30,
+                    -20,
+                    50,
+                    120
+                ]
+            },
+            "ssrMilliseconds": {
+                "medianMilliseconds": -20,
+                "interval95Milliseconds": [
+                    -35,
+                    5
+                ],
+                "medianShare": -0.0038649110883738993,
+                "interval95Share": [
+                    -0.006742035171969141,
+                    0.0009541984732824427
+                ],
+                "roundsSlower": 6,
+                "rounds": 20,
+                "differencesMilliseconds": [
+                    10,
+                    -140,
+                    -250,
+                    0,
+                    120,
+                    90,
+                    -20,
+                    70,
+                    -20,
+                    0,
+                    -20,
+                    90,
+                    0,
+                    90,
+                    -40,
+                    -170,
+                    -30,
+                    -90,
+                    -20,
+                    -90
+                ]
+            }
+        },
+        "svgr above acusti-070": {
+            "milliseconds": {
+                "medianMilliseconds": 617.2825410000223,
+                "interval95Milliseconds": [
+                    544.7007710000034,
+                    715.3676875000165
+                ],
+                "medianShare": 0.047766591626925654,
+                "interval95Share": [
+                    0.04319709601782684,
+                    0.054112466832597794
+                ],
+                "roundsSlower": 20,
+                "rounds": 20,
+                "differencesMilliseconds": [
+                    701.7636250000069,
+                    587.0226250000123,
+                    127.59445799997775,
+                    637.0422909999907,
+                    549.2189170000493,
+                    602.0606239999761,
+                    571.256333999976,
+                    540.1826249999576,
+                    239.438833000022,
+                    948.5974580000038,
+                    365.5777910000179,
+                    728.9717500000261,
+                    902.4205000000075,
+                    632.5044580000686,
+                    942.3547909999033,
+                    414.96441700006835,
+                    938.0456669998821,
+                    1297.1978750000708,
+                    658.5896260001464,
+                    508.3637909999816
+                ]
+            },
+            "clientMilliseconds": {
+                "medianMilliseconds": 245,
+                "interval95Milliseconds": [
+                    205,
+                    285
+                ],
+                "medianShare": 0.04253074511695201,
+                "interval95Share": [
+                    0.03586977820778171,
+                    0.049821498435054776
+                ],
+                "roundsSlower": 20,
+                "rounds": 20,
+                "differencesMilliseconds": [
+                    130,
+                    200,
+                    120,
+                    220,
+                    280,
+                    230,
+                    200,
+                    270,
+                    280,
+                    290,
+                    210,
+                    340,
+                    460,
+                    320,
+                    290,
+                    20,
+                    300,
+                    190,
+                    250,
+                    240
+                ]
+            },
+            "ssrMilliseconds": {
+                "medianMilliseconds": 270,
+                "interval95Milliseconds": [
+                    210,
+                    310
+                ],
+                "medianShare": 0.04949691494938904,
+                "interval95Share": [
+                    0.03889742014742015,
+                    0.0567417574320432
+                ],
+                "roundsSlower": 19,
+                "rounds": 20,
+                "differencesMilliseconds": [
+                    350,
+                    250,
+                    0,
+                    310,
+                    170,
+                    310,
+                    260,
+                    290,
+                    60,
+                    230,
+                    290,
+                    360,
+                    310,
+                    270,
+                    270,
+                    190,
+                    490,
+                    810,
+                    150,
+                    170
+                ]
+            }
+        }
+    },
+    "withoutOutlierRounds": {
+        "rule": "drops every round in which any variant’s wall time is above its upper quartile plus 1.5 times its interquartile range (linear-interpolated quartiles); a robustness check, not the reported result",
+        "roundsKept": 18,
+        "roundsDropped": [
+            7,
+            19
+        ],
+        "comparisons": {
+            "acusti-062 above acusti-070": {
+                "milliseconds": {
+                    "medianMilliseconds": 45.837041499937186,
+                    "interval95Milliseconds": [
+                        -39.39397899998585,
+                        140.156457999954
+                    ],
+                    "medianShare": 0.0037235308401503205,
+                    "interval95Share": [
+                        -0.0031383739703986983,
+                        0.011000313587650941
+                    ],
+                    "roundsSlower": 11,
+                    "rounds": 18,
+                    "differencesMilliseconds": [
+                        66.96750000001339,
+                        18.145584000012605,
+                        -154.2920420000155,
+                        -239.1710000000312,
+                        65.41508399997838,
+                        -33.844416000065394,
+                        215.45724999997765,
+                        -9.917874999984633,
+                        53.04395799996564,
+                        -268.0808749999851,
+                        151.96387500001583,
+                        274.56641600001603,
+                        140.156457999954,
+                        431.83641699992586,
+                        -44.9435419999063,
+                        38.63012499990873,
+                        182.9893340000417,
+                        -83.06850099994335
+                    ]
+                },
+                "clientMilliseconds": {
+                    "medianMilliseconds": 30,
+                    "interval95Milliseconds": [
+                        10,
+                        75
+                    ],
+                    "medianShare": 0.005440465620992404,
+                    "interval95Share": [
+                        0.0018050541516245488,
+                        0.013644794075588013
+                    ],
+                    "roundsSlower": 14,
+                    "rounds": 18,
+                    "differencesMilliseconds": [
+                        10,
+                        10,
+                        -170,
+                        30,
+                        20,
+                        -80,
+                        100,
+                        50,
+                        20,
+                        -60,
+                        150,
+                        220,
+                        40,
+                        150,
+                        -80,
+                        30,
+                        50,
+                        120
+                    ]
+                },
+                "ssrMilliseconds": {
+                    "medianMilliseconds": -20,
+                    "interval95Milliseconds": [
+                        -35,
+                        5
+                    ],
+                    "medianShare": -0.0038649110883738993,
+                    "interval95Share": [
+                        -0.006742035171969141,
+                        0.0009541984732824427
+                    ],
+                    "roundsSlower": 5,
+                    "rounds": 18,
+                    "differencesMilliseconds": [
+                        10,
+                        -140,
+                        -250,
+                        0,
+                        120,
+                        -20,
+                        70,
+                        -20,
+                        0,
+                        -20,
+                        90,
+                        0,
+                        90,
+                        -40,
+                        -170,
+                        -30,
+                        -20,
+                        -90
+                    ]
+                }
+            },
+            "svgr above acusti-070": {
+                "milliseconds": {
+                    "medianMilliseconds": 609.7635415000404,
+                    "interval95Milliseconds": [
+                        528.7913540000154,
+                        715.3676875000165
+                    ],
+                    "medianShare": 0.046147974363847745,
+                    "interval95Share": [
+                        0.041313413081986605,
+                        0.054112466832597794
+                    ],
+                    "roundsSlower": 18,
+                    "rounds": 18,
+                    "differencesMilliseconds": [
+                        701.7636250000069,
+                        587.0226250000123,
+                        127.59445799997775,
+                        637.0422909999907,
+                        549.2189170000493,
+                        571.256333999976,
+                        540.1826249999576,
+                        239.438833000022,
+                        948.5974580000038,
+                        365.5777910000179,
+                        728.9717500000261,
+                        902.4205000000075,
+                        632.5044580000686,
+                        942.3547909999033,
+                        414.96441700006835,
+                        938.0456669998821,
+                        658.5896260001464,
+                        508.3637909999816
+                    ]
+                },
+                "clientMilliseconds": {
+                    "medianMilliseconds": 260,
+                    "interval95Milliseconds": [
+                        205,
+                        290
+                    ],
+                    "medianShare": 0.04531932977173385,
+                    "interval95Share": [
+                        0.03586977820778171,
+                        0.05043493515292296
+                    ],
+                    "roundsSlower": 18,
+                    "rounds": 18,
+                    "differencesMilliseconds": [
+                        130,
+                        200,
+                        120,
+                        220,
+                        280,
+                        200,
+                        270,
+                        280,
+                        290,
+                        210,
+                        340,
+                        460,
+                        320,
+                        290,
+                        20,
+                        300,
+                        250,
+                        240
+                    ]
+                },
+                "ssrMilliseconds": {
+                    "medianMilliseconds": 265,
+                    "interval95Milliseconds": [
+                        180,
+                        300
+                    ],
+                    "medianShare": 0.049025280398789395,
+                    "interval95Share": [
+                        0.03333849116291864,
+                        0.05508220065598553
+                    ],
+                    "roundsSlower": 17,
+                    "rounds": 18,
+                    "differencesMilliseconds": [
+                        350,
+                        250,
+                        0,
+                        310,
+                        170,
+                        260,
+                        290,
+                        60,
+                        230,
+                        290,
+                        360,
+                        310,
+                        270,
+                        270,
+                        190,
+                        490,
+                        150,
+                        170
+                    ]
+                }
+            }
+        }
+    }
+}

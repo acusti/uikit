@@ -19,10 +19,16 @@ dependencies; SVGO-style optimization with [OXVG][] is opt-in. It was
 extracted from the build tooling of [Outlyne][], where it runs in
 production.
 
+In Outlyne’s production build, vite-plugin-svgr with SVGO adds about 685ms
+and this plugin with OXVG about 60ms, which the measurement can’t tell from
+zero. The [benchmark][] has the method and every sample.
+
 [vite]: https://vite.dev
 [vite-plugin-svgr]: https://github.com/pd4d10/vite-plugin-svgr
 [svgr]: https://react-svgr.com
 [oxvg]: https://github.com/noahbald/oxvg
+[benchmark]:
+    https://github.com/acusti/uikit/tree/main/packages/vite-plugin-svg-react/benchmark#readme
 [outlyne]: https://outlyne.com
 
 ## Installation

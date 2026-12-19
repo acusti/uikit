@@ -1,0 +1,193 @@
+{
+    "withheld": "sourceCommit, a commit of Outlyne’s private repository",
+    "startedAt": "2026-12-19T08:09:31.081Z",
+    "finishedAt": "2026-12-19T08:26:15.122Z",
+    "appLockfileSHA256": "c1b39e215d2d27e0ba3235d89b26173ba3fb69605289eac818ca1d3c87b46d92",
+    "environment": {
+        "cpu": "Apple M1",
+        "memoryBytes": 17179869184,
+        "platform": "darwin",
+        "arch": "arm64",
+        "node": "v26.13.1",
+        "bun": "1.4.5",
+        "loadAverageAfter": [17.14501953125, 9.62646484375, 6.95556640625]
+    },
+    "versions": {
+        "@acusti/vite-plugin-svg-react": "0.7.0",
+        "@oxvg/napi": "0.0.10",
+        "vite": "8.4.0",
+        "react": "19.3.0",
+        "@react-router/dev": "8.3.1",
+        "@cloudflare/vite-plugin": "1.70.2",
+        "@acusti/vite-plugin-react-compiler": "0.12.0"
+    },
+    "methodology": {
+        "warmups": 2,
+        "iterations": 20,
+        "variants": ["acusti-070", "acusti-062", "svgr"],
+        "command": "bun run build --config <benchmark wrapper around the unchanged app config>",
+        "optimization": "on for every variant; SVGR uses automatic JSX runtime, preserved viewBox, and no class-name prefixing",
+        "caches": "fresh process per build, warm filesystem and existing Vite caches; no cache clearing between variants",
+        "outputs": "normal app build directory, overwritten sequentially; output/gzip inspection outside timed interval",
+        "vitePeer": "Comparator packages symlink to the app’s exact Vite package; wrapper asserts identical resolved Vite entry paths",
+        "sentryUploads": false
+    },
+    "results": {
+        "acusti-070": {
+            "wallMilliseconds": {
+                "min": 12527.493790999986,
+                "median": 12887.424353999959,
+                "mean": 13032.209068799997,
+                "max": 14808.644291999983,
+                "stddev": 496.06296547932067
+            },
+            "clientMilliseconds": {
+                "min": 5500,
+                "median": 5595,
+                "mean": 5713,
+                "max": 7140,
+                "stddev": 394.7923504831369
+            },
+            "ssrMilliseconds": {
+                "min": 5280,
+                "median": 5460,
+                "mean": 5466.5,
+                "max": 5810,
+                "stddev": 124.9109682934209
+            },
+            "summedViteMilliseconds": {
+                "min": 10810,
+                "median": 11095,
+                "mean": 11179.5,
+                "max": 12750,
+                "stddev": 443.4013419014426
+            },
+            "clientModuleCounts": [4230],
+            "ssrModuleCounts": [6464],
+            "clientOutputHashes": [
+                "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+            ],
+            "serverOutputHashes": [
+                "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+            ],
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        "acusti-062": {
+            "wallMilliseconds": {
+                "min": 12566.62820799998,
+                "median": 12909.210458000016,
+                "mean": 12966.476702050002,
+                "max": 13367.19762500003,
+                "stddev": 219.87830537176384
+            },
+            "clientMilliseconds": {
+                "min": 5490,
+                "median": 5670,
+                "mean": 5672,
+                "max": 6040,
+                "stddev": 130.98091464026353
+            },
+            "ssrMilliseconds": {
+                "min": 5270,
+                "median": 5445,
+                "mean": 5471,
+                "max": 5820,
+                "stddev": 138.95682782792647
+            },
+            "summedViteMilliseconds": {
+                "min": 10820,
+                "median": 11135,
+                "mean": 11143,
+                "max": 11500,
+                "stddev": 200.60159520801423
+            },
+            "clientModuleCounts": [4230],
+            "ssrModuleCounts": [6464],
+            "clientOutputHashes": [
+                "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+            ],
+            "serverOutputHashes": [
+                "fe8dc741ceafba2d2ef4be0120191fd5abffbf639218c33d0c299939050e4b45"
+            ],
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902321,
+                    "gzipBytes": 8360225,
+                    "sha256": "fe8dc741ceafba2d2ef4be0120191fd5abffbf639218c33d0c299939050e4b45"
+                }
+            }
+        },
+        "svgr": {
+            "wallMilliseconds": {
+                "min": 13183.893582999997,
+                "median": 13496.526436999979,
+                "mean": 13621.023789649993,
+                "max": 14752.144041999942,
+                "stddev": 403.0813560286125
+            },
+            "clientMilliseconds": {
+                "min": 5750,
+                "median": 5905,
+                "mean": 5965,
+                "max": 6990,
+                "stddev": 253.34758731829282
+            },
+            "ssrMilliseconds": {
+                "min": 5470,
+                "median": 5675,
+                "mean": 5704.5,
+                "max": 6740,
+                "stddev": 258.79480288444745
+            },
+            "summedViteMilliseconds": {
+                "min": 11270,
+                "median": 11575,
+                "mean": 11669.5,
+                "max": 12790,
+                "stddev": 390.78734626392395
+            },
+            "clientModuleCounts": [4230],
+            "ssrModuleCounts": [6464],
+            "clientOutputHashes": [
+                "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+            ],
+            "serverOutputHashes": [
+                "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+            ],
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        }
+    }
+}

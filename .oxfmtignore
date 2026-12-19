@@ -1,1 +1,3 @@
 **/dist/**
+# script output, kept as written so a rerun leaves no diff
+packages/vite-plugin-svg-react/benchmark/results/

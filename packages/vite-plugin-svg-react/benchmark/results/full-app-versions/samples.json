@@ -1,0 +1,1593 @@
+{
+    "withheld": "sourceCommit, a commit of Outlyne’s private repository",
+    "startedAt": "2026-12-19T16:44:31.911Z",
+    "warmups": 2,
+    "iterations": 20,
+    "variants": ["acusti-070", "acusti-062", "svgr"],
+    "builds": [
+        {
+            "round": 0,
+            "variant": "acusti-070",
+            "warmup": true,
+            "milliseconds": 13626.161375,
+            "clientMilliseconds": 6700,
+            "ssrMilliseconds": 5460,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 0,
+            "variant": "acusti-062",
+            "warmup": true,
+            "milliseconds": 12735.563707999998,
+            "clientMilliseconds": 5490,
+            "ssrMilliseconds": 5420,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 0,
+            "variant": "svgr",
+            "warmup": true,
+            "milliseconds": 13235.832041999998,
+            "clientMilliseconds": 5820,
+            "ssrMilliseconds": 5530,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 1,
+            "variant": "acusti-062",
+            "warmup": true,
+            "milliseconds": 12646.573749999996,
+            "clientMilliseconds": 5590,
+            "ssrMilliseconds": 5250,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 1,
+            "variant": "svgr",
+            "warmup": true,
+            "milliseconds": 13076.638958000003,
+            "clientMilliseconds": 5670,
+            "ssrMilliseconds": 5460,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 1,
+            "variant": "acusti-070",
+            "warmup": true,
+            "milliseconds": 12674.715874999994,
+            "clientMilliseconds": 5530,
+            "ssrMilliseconds": 5260,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 2,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13177.794167,
+            "clientMilliseconds": 5660,
+            "ssrMilliseconds": 5580,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 2,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12476.030541999993,
+            "clientMilliseconds": 5530,
+            "ssrMilliseconds": 5230,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 2,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12542.998042000007,
+            "clientMilliseconds": 5540,
+            "ssrMilliseconds": 5240,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 3,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12604.445082999999,
+            "clientMilliseconds": 5530,
+            "ssrMilliseconds": 5300,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 3,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12622.590667000011,
+            "clientMilliseconds": 5540,
+            "ssrMilliseconds": 5160,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 3,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13191.467708000011,
+            "clientMilliseconds": 5730,
+            "ssrMilliseconds": 5550,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 4,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12326.561958000006,
+            "clientMilliseconds": 5430,
+            "ssrMilliseconds": 5060,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 4,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 12608.448457999999,
+            "clientMilliseconds": 5720,
+            "ssrMilliseconds": 5310,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 4,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12480.854000000021,
+            "clientMilliseconds": 5600,
+            "ssrMilliseconds": 5310,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 5,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 12939.121041000006,
+            "clientMilliseconds": 5640,
+            "ssrMilliseconds": 5370,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 5,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12302.078750000015,
+            "clientMilliseconds": 5420,
+            "ssrMilliseconds": 5060,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 5,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12062.907749999984,
+            "clientMilliseconds": 5450,
+            "ssrMilliseconds": 5060,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 6,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12004.381165999977,
+            "clientMilliseconds": 5400,
+            "ssrMilliseconds": 5070,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 6,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12069.796249999956,
+            "clientMilliseconds": 5420,
+            "ssrMilliseconds": 5190,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 6,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 12553.600083000027,
+            "clientMilliseconds": 5680,
+            "ssrMilliseconds": 5240,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 7,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 13839.240332999965,
+            "clientMilliseconds": 5470,
+            "ssrMilliseconds": 5110,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 7,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 12611.924832999997,
+            "clientMilliseconds": 5660,
+            "ssrMilliseconds": 5330,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 7,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12009.864209000021,
+            "clientMilliseconds": 5430,
+            "ssrMilliseconds": 5020,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 8,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 12882.931666999997,
+            "clientMilliseconds": 5710,
+            "ssrMilliseconds": 5330,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 8,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12311.675333000021,
+            "clientMilliseconds": 5510,
+            "ssrMilliseconds": 5070,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 8,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12277.830916999956,
+            "clientMilliseconds": 5430,
+            "ssrMilliseconds": 5050,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 9,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12126.99437500001,
+            "clientMilliseconds": 5410,
+            "ssrMilliseconds": 5040,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 9,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12342.451624999987,
+            "clientMilliseconds": 5510,
+            "ssrMilliseconds": 5110,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 9,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 12667.176999999967,
+            "clientMilliseconds": 5680,
+            "ssrMilliseconds": 5330,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 10,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12351.88512500003,
+            "clientMilliseconds": 5470,
+            "ssrMilliseconds": 5140,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 10,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 12601.241833000036,
+            "clientMilliseconds": 5700,
+            "ssrMilliseconds": 5220,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 10,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12361.803000000014,
+            "clientMilliseconds": 5420,
+            "ssrMilliseconds": 5160,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 11,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 12955.75125000003,
+            "clientMilliseconds": 5740,
+            "ssrMilliseconds": 5280,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 11,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12007.153792000026,
+            "clientMilliseconds": 5450,
+            "ssrMilliseconds": 5050,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 11,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12060.197749999992,
+            "clientMilliseconds": 5470,
+            "ssrMilliseconds": 5050,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 12,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12474.912666999968,
+            "clientMilliseconds": 5510,
+            "ssrMilliseconds": 5130,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 12,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12206.831791999983,
+            "clientMilliseconds": 5450,
+            "ssrMilliseconds": 5110,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 12,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 12840.490457999986,
+            "clientMilliseconds": 5720,
+            "ssrMilliseconds": 5420,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 13,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12683.910832999973,
+            "clientMilliseconds": 5650,
+            "ssrMilliseconds": 5260,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 13,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13260.918707999983,
+            "clientMilliseconds": 5840,
+            "ssrMilliseconds": 5530,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 13,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12531.946957999957,
+            "clientMilliseconds": 5500,
+            "ssrMilliseconds": 5170,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 14,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13381.574041999993,
+            "clientMilliseconds": 5880,
+            "ssrMilliseconds": 5560,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 14,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12479.153541999985,
+            "clientMilliseconds": 5420,
+            "ssrMilliseconds": 5250,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 14,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12753.719958000001,
+            "clientMilliseconds": 5640,
+            "ssrMilliseconds": 5250,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 15,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12600.97649999999,
+            "clientMilliseconds": 5600,
+            "ssrMilliseconds": 5160,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 15,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12741.132957999944,
+            "clientMilliseconds": 5640,
+            "ssrMilliseconds": 5250,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 15,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13233.480958000058,
+            "clientMilliseconds": 5920,
+            "ssrMilliseconds": 5430,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 16,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12678.261834000004,
+            "clientMilliseconds": 5620,
+            "ssrMilliseconds": 5170,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 16,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13188.780207999982,
+            "clientMilliseconds": 5760,
+            "ssrMilliseconds": 5480,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 16,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12246.425417000079,
+            "clientMilliseconds": 5470,
+            "ssrMilliseconds": 5210,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 17,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13227.230250000022,
+            "clientMilliseconds": 5730,
+            "ssrMilliseconds": 5550,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 17,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12812.265832999954,
+            "clientMilliseconds": 5710,
+            "ssrMilliseconds": 5360,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 17,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12767.322291000048,
+            "clientMilliseconds": 5630,
+            "ssrMilliseconds": 5190,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 18,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12631.987833000021,
+            "clientMilliseconds": 5550,
+            "ssrMilliseconds": 5250,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 18,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12670.61795799993,
+            "clientMilliseconds": 5580,
+            "ssrMilliseconds": 5220,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 18,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13570.033499999903,
+            "clientMilliseconds": 5850,
+            "ssrMilliseconds": 5740,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 19,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12788.42054099997,
+            "clientMilliseconds": 5660,
+            "ssrMilliseconds": 5230,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 19,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 14102.775250000064,
+            "clientMilliseconds": 5870,
+            "ssrMilliseconds": 6130,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 19,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12805.577374999993,
+            "clientMilliseconds": 5680,
+            "ssrMilliseconds": 5320,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 20,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13115.531292000087,
+            "clientMilliseconds": 5800,
+            "ssrMilliseconds": 5380,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        },
+        {
+            "round": 20,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12456.94166599994,
+            "clientMilliseconds": 5550,
+            "ssrMilliseconds": 5230,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 20,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12639.930999999982,
+            "clientMilliseconds": 5600,
+            "ssrMilliseconds": 5210,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 21,
+            "variant": "acusti-070",
+            "warmup": false,
+            "milliseconds": 12567.87491699995,
+            "clientMilliseconds": 5480,
+            "ssrMilliseconds": 5210,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38889250,
+                    "gzipBytes": 8356453,
+                    "sha256": "3036cdbdf46e52afdb9fde070ea6d2ea6af4636f36899a7f17cfc93ef68510b0"
+                }
+            }
+        },
+        {
+            "round": 21,
+            "variant": "acusti-062",
+            "warmup": false,
+            "milliseconds": 12484.806416000007,
+            "clientMilliseconds": 5600,
+            "ssrMilliseconds": 5120,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14499815,
+                    "gzipBytes": 4138584,
+                    "sha256": "6f60bb36c4cf87d0bcf9272d9f659caedabafdd8c91ed9cbd14be1664ca5a5c2"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38902466,
+                    "gzipBytes": 8360298,
+                    "sha256": "38a36d763df51442b34e51ed9742f08163e159cddd50d346fe2930a82a32ba72"
+                }
+            }
+        },
+        {
+            "round": 21,
+            "variant": "svgr",
+            "warmup": false,
+            "milliseconds": 13076.238707999932,
+            "clientMilliseconds": 5720,
+            "ssrMilliseconds": 5380,
+            "clientModules": 4230,
+            "ssrModules": 6464,
+            "output": {
+                "client": {
+                    "files": 590,
+                    "bytes": 14498758,
+                    "gzipBytes": 4138646,
+                    "sha256": "a5ed467307c933aeddfbb7c60ade56291aa06eb75c2af2dcfda95653153c0932"
+                },
+                "server": {
+                    "files": 315,
+                    "bytes": 38886646,
+                    "gzipBytes": 8356401,
+                    "sha256": "6a526d2ab7f23abef6a487875ef79bc4d81948c8f95fe0531a95bece8e5fb427"
+                }
+            }
+        }
+    ]
+}
