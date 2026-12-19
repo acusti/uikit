@@ -1,0 +1,19 @@
+{
+    "name": "vite-plugin-svg-react-benchmark",
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "@acusti/vite-plugin-svg-react": "0.7.0",
+        "@oxvg/napi": "0.0.10",
+        "@svgr/core": "8.1.0",
+        "@svgr/plugin-jsx": "8.1.0",
+        "@svgr/plugin-svgo": "8.1.0",
+        "@vitejs/plugin-react": "6.3.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "svg-react-062": "npm:@acusti/vite-plugin-svg-react@0.6.2",
+        "svgo": "4.1.0",
+        "vite": "8.4.0",
+        "vite-plugin-svgr": "5.2.0"
+    }
+}
