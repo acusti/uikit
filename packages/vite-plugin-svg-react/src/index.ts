@@ -62,10 +62,9 @@ const OPTIMIZE_OPTION_NAMES: ReadonlySet<string> = new Set([
     'include',
     'jobs',
 ]);
-const svgReactImportFilter = /\.svg\?react$/;
-// virtual module prefix (Rollup/Vite convention)
-const VIRTUAL_PREFIX = '\0vite-plugin-svg-react:';
-const virtualModuleFilter = /^\0vite-plugin-svg-react:/;
+// Vite resolves ./icon.svg?react to the file’s path with the query kept,
+// so this matches the id load receives
+const svgReactIdFilter = /\.svg\?react$/;
 
 export default function vitePluginSVGReact(options: Options = {}): Plugin {
     // Reject unrecognized options — a typo at the top level, the pre-rework
@@ -185,7 +184,7 @@ export default function vitePluginSVGReact(options: Options = {}): Plugin {
         async configResolved(config) {
             // Match the jsx transform of the main pipeline (dev runtime
             // outside `vite build`) so dev SSR doesn’t import
-            // react/jsx-runtime from these virtual modules only — the dep
+            // react/jsx-runtime from these modules only — the dep
             // scanner can’t crawl them (.svg imports are treated as assets),
             // so that lone import gets discovered mid-first-request and
             // forces a cold-cache re-optimization. See “Why the dev JSX
@@ -198,16 +197,17 @@ export default function vitePluginSVGReact(options: Options = {}): Plugin {
             // whichever SVG got there first
             if (optimizeSetting != null) await getOptimizer(optimizeSetting);
         },
+        // vite:asset’s load also claims .svg ids with a query, so this one
+        // has to run first
         enforce: 'pre',
         load: {
             // checked before the call, so no other module in the app costs a
             // trip into JS
-            filter: { id: virtualModuleFilter },
+            filter: { id: svgReactIdFilter },
             async handler(id) {
-                // extract the real file path from the virtual ID
-                const filePath = id.slice(VIRTUAL_PREFIX.length);
-                // the virtual id hides the on-disk source from Rollup, so
-                // editing the SVG wouldn’t invalidate this module otherwise
+                const filePath = id.slice(0, -'?react'.length);
+                // build --watch watches each module by its id, and no file on
+                // disk has this one’s ?react query
                 this.addWatchFile(filePath);
                 let svg = await fs.readFile(filePath, 'utf-8');
                 if (optimizeSetting != null && shouldOptimize(filePath)) {
@@ -225,26 +225,6 @@ export default function vitePluginSVGReact(options: Options = {}): Plugin {
             },
         },
         name: 'vite-plugin-svg-react',
-        resolveId: {
-            // likewise for every other import specifier
-            filter: { id: svgReactImportFilter },
-            async handler(source, importer, resolveOptions) {
-                // remove the ?react suffix to resolve the actual SVG file
-                const svgPath = source.replace(/\?react$/, '');
-
-                // resolve relative to importer
-                const resolved = await this.resolve(svgPath, importer, {
-                    ...resolveOptions,
-                    skipSelf: true,
-                });
-                if (resolved == null) return null;
-
-                // return a virtual module ID that won’t be parsed as a real
-                // file; the \0 prefix tells Vite/Rollup this is a virtual
-                // module
-                return { id: VIRTUAL_PREFIX + resolved.id };
-            },
-        },
     };
 }
 

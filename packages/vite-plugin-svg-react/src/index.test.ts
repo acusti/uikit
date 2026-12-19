@@ -1,9 +1,9 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { extend } from '@oxvg/napi';
-import { createServer, type ResolvedConfig, type ViteDevServer } from 'vite';
-import { describe, expect, it } from 'vitest';
+import { build, createServer, type ResolvedConfig, type ViteDevServer } from 'vite';
+import { describe, expect, it, vi } from 'vitest';
 
 import vitePluginSVGReact, { type Options } from './index.js';
 
@@ -31,20 +31,13 @@ const ENTITY_SVG = `\
 type LoadHook = {
     filter: { id: RegExp };
     handler: (
-        this: { addWatchFile: (id: string) => void },
+        this: { addWatchFile: (file: string) => void },
         id: string,
     ) => Promise<{ code: string; map: unknown }>;
 };
 
-type ResolveIdHook = {
-    filter: { id: RegExp };
-    handler: (
-        this: { resolve: (source: string) => Promise<null | { id: string }> },
-        source: string,
-        importer: string | undefined,
-        options: object,
-    ) => Promise<null | { id: string }>;
-};
+// the plugin context load needs when a test calls the hook itself
+const loadContext = { addWatchFile: () => undefined };
 
 async function loadSVGComponent({
     command,
@@ -74,25 +67,39 @@ async function loadSVGComponent({
         await writeFile(filePath, source);
 
         const load = plugin.load as LoadHook;
-        const watchedFiles: Array<string> = [];
-        const context = {
-            addWatchFile: (file: string) => {
-                watchedFiles.push(file);
-            },
-        };
-        const result = await load.handler.call(
-            context,
-            `\0vite-plugin-svg-react:${filePath}`,
-        );
-        return { ...result, filePath, watchedFiles };
+        const result = await load.handler.call(loadContext, `${filePath}?react`);
+        return { ...result, filePath };
     } finally {
         await rm(directory, { force: true, recursive: true });
     }
 }
 
+// a vite build --watch of root/main.js into root/dist/bundle.mjs
+async function watchBuild(root: string) {
+    const watcher = await build({
+        build: {
+            lib: {
+                entry: join(root, 'main.js'),
+                fileName: () => 'bundle.mjs',
+                formats: ['es'],
+            },
+            minify: false,
+            outDir: join(root, 'dist'),
+            rolldownOptions: { external: ['react', 'react/jsx-runtime'] },
+            watch: {},
+        },
+        configFile: false,
+        logLevel: 'silent',
+        plugins: [vitePluginSVGReact()],
+        root,
+    });
+    if (!('on' in watcher)) throw new Error('build({ watch }) returned no watcher');
+    return watcher;
+}
+
 describe('vite-plugin-svg-react', () => {
     // The dep scanner treats .svg imports as assets and never crawls these
-    // virtual modules, so any dep they alone import is discovered
+    // modules, so any dep they alone import is discovered
     // mid-first-request on a cold optimizer cache, forcing a re-optimization
     // under the in-flight SSR render (see “Why the dev JSX runtime in dev
     // matters” in the README). Matching the main pipeline’s jsx transform
@@ -122,36 +129,14 @@ describe('vite-plugin-svg-react', () => {
         expect(code).toContain('1em');
     });
 
-    it('mints \\0-prefixed virtual ids from the resolved SVG path', async () => {
+    it('declares a load filter that matches only .svg?react ids', () => {
         const plugin = vitePluginSVGReact();
-        const resolveId = plugin.resolveId as ResolveIdHook;
-        const context = {
-            resolve: (source: string) => Promise.resolve({ id: source }),
-        };
-        const resolved = await resolveId.handler.call(
-            context,
-            '/project/icon.svg?react',
-            '/project/app.tsx',
-            {},
-        );
-        expect(resolved?.id).toBe('\0vite-plugin-svg-react:/project/icon.svg');
-        // the id is a virtual module, not a fake path to a file that doesn’t
-        // exist on disk (the v1 `.tsx`-suffix hack died under workerd)
-        expect(resolved?.id.endsWith('.tsx')).toBe(false);
-    });
-
-    it('declares hook filters that match only its own ids', () => {
-        const plugin = vitePluginSVGReact();
-        const resolveId = plugin.resolveId as ResolveIdHook;
         const load = plugin.load as LoadHook;
-        expect(resolveId.filter.id.test('./icon.svg?react')).toBe(true);
+        expect(load.filter.id.test('/project/icon.svg?react')).toBe(true);
         // plain .svg imports stay on Vite’s asset pipeline
-        expect(resolveId.filter.id.test('./icon.svg')).toBe(false);
-        expect(resolveId.filter.id.test('./app.tsx')).toBe(false);
-        expect(load.filter.id.test('\0vite-plugin-svg-react:/project/icon.svg')).toBe(
-            true,
-        );
         expect(load.filter.id.test('/project/icon.svg')).toBe(false);
+        expect(load.filter.id.test('/project/icon.svg?url')).toBe(false);
+        expect(load.filter.id.test('/project/app.tsx')).toBe(false);
     });
 
     // the tests above call the hooks directly; this one has Vite’s dev server
@@ -182,13 +167,77 @@ describe('vite-plugin-svg-react', () => {
         }
     });
 
-    it('registers the source SVG as a watched file', async () => {
-        // the virtual id hides the on-disk source from Rollup, so without
-        // this, editing an SVG in dev wouldn’t invalidate its module
-        const { filePath, watchedFiles } = await loadSVGComponent({
-            command: 'serve',
-        });
-        expect(watchedFiles).toEqual([filePath]);
+    it('serves the edited SVG after its file changes in the dev server', async () => {
+        // the real path, because Vite keys modules by it and macOS’s tmpdir
+        // is a symlink, so a change event for the linked path would match
+        // no module
+        const root = await realpath(
+            await mkdtemp(join(tmpdir(), 'vite-plugin-svg-react-')),
+        );
+        let server: null | ViteDevServer = null;
+        try {
+            const filePath = join(root, 'icon.svg');
+            await writeFile(filePath, SVG);
+            server = await createServer({
+                configFile: false,
+                logLevel: 'silent',
+                optimizeDeps: { noDiscovery: true },
+                plugins: [vitePluginSVGReact()],
+                root,
+                server: { middlewareMode: true, ws: false },
+            });
+            const environment = server.environments.ssr;
+            const before = await environment.transformRequest('/icon.svg?react');
+            expect(before?.code).toContain('M0 0h1v1H0z');
+
+            await writeFile(filePath, SVG.replace('M0 0h1v1H0z', 'M0 0h2v2H0z'));
+            server.watcher.emit('change', filePath);
+            // the watcher’s change handler invalidates the module asynchronously
+            await vi.waitFor(async () => {
+                const after = await environment.transformRequest('/icon.svg?react');
+                expect(after?.code).toContain('M0 0h2v2H0z');
+            });
+        } finally {
+            await server?.close();
+            await rm(root, { force: true, recursive: true });
+        }
+    });
+
+    it('rebuilds with the edited SVG under vite build --watch', async () => {
+        const root = await realpath(
+            await mkdtemp(join(tmpdir(), 'vite-plugin-svg-react-')),
+        );
+        const svgPath = join(root, 'icon.svg');
+        const bundlePath = join(root, 'dist/bundle.mjs');
+        let watcher: null | Awaited<ReturnType<typeof watchBuild>> = null;
+        // the bundle the latest finished build wrote
+        let bundle = '';
+        // how many builds one edit triggers depends on the platform’s watcher
+        // (Linux can report a write’s truncate as its own change), so wait on
+        // what the latest build holds rather than on a count
+        const waitForBundle = (path: string) =>
+            vi.waitFor(() => expect(bundle).toContain(path), { timeout: 4000 });
+        try {
+            await writeFile(svgPath, SVG);
+            await writeFile(
+                join(root, 'main.js'),
+                "export { default } from './icon.svg?react';\n",
+            );
+            watcher = await watchBuild(root);
+            watcher.on('event', async (event) => {
+                if (event.code === 'BUNDLE_END') {
+                    await event.result.close();
+                    bundle = await readFile(bundlePath, 'utf-8');
+                }
+            });
+            await waitForBundle('M0 0h1v1H0z');
+
+            await writeFile(svgPath, SVG.replace('M0 0h1v1H0z', 'M0 0h2v2H0z'));
+            await waitForBundle('M0 0h2v2H0z');
+        } finally {
+            await watcher?.close();
+            await rm(root, { force: true, recursive: true });
+        }
     });
 
     it('rejects svg options that this plugin doesn’t support', () => {

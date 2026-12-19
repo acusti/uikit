@@ -296,11 +296,12 @@ SVGR bugs are fixed:
 When serving (`vite dev`), the plugin compiles components against
 `react/jsx-dev-runtime`, and when building, against `react/jsx-runtime`,
 the same as Vite does for your own components. This isn’t configurable.
-Vite’s dependency scanner never crawls the plugin’s virtual modules, so if
-they imported `react/jsx-runtime` in dev, the optimizer could discover it
-in the middle of the first request and re-optimize. In SSR (for example
-with [@cloudflare/vite-plugin][]) that splits React into two copies and
-fails the first cold request with errors like
+Vite’s dependency scanner treats `.svg` imports as assets and never crawls
+the components the plugin generates, so if they imported
+`react/jsx-runtime` in dev, the optimizer could discover it in the middle
+of the first request and re-optimize. In SSR (for example with
+[@cloudflare/vite-plugin][]) that splits React into two copies and fails
+the first cold request with errors like
 `Cannot read properties of null (reading 'useContext')`.
 
 As a further safeguard, SSR apps can list the React modules in the server
