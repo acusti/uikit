@@ -1,0 +1,762 @@
+{
+    "samples": [
+        {
+            "round": 0,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 33.351,
+            "total": 556.2012080000001,
+            "transforms": 522.8502080000001
+        },
+        {
+            "round": 0,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 50.87849999999999,
+            "total": 162.00008300000002,
+            "transforms": 111.12158300000002
+        },
+        {
+            "round": 0,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 51.36362500000001,
+            "total": 393.81333300000006,
+            "transforms": 342.449708
+        },
+        {
+            "round": 0,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 55.452375,
+            "total": 204.14074999999997,
+            "transforms": 148.68837499999998
+        },
+        {
+            "round": 1,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 32.729667000000006,
+            "total": 162.503459,
+            "transforms": 129.773792
+        },
+        {
+            "round": 1,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 56.826708999999994,
+            "total": 413.359459,
+            "transforms": 356.53275
+        },
+        {
+            "round": 1,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 57.383624999999995,
+            "total": 202.368125,
+            "transforms": 144.9845
+        },
+        {
+            "round": 1,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 53.321166000000005,
+            "total": 568.677416,
+            "transforms": 515.3562499999999
+        },
+        {
+            "round": 2,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 34.72525,
+            "total": 375.32408300000003,
+            "transforms": 340.598833
+        },
+        {
+            "round": 2,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 57.537874999999985,
+            "total": 204.274167,
+            "transforms": 146.73629200000002
+        },
+        {
+            "round": 2,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 48.598667000000006,
+            "total": 543.226667,
+            "transforms": 494.62800000000004
+        },
+        {
+            "round": 2,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 49.86179100000001,
+            "total": 158.2405,
+            "transforms": 108.37870899999999
+        },
+        {
+            "round": 3,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 34.722459,
+            "total": 187.97087499999998,
+            "transforms": 153.248416
+        },
+        {
+            "round": 3,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 50.217749999999995,
+            "total": 559.5998750000001,
+            "transforms": 509.3821250000001
+        },
+        {
+            "round": 3,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 50.947790999999995,
+            "total": 178.46312500000002,
+            "transforms": 127.51533400000002
+        },
+        {
+            "round": 3,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 50.564582999999985,
+            "total": 387.190625,
+            "transforms": 336.626042
+        },
+        {
+            "round": 4,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 31.089584000000002,
+            "total": 557.612125,
+            "transforms": 526.522541
+        },
+        {
+            "round": 4,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 51.43691700000001,
+            "total": 161.96416699999997,
+            "transforms": 110.52724999999998
+        },
+        {
+            "round": 4,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 53.967624999999984,
+            "total": 395.063041,
+            "transforms": 341.095416
+        },
+        {
+            "round": 4,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 57.562667000000005,
+            "total": 201.5145,
+            "transforms": 143.951833
+        },
+        {
+            "round": 5,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 33.492125,
+            "total": 156.133083,
+            "transforms": 122.640958
+        },
+        {
+            "round": 5,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 52.94291600000001,
+            "total": 411.233208,
+            "transforms": 358.290292
+        },
+        {
+            "round": 5,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 64.501708,
+            "total": 207.801,
+            "transforms": 143.299292
+        },
+        {
+            "round": 5,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 49.678,
+            "total": 535.6304160000001,
+            "transforms": 485.952416
+        },
+        {
+            "round": 6,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 30.859416999999993,
+            "total": 416.662667,
+            "transforms": 385.80325000000005
+        },
+        {
+            "round": 6,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 56.66745800000001,
+            "total": 198.35045799999997,
+            "transforms": 141.68299999999996
+        },
+        {
+            "round": 6,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 52.619958,
+            "total": 567.7737079999999,
+            "transforms": 515.15375
+        },
+        {
+            "round": 6,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 53.25966700000001,
+            "total": 163.378917,
+            "transforms": 110.11925
+        },
+        {
+            "round": 7,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 34.475583,
+            "total": 186.042166,
+            "transforms": 151.56658299999998
+        },
+        {
+            "round": 7,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 51.324250000000006,
+            "total": 610.022833,
+            "transforms": 558.698583
+        },
+        {
+            "round": 7,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 53.72312499999998,
+            "total": 163.539083,
+            "transforms": 109.81595800000002
+        },
+        {
+            "round": 7,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 50.58033399999999,
+            "total": 388.85354199999995,
+            "transforms": 338.27320799999995
+        },
+        {
+            "round": 8,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 29.847499999999997,
+            "total": 699.420542,
+            "transforms": 669.573042
+        },
+        {
+            "round": 8,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 51.16199999999999,
+            "total": 165.156209,
+            "transforms": 113.99420900000001
+        },
+        {
+            "round": 8,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 54.06762499999999,
+            "total": 392.75195799999995,
+            "transforms": 338.684333
+        },
+        {
+            "round": 8,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 56.28008299999999,
+            "total": 227.62433299999998,
+            "transforms": 171.34425
+        },
+        {
+            "round": 9,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 30.142291,
+            "total": 151.99,
+            "transforms": 121.84770900000001
+        },
+        {
+            "round": 9,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 50.237375,
+            "total": 447.611333,
+            "transforms": 397.373958
+        },
+        {
+            "round": 9,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 62.587542,
+            "total": 228.90774999999996,
+            "transforms": 166.32020799999998
+        },
+        {
+            "round": 9,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 56.00495799999999,
+            "total": 613.0514579999999,
+            "transforms": 557.0464999999999
+        },
+        {
+            "round": 10,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 29.641709000000006,
+            "total": 550.690542,
+            "transforms": 521.0488330000001
+        },
+        {
+            "round": 10,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 55.902208,
+            "total": 194.412917,
+            "transforms": 138.510709
+        },
+        {
+            "round": 10,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 53.47466700000001,
+            "total": 594.4797090000001,
+            "transforms": 541.005042
+        },
+        {
+            "round": 10,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 56.58724999999998,
+            "total": 200.76525,
+            "transforms": 144.17800000000003
+        },
+        {
+            "round": 11,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 38.12833300000001,
+            "total": 193.86233299999998,
+            "transforms": 155.73399999999998
+        },
+        {
+            "round": 11,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 49.468,
+            "total": 515.370542,
+            "transforms": 465.902542
+        },
+        {
+            "round": 11,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 54.62766699999999,
+            "total": 167.701417,
+            "transforms": 113.07375000000002
+        },
+        {
+            "round": 11,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 49.15670800000001,
+            "total": 701.063625,
+            "transforms": 651.906917
+        },
+        {
+            "round": 12,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 30.90320899999999,
+            "total": 538.046167,
+            "transforms": 507.14295799999996
+        },
+        {
+            "round": 12,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 49.742915999999994,
+            "total": 154.499125,
+            "transforms": 104.75620900000001
+        },
+        {
+            "round": 12,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 47.873542,
+            "total": 415.137292,
+            "transforms": 367.26375
+        },
+        {
+            "round": 12,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 52.58720799999999,
+            "total": 185.393667,
+            "transforms": 132.80645900000002
+        },
+        {
+            "round": 13,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 36.024666999999994,
+            "total": 167.32725000000002,
+            "transforms": 131.30258300000003
+        },
+        {
+            "round": 13,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 48.34624999999998,
+            "total": 411.736,
+            "transforms": 363.38975000000005
+        },
+        {
+            "round": 13,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 60.033958,
+            "total": 217.56462499999998,
+            "transforms": 157.530667
+        },
+        {
+            "round": 13,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 53.38095800000001,
+            "total": 576.294666,
+            "transforms": 522.9137079999999
+        },
+        {
+            "round": 14,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 29.902417,
+            "total": 355.633667,
+            "transforms": 325.73125
+        },
+        {
+            "round": 14,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 52.407792,
+            "total": 182.696042,
+            "transforms": 130.28825
+        },
+        {
+            "round": 14,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 47.743875,
+            "total": 512.000667,
+            "transforms": 464.25679199999996
+        },
+        {
+            "round": 14,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 48.16108399999999,
+            "total": 152.82999999999998,
+            "transforms": 104.66891600000001
+        },
+        {
+            "round": 15,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 32.99570799999999,
+            "total": 171.861833,
+            "transforms": 138.866125
+        },
+        {
+            "round": 15,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 47.82487499999999,
+            "total": 513.07925,
+            "transforms": 465.254375
+        },
+        {
+            "round": 15,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 51.57941699999999,
+            "total": 155.03833400000002,
+            "transforms": 103.45891700000001
+        },
+        {
+            "round": 15,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 52.161542,
+            "total": 362.366917,
+            "transforms": 310.205375
+        },
+        {
+            "round": 16,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 28.238083000000003,
+            "total": 488.295333,
+            "transforms": 460.05725
+        },
+        {
+            "round": 16,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 47.548500000000004,
+            "total": 150.337917,
+            "transforms": 102.789417
+        },
+        {
+            "round": 16,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 48.57858300000001,
+            "total": 357.03554099999997,
+            "transforms": 308.456958
+        },
+        {
+            "round": 16,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 52.85070799999998,
+            "total": 183.5195,
+            "transforms": 130.66879200000002
+        },
+        {
+            "round": 17,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 28.668875,
+            "total": 143.166167,
+            "transforms": 114.497292
+        },
+        {
+            "round": 17,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 53.610916,
+            "total": 399.397916,
+            "transforms": 345.78700000000003
+        },
+        {
+            "round": 17,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 60.15741600000001,
+            "total": 198.02145800000002,
+            "transforms": 137.864042
+        },
+        {
+            "round": 17,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 55.60391600000001,
+            "total": 934.540875,
+            "transforms": 878.936959
+        },
+        {
+            "round": 18,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 33.11574999999999,
+            "total": 447.21229100000005,
+            "transforms": 414.09654100000006
+        },
+        {
+            "round": 18,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 57.28708399999999,
+            "total": 190.75225000000003,
+            "transforms": 133.46516600000004
+        },
+        {
+            "round": 18,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 50.326916999999995,
+            "total": 695.8275,
+            "transforms": 645.500583
+        },
+        {
+            "round": 18,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 59.393249999999995,
+            "total": 175.53625000000002,
+            "transforms": 116.14300000000003
+        },
+        {
+            "round": 19,
+            "variant": "acusti-optimize",
+            "bytes": 232333,
+            "count": 153,
+            "startup": 35.21995799999999,
+            "total": 182.13512500000002,
+            "transforms": 146.91516700000003
+        },
+        {
+            "round": 19,
+            "variant": "svgr-optimize",
+            "bytes": 159155,
+            "count": 153,
+            "startup": 50.63433400000001,
+            "total": 543.5854999999999,
+            "transforms": 492.95116599999994
+        },
+        {
+            "round": 19,
+            "variant": "acusti",
+            "bytes": 262592,
+            "count": 153,
+            "startup": 48.865959000000004,
+            "total": 156.158875,
+            "transforms": 107.29291599999999
+        },
+        {
+            "round": 19,
+            "variant": "svgr",
+            "bytes": 185084,
+            "count": 153,
+            "startup": 50.154250000000005,
+            "total": 373.278375,
+            "transforms": 323.124125
+        }
+    ],
+    "summary": [
+        {
+            "variant": "acusti",
+            "count": 153,
+            "startup": "50.4",
+            "transforms": "112.1",
+            "min": "102.8",
+            "max": "144.2",
+            "total": "162.0"
+        },
+        {
+            "variant": "svgr",
+            "count": 153,
+            "startup": "50.2",
+            "transforms": "344.1",
+            "min": "308.5",
+            "max": "651.9",
+            "total": "397.2"
+        },
+        {
+            "variant": "acusti-optimize",
+            "count": 153,
+            "startup": "56.1",
+            "transforms": "144.5",
+            "min": "130.3",
+            "max": "171.3",
+            "total": "196.2"
+        },
+        {
+            "variant": "svgr-optimize",
+            "count": 153,
+            "startup": "49.9",
+            "transforms": "515.3",
+            "min": "460.1",
+            "max": "878.9",
+            "total": "558.6"
+        }
+    ]
+}

@@ -1,0 +1,893 @@
+{
+    "startedAt": "2026-12-19T08:08:13.448Z",
+    "finishedAt": "2026-12-19T08:09:11.358Z",
+    "environment": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M1",
+        "memoryBytes": 17179869184,
+        "node": "v26.13.1",
+        "bun": "1.4.5",
+        "loadAverageAfter": [4.240234375, 5.8447265625, 5.45703125]
+    },
+    "versions": {
+        "@acusti/vite-plugin-svg-react": "0.7.0",
+        "@oxvg/napi": "0.0.10",
+        "@svgr/core": "8.1.0",
+        "@svgr/plugin-jsx": "8.1.0",
+        "@svgr/plugin-svgo": "8.1.0",
+        "@vitejs/plugin-react": "6.3.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "svg-react-062": "0.6.2",
+        "svgo": "4.1.0",
+        "vite": "8.4.0",
+        "vite-plugin-svgr": "5.2.0",
+        "@svgr/plugin-svgo/svgo": "3.3.5"
+    },
+    "methodology": {
+        "warmups": 7,
+        "iterations": 20,
+        "variants": ["acusti", "svgr", "acusti-optimize", "svgr-optimize", "svgr-svgo4"],
+        "minify": false,
+        "order": "rotating, sequential, fresh Node process per vite build",
+        "timer": "CLI wall time including process startup and config loading"
+    },
+    "corpus": {
+        "withheld": "the corpus is Outlyne’s production SVGs, which are not public: the source commit, the import sites and each file’s path are left out, so files are listed in entry order (Icon0, Icon1, …) with their sizes and hashes; corpus.sha256 is the hash the harness took of the manifest with paths in it",
+        "selection": "SVG ?react string literals in non-test JS/TS under packages/main/app; relative and ~/ aliases resolved, files deduplicated and copied before timing",
+        "importSites": 355,
+        "files": [
+            {
+                "export": "Icon0",
+                "bytes": 955,
+                "sha256": "7eec6b980611d2739245d0063277cf39c3bdff69783598acdbf8866d6602d313"
+            },
+            {
+                "export": "Icon1",
+                "bytes": 423,
+                "sha256": "02fc5529d0e5bbcf9a586191f249301b22d2ce7d7337d558d9cfca5cee9efb0e"
+            },
+            {
+                "export": "Icon2",
+                "bytes": 350,
+                "sha256": "c961adaed6c3a48a1c384e032e7a86b7560c2da3ba13c74e03c23be242dee13a"
+            },
+            {
+                "export": "Icon3",
+                "bytes": 544,
+                "sha256": "6f90629cdfa9a122cd5e65bcceefc5e27f9c13d3d3b93e25b3c739900533e25f"
+            },
+            {
+                "export": "Icon4",
+                "bytes": 374,
+                "sha256": "a4310fc910265d250568a4fee90f066bb868ce7fde94af288ee57a6c81532d88"
+            },
+            {
+                "export": "Icon5",
+                "bytes": 177,
+                "sha256": "2d01841a5b73b19207d2a24d6c173fa084ea6e337230dd02b133c486a9dc99c6"
+            },
+            {
+                "export": "Icon6",
+                "bytes": 341,
+                "sha256": "8f1f37f0901f70056339167a7302d8956ebea859a92b34edb4500365b870f6b9"
+            },
+            {
+                "export": "Icon7",
+                "bytes": 406,
+                "sha256": "caba2ec7eb8e8acfc829fb6bcb3a3c38f9a600e0f1f7b81a6bc92a7ae24cb0b9"
+            },
+            {
+                "export": "Icon8",
+                "bytes": 509,
+                "sha256": "3f33cb2ed6b328939d701c0ab12f286f81f6370bcc14eae9f468d2a3c22105e2"
+            },
+            {
+                "export": "Icon9",
+                "bytes": 361,
+                "sha256": "6cb25c9323fe7b19e5556483dbf0d3af74e2b49fc0ec6a00b7830b41cb513593"
+            },
+            {
+                "export": "Icon10",
+                "bytes": 836,
+                "sha256": "61c9156aa0aa98167658ce8540d46268c2b7eb9b2b15560c75e9f2ccf91629cb"
+            },
+            {
+                "export": "Icon11",
+                "bytes": 229,
+                "sha256": "c349873855c2ff1ebb0359e905b942869a76d51b91e3afa87c35aa98199febd0"
+            },
+            {
+                "export": "Icon12",
+                "bytes": 817,
+                "sha256": "ae9edd812609a98165af3c5cea05d993d3499d37d042cff53a593784a2b59750"
+            },
+            {
+                "export": "Icon13",
+                "bytes": 829,
+                "sha256": "55f6c98946f4d4e65651cf9ad8b484d03952a4d22b87f0ca844cf1f889822ec6"
+            },
+            {
+                "export": "Icon14",
+                "bytes": 326,
+                "sha256": "58890b29177f789e6b369025a10d7a5d434bd77311d5b65a1a43ace8e5c06f18"
+            },
+            {
+                "export": "Icon15",
+                "bytes": 299,
+                "sha256": "241a58e0d30f95da92c89cfc05491e28926c1ef060f5da2b50e8280979b98482"
+            },
+            {
+                "export": "Icon16",
+                "bytes": 289,
+                "sha256": "b28ab55879bd3a28d9800fe6734c480c54210440368770e1e67945f09fa752a3"
+            },
+            {
+                "export": "Icon17",
+                "bytes": 1250,
+                "sha256": "c267bcc1b8da8782fbd98976d84443238b226302832620cd10ca51adb0d64a2f"
+            },
+            {
+                "export": "Icon18",
+                "bytes": 1255,
+                "sha256": "465e55352476708ba005527dda78619d86b4cf32ca36dfa6f39d2c9deff1ac11"
+            },
+            {
+                "export": "Icon19",
+                "bytes": 1257,
+                "sha256": "4ab03dfdb8dcdcaea1b1c63dff957ca30964af2e605a38bb4987602bb5b972dc"
+            },
+            {
+                "export": "Icon20",
+                "bytes": 1255,
+                "sha256": "465e55352476708ba005527dda78619d86b4cf32ca36dfa6f39d2c9deff1ac11"
+            },
+            {
+                "export": "Icon21",
+                "bytes": 1257,
+                "sha256": "4ab03dfdb8dcdcaea1b1c63dff957ca30964af2e605a38bb4987602bb5b972dc"
+            },
+            {
+                "export": "Icon22",
+                "bytes": 339,
+                "sha256": "2c5957f3c6b1ad5e53eb79ca96e0343a2397e631e40911cc6020ec49f8ea1c15"
+            },
+            {
+                "export": "Icon23",
+                "bytes": 741,
+                "sha256": "644b3d086ddb3132311f62ddd801a4c596fd1f124f4c0f253bcf211fa8951713"
+            },
+            {
+                "export": "Icon24",
+                "bytes": 497,
+                "sha256": "6763212fd1b48caffa9b51a6122375c526f175ced44e6958586bd32c975bb39e"
+            },
+            {
+                "export": "Icon25",
+                "bytes": 236,
+                "sha256": "f5e2f7c4b192600d97ff20b26874c29182c51b0b30c5657e1db1896c76a44d99"
+            },
+            {
+                "export": "Icon26",
+                "bytes": 257,
+                "sha256": "1e5742b64dd4cd6f3d48b6225869a2a783502900bedfc5f88e8e95f43ad6f167"
+            },
+            {
+                "export": "Icon27",
+                "bytes": 488,
+                "sha256": "177eb88eec29c7c047a94e4d7f5806ac5287e17030b9c527d8a161ca77451fd9"
+            },
+            {
+                "export": "Icon28",
+                "bytes": 408,
+                "sha256": "4faad72cabe2a7c4fcae65df1fb83d865763ef9ce525403525206572039ae293"
+            },
+            {
+                "export": "Icon29",
+                "bytes": 1765,
+                "sha256": "40dcee5709f5a59797769efdcf6211c11bdfcc7d0299c94f743bc1b869e917cd"
+            },
+            {
+                "export": "Icon30",
+                "bytes": 483,
+                "sha256": "6bd0253b19fb5abf57565838962fb9091459c17bc9b83ea681c1e07ed95dc276"
+            },
+            {
+                "export": "Icon31",
+                "bytes": 277,
+                "sha256": "590de61de30bb17fa3cbcb31998166059af2b453b4af22ac66b89dbdd4089378"
+            },
+            {
+                "export": "Icon32",
+                "bytes": 258,
+                "sha256": "5bfde7997d4bc2d57ad9ddece82351b1d686ac05001f0fe746c139e55fc7ca0a"
+            },
+            {
+                "export": "Icon33",
+                "bytes": 476,
+                "sha256": "26dda3fe3ca7fc5e70d4d49f49f0675296b055f12df8a85eff63204064c09f5b"
+            },
+            {
+                "export": "Icon34",
+                "bytes": 648,
+                "sha256": "ad12c731e50cad9b845a402277f13bb53163c2ee61df977436ee23206ae42b70"
+            },
+            {
+                "export": "Icon35",
+                "bytes": 542,
+                "sha256": "15f8106af1ce92c94cb2f34fd5dec3463c091436cbd7787f1179841c0fda5b6e"
+            },
+            {
+                "export": "Icon36",
+                "bytes": 689,
+                "sha256": "818245efd702b23acfb140e40f6f9fd4815c4c787f2b29a7fedd68e917bb609b"
+            },
+            {
+                "export": "Icon37",
+                "bytes": 219,
+                "sha256": "4b019e04bf9631d766b3e52b752ec97d03a79c57c9255e0f54cfd16de410fb9e"
+            },
+            {
+                "export": "Icon38",
+                "bytes": 390,
+                "sha256": "d42e955aeb314a8589ebdb6c541ba110f9cf01f76b8f0502851f35a3883f173c"
+            },
+            {
+                "export": "Icon39",
+                "bytes": 284,
+                "sha256": "b486be92d686ec18afb8b69132bd586206c1fb5ebbef8045e22a135a161163b1"
+            },
+            {
+                "export": "Icon40",
+                "bytes": 233,
+                "sha256": "8d2e2f07e7c8ffe9167bb8f3a417b0a20a8a667ef02a35efa9d2d7e6002a7661"
+            },
+            {
+                "export": "Icon41",
+                "bytes": 416,
+                "sha256": "25a7c65260b747a9478ac338499338ddad18f08444beb7b75f9c1335fbee9475"
+            },
+            {
+                "export": "Icon42",
+                "bytes": 1937,
+                "sha256": "0284087443ab01b3afd0dc61026e754a9a272a102b2b7126a5e3ee82071d6c50"
+            },
+            {
+                "export": "Icon43",
+                "bytes": 3670,
+                "sha256": "b3faf8919635c89e9554207c1ccd0838fec6c4609b71a7e0af23694015021ff5"
+            },
+            {
+                "export": "Icon44",
+                "bytes": 5093,
+                "sha256": "6bd3e6e8cddd18bc7ea259b9d70cabba829ec2238a2cd233b9161da684c4fa38"
+            },
+            {
+                "export": "Icon45",
+                "bytes": 2374,
+                "sha256": "9706735edeaa4fa7f39ab525ab353c209f2670d12b76340a98510d22af3b1549"
+            },
+            {
+                "export": "Icon46",
+                "bytes": 2647,
+                "sha256": "d2b0085bfe8c022a5580c83502cf060610cf68b801f4a2a05766d313c53e1c40"
+            },
+            {
+                "export": "Icon47",
+                "bytes": 1890,
+                "sha256": "84d40c107f35d93c3ba752694d2ede9315ca1c76e2ab60d4f05a4a2abfbc130b"
+            },
+            {
+                "export": "Icon48",
+                "bytes": 2983,
+                "sha256": "da78d0e486538a3483ad69e596cc902f0bf5e3e9086f18e48c9b3ed5c47b5bb1"
+            },
+            {
+                "export": "Icon49",
+                "bytes": 796,
+                "sha256": "6a482246dd6eaf2a5582b6c98d49ba829ddeec5714d9d4a0c0c069b372ace6ab"
+            },
+            {
+                "export": "Icon50",
+                "bytes": 790,
+                "sha256": "37cd6fa72ec85450c10586f87617fdf12e75c6aaaa09a623a465e7d9343d6bd1"
+            },
+            {
+                "export": "Icon51",
+                "bytes": 368,
+                "sha256": "879950c11a7f3f7a998ce4ede7cf95693dd6e0d9ccd7f943c165f35679f6343b"
+            },
+            {
+                "export": "Icon52",
+                "bytes": 368,
+                "sha256": "b3e4e493dd9d6375025766fbad572ac0f6d160cc2149e34cc752badd592e5758"
+            },
+            {
+                "export": "Icon53",
+                "bytes": 648,
+                "sha256": "c0519c069146b96d964cccaea28e638574c711c7e56d49a75b22662249acab9d"
+            },
+            {
+                "export": "Icon54",
+                "bytes": 1190,
+                "sha256": "00bcfc02fe4ab6ac33ff13c472ab0491fe85d6e13a1c5f31c5c8fbc36ca21e1e"
+            },
+            {
+                "export": "Icon55",
+                "bytes": 902,
+                "sha256": "963246c456c5f72811e04c03860ce0be0ad1e90dde626508db2c8cdd7c4393d8"
+            },
+            {
+                "export": "Icon56",
+                "bytes": 430,
+                "sha256": "e2e1a0f2874eb87daee8911d77498b53a1c6dffa0869e9929509cf4b5d2bc7e4"
+            },
+            {
+                "export": "Icon57",
+                "bytes": 527,
+                "sha256": "748d9f46d34c87b22b598d34d701cb21854cacc7864d18fccc12255eae269efa"
+            },
+            {
+                "export": "Icon58",
+                "bytes": 331,
+                "sha256": "51a74d4715b5e3d20b50aa140a808eea3c36bcc1af449b8a2b25ca2858585f5d"
+            },
+            {
+                "export": "Icon59",
+                "bytes": 466,
+                "sha256": "da2581d1e919b6366c2377183a6fad3a23fc9a24e7ed7bb0d85a01b598053fe8"
+            },
+            {
+                "export": "Icon60",
+                "bytes": 341,
+                "sha256": "13417d08a1b81b44a47480bc4d76a6677b7748d88d562adaef737007283495fc"
+            },
+            {
+                "export": "Icon61",
+                "bytes": 314,
+                "sha256": "4102f2e3ff3cbc38f40149c643b34e0c22f117149d4be4c0719b2caae24294ff"
+            },
+            {
+                "export": "Icon62",
+                "bytes": 473,
+                "sha256": "6b4d43ace7a6ff0c661d4cd6827daba4658541d55ec118a2c0774d9fbb4be62a"
+            },
+            {
+                "export": "Icon63",
+                "bytes": 591,
+                "sha256": "8aadb04d398dcfdee44d118a23640c5c92266254879a73e26b7ce1fff768b107"
+            },
+            {
+                "export": "Icon64",
+                "bytes": 254,
+                "sha256": "093bcbc821dd3989afb4ad2a3e0e22d19b5a7ed2daa23423fc64798952b5a3c3"
+            },
+            {
+                "export": "Icon65",
+                "bytes": 514,
+                "sha256": "08f8a2817cf3aa0b27dc971d5436839b633d563099991b7ae4758bef71790982"
+            },
+            {
+                "export": "Icon66",
+                "bytes": 8045,
+                "sha256": "95ee41281d8e71f91c9fc7b80dd78622df59b8a2906ff5a0a4fb51f2794dd221"
+            },
+            {
+                "export": "Icon67",
+                "bytes": 518,
+                "sha256": "0c20445e541cb3658b36d9c7a57b8b579a67b253b614cc27ffe12f57bc28d749"
+            },
+            {
+                "export": "Icon68",
+                "bytes": 374,
+                "sha256": "93406eed6dc4719242ff1dae48751d5904099a4ac483f68b9b3b692090f39939"
+            },
+            {
+                "export": "Icon69",
+                "bytes": 1849,
+                "sha256": "4df0e5253a369f2faa4f6e7652f0e193db616a437bde48fa915b2cd3e674851c"
+            },
+            {
+                "export": "Icon70",
+                "bytes": 212,
+                "sha256": "b38aceeab0cffea67f739434385a62ed54b660b19ad86ebb8393ef351f9c335b"
+            },
+            {
+                "export": "Icon71",
+                "bytes": 991,
+                "sha256": "2ccfb3c9f9863e6c53b80363e2b369259418b099bee00d89a2cbe725984bafa1"
+            },
+            {
+                "export": "Icon72",
+                "bytes": 1548,
+                "sha256": "f57521617b3e7c3ba412d150f088f721d4f6d3aa5923b5930f88f1c6243df623"
+            },
+            {
+                "export": "Icon73",
+                "bytes": 989,
+                "sha256": "f6d4e0c7155b023104da3a66848122ec557805103757ea08b0e9461e1d2561e4"
+            },
+            {
+                "export": "Icon74",
+                "bytes": 1849,
+                "sha256": "23e816b34d9e6a4e48d3b019c8f940a66c98bbafc4fb02fdf99a12612eafdb36"
+            },
+            {
+                "export": "Icon75",
+                "bytes": 414,
+                "sha256": "a05162dac5c596759a20ef1c2cf479c653b3ffa3f4be60bf60a28787ea7bc8f8"
+            },
+            {
+                "export": "Icon76",
+                "bytes": 416,
+                "sha256": "2815654cb1d9e97eb63e4042e833decf9e2516a6192fb4060b4208756cddbddf"
+            },
+            {
+                "export": "Icon77",
+                "bytes": 557,
+                "sha256": "a76faaa5efd1e9d10d7b42a108bac4a9696815cfa172fa065244c249b27146e0"
+            },
+            {
+                "export": "Icon78",
+                "bytes": 409,
+                "sha256": "da0c9829b5e16f735669a481eb7c9ae228806eba1563db7415746d1af5b0ab4e"
+            },
+            {
+                "export": "Icon79",
+                "bytes": 995,
+                "sha256": "f5fc341f72d642109e4dd46f453297693a2d39678abb4c3f61774d94cbc947d2"
+            },
+            {
+                "export": "Icon80",
+                "bytes": 274,
+                "sha256": "bd846cccd01506949a7f5e00721bb7080ef322ba93470c9c42a8dbc3baad83bd"
+            },
+            {
+                "export": "Icon81",
+                "bytes": 696,
+                "sha256": "24120597e0f6a23fe4cc51032834ee0f378ac34e6b0cae68073f56d6db6f8762"
+            },
+            {
+                "export": "Icon82",
+                "bytes": 388,
+                "sha256": "ffdc20f6386b3a50f581fbcc3bb79df69096f3f82127876aa6189342c6eca2f5"
+            },
+            {
+                "export": "Icon83",
+                "bytes": 496,
+                "sha256": "6e70f09f757531fed3d79c222b60fc1220eddedde99055155a6ee007de611bbb"
+            },
+            {
+                "export": "Icon84",
+                "bytes": 900,
+                "sha256": "cc4809f61e38eec04ec9ed4766ee63a7300fcf125efa961e0fece31de0a97743"
+            },
+            {
+                "export": "Icon85",
+                "bytes": 786,
+                "sha256": "bb0c9a3f232e9e5552df9dc4fe8dbda6e1e2462fbfe4685a2c527a5bafd0af65"
+            },
+            {
+                "export": "Icon86",
+                "bytes": 832,
+                "sha256": "e39ce320e6f8f19decaa91845c0d9dd9671ed737ef57e71a2335d413ea808fdb"
+            },
+            {
+                "export": "Icon87",
+                "bytes": 589,
+                "sha256": "a16d7583f04e29114f210a3732725f3337d7e905489dd2137a9a6e3aa2961c4e"
+            },
+            {
+                "export": "Icon88",
+                "bytes": 706,
+                "sha256": "2f0c8cb831a75ada8e4759ccf45a9fa7adf261c14286722d5811f523dff578d7"
+            },
+            {
+                "export": "Icon89",
+                "bytes": 469,
+                "sha256": "75931f879a06a63e8e4ced5d3dbfbc3355fd86e5abb446c3d3fc275a4a7a9220"
+            },
+            {
+                "export": "Icon90",
+                "bytes": 544,
+                "sha256": "4f51315da8bc584c1867c28605a84a753555a12c26508bf2e52761acd7ab5781"
+            },
+            {
+                "export": "Icon91",
+                "bytes": 132,
+                "sha256": "b3c5335e08ac4215e5ced733f87824381a73aabb589b951597c3b6b8196f56f3"
+            },
+            {
+                "export": "Icon92",
+                "bytes": 140,
+                "sha256": "53f2e3c3a86efc6bde18b1726f34003068a9c4f2f7c2c764c379dd1d4bfa463a"
+            },
+            {
+                "export": "Icon93",
+                "bytes": 107,
+                "sha256": "41fb91fba4b7fd0b7eff8adf30bea97a7a035026b15de12c543b953d47beda17"
+            },
+            {
+                "export": "Icon94",
+                "bytes": 116,
+                "sha256": "c5f67b6b3de2f513c0f8069472e7f7d48150a3ca32d154c235d84883400b2dc7"
+            },
+            {
+                "export": "Icon95",
+                "bytes": 442,
+                "sha256": "ab82938c4f38b115eb9f54ab9e05ab64de37c9a8ea9608db71f42c250a87eb6e"
+            },
+            {
+                "export": "Icon96",
+                "bytes": 1238,
+                "sha256": "e5d0a5194994430125287348cbc4543e9ebde30320319a5a0a9a934d225d9cde"
+            },
+            {
+                "export": "Icon97",
+                "bytes": 456,
+                "sha256": "ea27699bfb9f9858fe6d141d1175c6d482dcfdc2059363203b0ea26e1b715e63"
+            },
+            {
+                "export": "Icon98",
+                "bytes": 296,
+                "sha256": "cbe12fed4e749f44420fa928d00f33fe442e631d7dc45276465f21ce19cd75fe"
+            },
+            {
+                "export": "Icon99",
+                "bytes": 433,
+                "sha256": "d75522d28f3e0220bb75b33a6502d60189b3fb3e32fc04f10a661ee8fb53baac"
+            },
+            {
+                "export": "Icon100",
+                "bytes": 435,
+                "sha256": "55a3664d15be5824e42f0234e8086a28da497fcab9f9e5f6d3862fa8da74cce7"
+            },
+            {
+                "export": "Icon101",
+                "bytes": 350,
+                "sha256": "936e13cf8e219515ce93254e0432c71b77d394a0f99f75cdbed36b3ee3490971"
+            },
+            {
+                "export": "Icon102",
+                "bytes": 846,
+                "sha256": "c0305cb0cbd74fef22a581a0060b41f1a6f4a69efef8f74968626bb5be02e1f7"
+            },
+            {
+                "export": "Icon103",
+                "bytes": 627,
+                "sha256": "dd11abc83a500287f0617365b4727518a43ee3168f95a34c96157aa619bbf13f"
+            },
+            {
+                "export": "Icon104",
+                "bytes": 765,
+                "sha256": "567d0193d760398ae073633fa266188f0aa50216e3928d32418be3e73f23a1ce"
+            },
+            {
+                "export": "Icon105",
+                "bytes": 659,
+                "sha256": "c7451cc2ff35d620bc96eb47c845cbc00bf74d0169fce03c881c51feffbb8586"
+            },
+            {
+                "export": "Icon106",
+                "bytes": 1364,
+                "sha256": "859036cb3c866da9c0c81f1c8f881cdc2b102552eef991585761b584ed06275f"
+            },
+            {
+                "export": "Icon107",
+                "bytes": 395,
+                "sha256": "5266776c2069948d08b6b3d428d1ac61cff9cbdaae946adc4e7d05635ab0b618"
+            },
+            {
+                "export": "Icon108",
+                "bytes": 582,
+                "sha256": "c43a1f27d940eb31f8e6117b638d7cbfd6b49a00ef45adec91dba6f3ea12366e"
+            },
+            {
+                "export": "Icon109",
+                "bytes": 288,
+                "sha256": "eb0dd17d14266ad9d384b803c948686df3db55d063fba7d91bc36685b0223252"
+            },
+            {
+                "export": "Icon110",
+                "bytes": 286,
+                "sha256": "b8406a77e41ba690c84608f2d5253265c3b7206a69d09dc6d0026fb155028805"
+            },
+            {
+                "export": "Icon111",
+                "bytes": 576,
+                "sha256": "4b4cd139df2d3a78e4af4f5de7227e4ca1c1edee6c5bffcecaef9daa2edb6d85"
+            },
+            {
+                "export": "Icon112",
+                "bytes": 409,
+                "sha256": "18b42a6293454febc21976d188cb25fd2704a6a1df6bab0d4e7f7078c367c566"
+            },
+            {
+                "export": "Icon113",
+                "bytes": 582,
+                "sha256": "50b7a15ffb1b9526f2be9ef03320a5595dd47eed71c1c72011a5cd7895526614"
+            },
+            {
+                "export": "Icon114",
+                "bytes": 753,
+                "sha256": "c88942b29adfae49715ead2245f28d9097e97d4dfa397f8a21938447c0128937"
+            },
+            {
+                "export": "Icon115",
+                "bytes": 1383,
+                "sha256": "05d00551338fb2d55fb6581bc471bd5edf3a76140000d7b8eb19c6931b05d28e"
+            },
+            {
+                "export": "Icon116",
+                "bytes": 335,
+                "sha256": "84e10a063853fad9e500af30a1fa3e6b17893f572dec2df535cfd8cab6cec505"
+            },
+            {
+                "export": "Icon117",
+                "bytes": 478,
+                "sha256": "483410c22637875c5d95eb859b15a9aa4bf4c0926c9411b1e988ee8bcd3a3f86"
+            },
+            {
+                "export": "Icon118",
+                "bytes": 375,
+                "sha256": "8cc2957598d4437aedb62f356929dba8190f7578320843c7a6181fde8425ba2b"
+            },
+            {
+                "export": "Icon119",
+                "bytes": 632,
+                "sha256": "b0d4b9dae99ff5302c66886b28e336c548d7404659bc79d3ebd98da95c132d3a"
+            },
+            {
+                "export": "Icon120",
+                "bytes": 499,
+                "sha256": "3d979f73fbc1df44676b86e763e8a6433af2a5499fa0d2baf7d0ec63b7d99207"
+            },
+            {
+                "export": "Icon121",
+                "bytes": 371,
+                "sha256": "153205abc85cf3dbdf6d5a4b38ebaab0a698758d10d158c4d668fad82d73789a"
+            },
+            {
+                "export": "Icon122",
+                "bytes": 1759,
+                "sha256": "783ade06eea35cffef08a91e62162cc8b39a5122440ff89516973c3fe29d70dc"
+            },
+            {
+                "export": "Icon123",
+                "bytes": 1380,
+                "sha256": "05bb952523f32a370b44bb4ec6182e877fda2f83ef14e3777f9e4d128ca86990"
+            },
+            {
+                "export": "Icon124",
+                "bytes": 1285,
+                "sha256": "2bf87c7aa7a78dd33013c603433ed604a18dc7177a14d4ff614633c68e6a404e"
+            },
+            {
+                "export": "Icon125",
+                "bytes": 1615,
+                "sha256": "c6e2ddefc29b36b9dcf85006b039d5bbcfb9b0b902caebeee57611a7d9bdde46"
+            },
+            {
+                "export": "Icon126",
+                "bytes": 428,
+                "sha256": "c24e605b95b2fde7a9d1f6ed20281331d197d25a5bc89382dd74aa455a617097"
+            },
+            {
+                "export": "Icon127",
+                "bytes": 280,
+                "sha256": "5bcbea2ccd047aa610b2bd86fcaab87192daa87cf4ee5fdfd806831109998310"
+            },
+            {
+                "export": "Icon128",
+                "bytes": 3833,
+                "sha256": "1b545b4b30df12dbbf26df783bd2a320c116d46ae3707d49746fa31a70866a47"
+            },
+            {
+                "export": "Icon129",
+                "bytes": 505,
+                "sha256": "1d9c1e7a10836dead766a878395ccada35bd695591c88ae7b8679d9c434b994e"
+            },
+            {
+                "export": "Icon130",
+                "bytes": 272,
+                "sha256": "9733d7c33245c153023717036d221486d9dd8717e708b3fa59350e3d060744ea"
+            },
+            {
+                "export": "Icon131",
+                "bytes": 379,
+                "sha256": "1460b5efda953ead931c884bebdb4f7ec446a68bec7c8c20a7d1e75ce62bbcef"
+            },
+            {
+                "export": "Icon132",
+                "bytes": 766,
+                "sha256": "eafdb813dbc611b81038fead3506e2b4df48feaf4166a9e165c5c8993c91bd82"
+            },
+            {
+                "export": "Icon133",
+                "bytes": 931,
+                "sha256": "876c92a6bf3cbc8f7935ab2194393651dccb70d863ffde29811c919616cc7f5a"
+            },
+            {
+                "export": "Icon134",
+                "bytes": 351,
+                "sha256": "bfe0e1d415cc68f830b06bcfe20fdc1a1e428530241ea6417efdda4526b22eb6"
+            },
+            {
+                "export": "Icon135",
+                "bytes": 448,
+                "sha256": "1aca3b88c21315eb2a854a14f5a253f7ad26f8840a9a9c8c3cb317b5b2c7998d"
+            },
+            {
+                "export": "Icon136",
+                "bytes": 330,
+                "sha256": "d84fe83984e16b56761890a644399f2865e465197bde0aa5ef9b7daca9e008d3"
+            },
+            {
+                "export": "Icon137",
+                "bytes": 448,
+                "sha256": "1d6314f2a431fbb395c44f8dbb4a803390fd4eb7d82eccab763aab7e21b3be88"
+            },
+            {
+                "export": "Icon138",
+                "bytes": 273,
+                "sha256": "41ee261e749a5cb9e1d43ab3de7fadd4e877ed2a535d9c621a702ec16e682e65"
+            },
+            {
+                "export": "Icon139",
+                "bytes": 866,
+                "sha256": "d7e34d6783578387699192f3a3f3c5a2163b056f8da2b9efce5e3e75cd388844"
+            },
+            {
+                "export": "Icon140",
+                "bytes": 646,
+                "sha256": "488dec9998c2dae6ac00f4dc9dbebcd0afe80567eb7302aee03ea73b5e961dd3"
+            },
+            {
+                "export": "Icon141",
+                "bytes": 1482,
+                "sha256": "1d49ebdd341a5fa0a2823511b82c5e6a518813b491a1a14fe3bd78e8127509c9"
+            },
+            {
+                "export": "Icon142",
+                "bytes": 597,
+                "sha256": "ab0e5617b4c9f882b771ab8b85ac6332d02468bf883d5cd24dbb78550c869e88"
+            },
+            {
+                "export": "Icon143",
+                "bytes": 254,
+                "sha256": "09d28a5c373b8471e1d3ae2980e3fb1dbbb8286d70547861e50dd6896f587e91"
+            },
+            {
+                "export": "Icon144",
+                "bytes": 425,
+                "sha256": "ec84ed7c9212cb21f0d18d099d33ad02af7d05b06f20b5fb755015763ad7ebdb"
+            },
+            {
+                "export": "Icon145",
+                "bytes": 810,
+                "sha256": "d2427dd647adcc9091c0fb0aa69ed771327240f9884d262c444f88f4888e5e52"
+            },
+            {
+                "export": "Icon146",
+                "bytes": 440,
+                "sha256": "712963df5e26b7aabd5c58d24191fceed34b2009af555b7573447fe017b8bba7"
+            },
+            {
+                "export": "Icon147",
+                "bytes": 258,
+                "sha256": "5bfde7997d4bc2d57ad9ddece82351b1d686ac05001f0fe746c139e55fc7ca0a"
+            },
+            {
+                "export": "Icon148",
+                "bytes": 680,
+                "sha256": "09fef6e088053b99c36bf89352d4604ab5c2647599e2265a9ec33d6a0d189b4a"
+            },
+            {
+                "export": "Icon149",
+                "bytes": 440,
+                "sha256": "9eae7875a835313d4a837e92bdea3a4c3510687f35cbd69385344ebfbd1f2a77"
+            },
+            {
+                "export": "Icon150",
+                "bytes": 1219,
+                "sha256": "b4261f08daaf3e985aa05a5bdca31fd4eec41f4c2a9c5ce511461b78dc6774d2"
+            },
+            {
+                "export": "Icon151",
+                "bytes": 398,
+                "sha256": "0201bd51ad807a6f64cdc63a3fb3e949cd451870432695801c3270eae52ac0fa"
+            },
+            {
+                "export": "Icon152",
+                "bytes": 239,
+                "sha256": "5e3ba89a6c0147b2c9da999f0363eedc7b00733607df48ba390ed81320e877fd"
+            }
+        ],
+        "sha256": "47e56e69360d14243f37f6762eb5ce667c25a925bae83c8dcad84a794c82fff3",
+        "totalBytes": 120115
+    },
+    "results": {
+        "acusti": {
+            "milliseconds": {
+                "min": 216.75054100000125,
+                "median": 220.16343749999942,
+                "mean": 220.82312695000002,
+                "max": 231.92654100000073,
+                "stddev": 3.4789812761893217
+            },
+            "bundleBytes": 163883,
+            "gzipBytes": 36296,
+            "minifiedBytes": 146989,
+            "minifiedGzipBytes": 33849,
+            "outputSHA256": "9b576da8dc66a6d25cafcbf551231e2bfc8401ed3dc26137b90e77b6df83df31",
+            "exports": 153,
+            "viewBoxes": 153
+        },
+        "svgr": {
+            "milliseconds": {
+                "min": 398.17795900000056,
+                "median": 409.85029150000264,
+                "mean": 411.8064126000003,
+                "max": 464.2752499999988,
+                "stddev": 14.28577743077141
+            },
+            "bundleBytes": 163881,
+            "gzipBytes": 36293,
+            "minifiedBytes": 146987,
+            "minifiedGzipBytes": 33847,
+            "outputSHA256": "42c174e5b51f8839f2021e60005f79e29ece94532829a9003ce3476f44d4a948",
+            "exports": 153,
+            "viewBoxes": 153
+        },
+        "acusti-optimize": {
+            "milliseconds": {
+                "min": 244.83783299999777,
+                "median": 249.19354149999708,
+                "mean": 250.88963539999958,
+                "max": 267.34612500000003,
+                "stddev": 5.743344737545981
+            },
+            "bundleBytes": 141182,
+            "gzipBytes": 30980,
+            "minifiedBytes": 124450,
+            "minifiedGzipBytes": 28401,
+            "outputSHA256": "6031437c9b3d900ecd46789bcc804e6dfba53ab918079e926b131f4f29037968",
+            "exports": 153,
+            "viewBoxes": 153
+        },
+        "svgr-optimize": {
+            "milliseconds": {
+                "min": 535.213917000001,
+                "median": 552.0827919999974,
+                "mean": 555.0478749499997,
+                "max": 592.2575419999994,
+                "stddev": 12.377185132720015
+            },
+            "bundleBytes": 139295,
+            "gzipBytes": 31075,
+            "minifiedBytes": 122633,
+            "minifiedGzipBytes": 28507,
+            "outputSHA256": "a085282bbf5fd75e60a4dae29245324c07492e599942a08c3f302ae32cc0c5c1",
+            "exports": 153,
+            "viewBoxes": 153
+        },
+        "svgr-svgo4": {
+            "milliseconds": {
+                "min": 566.9630410000027,
+                "median": 584.249667,
+                "mean": 584.7439562499998,
+                "max": 626.8700000000026,
+                "stddev": 12.625825919982963
+            },
+            "bundleBytes": 139302,
+            "gzipBytes": 31064,
+            "minifiedBytes": 122640,
+            "minifiedGzipBytes": 28491,
+            "outputSHA256": "8a0b2cc218b4f3c667fea2067f69b3ad12ea2757dce05ea12533b53f455aeb8b",
+            "exports": 153,
+            "viewBoxes": 153
+        }
+    }
+}
