@@ -1136,4 +1136,24 @@ export function Counter() {
         expect(result?.code).toContain('react/compiler-runtime');
         expect(result?.code).toContain('const élanRef = useRef(0);');
     });
+
+    // a property a closure reads was read during render, to key the closure’s
+    // memo block, even when a condition guards every call to the closure:
+    // below, a signed-out visitor got a TypeError in place of “Never signed
+    // in”. babel-plugin-react-compiler@1.0.0 compiles it the same way. Keyed
+    // on the object upstream since 0.162.0
+    // (https://github.com/oxc-project/oxc/pull/29363)
+    it('keys a closure on the object when every call to it is conditional', async () => {
+        const result = await transformCode(
+            `
+export function LastSeen({ user }: { user: { lastSeen: string } | null }) {
+    const format = () => \`Last seen \${user!.lastSeen}\`;
+    return <p>{user ? format() : 'Never signed in'}</p>;
+}
+`,
+            '/src/LastSeen.tsx',
+        );
+        expect(result?.code).toContain('react/compiler-runtime');
+        expect(result?.code).toMatch(/if \(\$\[\d+\] !== user\)/);
+    });
 });
