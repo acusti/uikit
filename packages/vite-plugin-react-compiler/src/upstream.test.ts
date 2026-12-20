@@ -1249,4 +1249,29 @@ export function Title({ json }: { json: string }) {
         );
         expect(result?.code).toContain('react/compiler-runtime');
     });
+
+    // a function declared below a hook that receives a callback calling it
+    // was left uncompiled on an internal error (“Unexpected hoisted
+    // function”), which failed the build with panicThreshold set to
+    // 'critical_errors' or 'all_errors'. babel-plugin-react-compiler@1.0.0
+    // leaves it uncompiled too (“Cannot access variable before it is
+    // declared”). Compiled upstream since 0.162.0
+    // (https://github.com/oxc-project/oxc/pull/29641)
+    it('compiles a hook callback that calls a function declared below it, which the Babel plugin bails on', async () => {
+        const result = await transformCode(
+            `
+import { useShortcut } from './use-shortcut';
+
+export function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
+    useShortcut('mod+s', () => save());
+    async function save() {
+        await onSave();
+    }
+    return <button onClick={save}>Save</button>;
+}
+`,
+            '/src/SaveButton.tsx',
+        );
+        expect(result?.code).toContain('react/compiler-runtime');
+    });
 });
