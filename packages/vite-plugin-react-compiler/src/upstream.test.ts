@@ -1057,6 +1057,54 @@ export function LoadAll({ onLoaded }: { onLoaded: (rows: string[]) => void }) {
         expect(result?.code).toContain('react/compiler-runtime');
     });
 
+    // the same skip in the shape a component is likelier to have: an event
+    // handler that normalizes its parameter and hands it to a state updater.
+    // Copying it to a const compiles
+    it.fails('compiles an event handler that reassigns its parameter before a state updater reads it', async () => {
+        const result = await transformCode(
+            `
+import { useState } from 'react';
+
+export function TagInput({ draft }: { draft: string }) {
+    const [tags, setTags] = useState<string[]>([]);
+    const add = (name: string) => {
+        name = name.trim();
+        setTags((current) => [...current, name]);
+    };
+    return <button onClick={() => add(draft)}>{tags.join(', ')}</button>;
+}
+`,
+            '/src/TagInput.tsx',
+        );
+        expect(result?.code).toContain('react/compiler-runtime');
+    });
+
+    // the skip has no diagnostic for panicThreshold to escalate, so it can’t
+    // fail a build; one appearing upstream would throw here. Remove this test
+    // once the skip is gone
+    it('does not fail the build over a reassigned, captured parameter', async () => {
+        const strict = vitePluginReactCompiler({
+            compiler: { panicThreshold: 'all_errors' },
+        });
+        const result = await (strict.transform as Transform).call(
+            context,
+            `
+import { useState } from 'react';
+
+export function TagInput({ draft }: { draft: string }) {
+    const [tags, setTags] = useState<string[]>([]);
+    const add = (name: string) => {
+        name = name.trim();
+        setTags((current) => [...current, name]);
+    };
+    return <button onClick={() => add(draft)}>{tags.join(', ')}</button>;
+}
+`,
+            '/src/TagInput.tsx',
+        );
+        expect(result?.code).toContain('name = name.trim()');
+    });
+
     // a hook or component in which an async function reassigns a variable
     // declared in another callback, like an effect that stores a
     // connection from an async IIFE for its cleanup, was left uncompiled on
