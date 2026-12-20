@@ -1176,4 +1176,23 @@ export function useDraft(id: string) {
         expect(result?.code).toContain('react/compiler-runtime');
         expect(result?.code).toMatch(/if \(\$\[\d+\] !== id\)/);
     });
+
+    // passing a ref from a props object to the ref attribute marked the whole
+    // object as a ref, so reading any other prop from it was “Cannot access
+    // refs during render”, which left the component uncompiled, as
+    // babel-plugin-react-compiler@1.0.0 leaves it. Compiled upstream since
+    // 0.162.0 (https://github.com/oxc-project/oxc/pull/29754)
+    it('compiles a component that passes a ref from its props to ref, which the Babel plugin bails on', async () => {
+        const result = await transformCode(
+            `
+import type { Ref } from 'react';
+
+export function Field(props: { inputRef: Ref<HTMLInputElement>; value: string }) {
+    return <input ref={props.inputRef} defaultValue={props.value} />;
+}
+`,
+            '/src/Field.tsx',
+        );
+        expect(result?.code).toContain('react/compiler-runtime');
+    });
 });
