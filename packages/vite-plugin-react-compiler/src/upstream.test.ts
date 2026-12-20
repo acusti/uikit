@@ -1156,4 +1156,24 @@ export function LastSeen({ user }: { user: { lastSeen: string } | null }) {
         expect(result?.code).toContain('react/compiler-runtime');
         expect(result?.code).toMatch(/if \(\$\[\d+\] !== user\)/);
     });
+
+    // a useMemo result holding both a new collection and a value derived from
+    // a dependency was keyed on the derived value’s temporary before that was
+    // declared, so every render threw “Cannot access 't2' before
+    // initialization”. Keyed on the dependency itself upstream since 0.162.0
+    // (https://github.com/oxc-project/oxc/pull/29376)
+    it('keys a merged memo block on the dependency a computed value comes from', async () => {
+        const result = await transformCode(
+            `
+import { useMemo } from 'react';
+
+export function useDraft(id: string) {
+    return useMemo(() => ({ fields: new Map<string, string>(), key: \`draft-\${id}\` }), [id]);
+}
+`,
+            '/src/useDraft.ts',
+        );
+        expect(result?.code).toContain('react/compiler-runtime');
+        expect(result?.code).toMatch(/if \(\$\[\d+\] !== id\)/);
+    });
 });
