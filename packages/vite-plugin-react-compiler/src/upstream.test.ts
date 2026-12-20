@@ -1195,4 +1195,35 @@ export function Field(props: { inputRef: Ref<HTMLInputElement>; value: string })
         );
         expect(result?.code).toContain('react/compiler-runtime');
     });
+
+    // babel-plugin-react-compiler@1.0.0 leaves a component or hook that uses
+    // a logical assignment operator uncompiled (“Handle ??= operators in
+    // AssignmentExpression”), the lazy `ref.current ??= …` included. Compiled
+    // upstream since 0.162.0 (https://github.com/oxc-project/oxc/pull/29137)
+    it('compiles logical assignment operators, which the Babel plugin bails on', async () => {
+        const result = await transformCode(
+            `
+import { useRef } from 'react';
+
+export function Tag({ name, label }: { name: string; label?: string }) {
+    const seen = useRef<Set<string> | null>(null);
+    const options = { label, title: name, isHidden: false };
+    options.label ??= 'Untitled';
+    options.title &&= options.title.trim();
+    options.isHidden ||= name === '';
+    const markSeen = () => {
+        seen.current ??= new Set();
+        seen.current.add(name);
+    };
+    return (
+        <button hidden={options.isHidden} title={options.title} onClick={markSeen}>
+            {options.label}
+        </button>
+    );
+}
+`,
+            '/src/Tag.tsx',
+        );
+        expect(result?.code).toContain('react/compiler-runtime');
+    });
 });
