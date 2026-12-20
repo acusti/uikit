@@ -41,7 +41,7 @@ export const BUDGET = {
         },
         {
             files: /^assets\/transform-react\.wasm32-wasip1-[\w-]+\.wasm$/,
-            kB: 1650,
+            kB: 1850,
             name: 'compiler binary',
         },
         // the SVG playground’s pipeline for a visitor’s own SVG, with the

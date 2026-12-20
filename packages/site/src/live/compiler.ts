@@ -2,7 +2,7 @@
 // emits for a source, with the plugin’s own options plus reportDiagnostics, so
 // the tab can also say why a component wasn’t memoized. The sources the site
 // ships were compiled when it was built (precompiled.ts); anything else
-// starts the WASM worker, which downloads about 1 MB the first time.
+// starts the WASM worker, which downloads about 1.2 MB the first time.
 import type {
     OxcError,
     TransformOptions,
