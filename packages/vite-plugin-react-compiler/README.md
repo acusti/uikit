@@ -88,17 +88,41 @@ written and the build goes on, as the Babel plugin does with
 `panicThreshold: 'none'`.
 
 Those bail-outs are silent by default. To see them, turn on
-`reportDiagnostics`: each one, and each react-hooks lint suppression that
-opts a function out, is printed as a warning with the compiler’s code frame
-and position. With `memoize` on, a file’s diagnostics are printed once per
-distinct content, not once per environment. oxc’s own non-fatal diagnostics
-are always printed as warnings.
+`reportDiagnostics`: each one that has a diagnostic is printed as a warning
+with the compiler’s code frame and position. With `memoize` on, a file’s
+diagnostics are printed once per distinct content, not once per
+environment. oxc’s own non-fatal diagnostics are always printed as
+warnings.
 
 ```ts
 import reactCompiler from '@acusti/vite-plugin-react-compiler';
 
 reactCompiler({ compiler: { reportDiagnostics: true } });
 ```
+
+A few skips have no diagnostic, even with `reportDiagnostics` on. The one
+you’re likeliest to meet is a component or hook in which a nested
+function’s parameter is both reassigned and read by a closure, as in this
+event handler. Copy the parameter into a `const` to have it compiled.
+
+```ts
+const addTag = (name: string) => {
+    name = name.trim();
+    setTags((tags) => [...tags, name]);
+};
+```
+
+The others are `using` declarations, some `enum` declarations, and a JSX
+element as a parameter’s default.
+
+To leave a function uncompiled on purpose, put `'use no memo'` at the top
+of its body. A react-hooks `eslint-disable` comment doesn’t do that with
+the default options, because the compiler checks hooks usage and
+dependencies itself. With `environment.validateHooksUsage` or
+`environment.validateExhaustiveMemoizationDependencies` turned off, a
+comment that disables `react-hooks/exhaustive-deps` or
+`react-hooks/rules-of-hooks` does opt the function out, or fails the build
+with `panicThreshold` set to `'critical_errors'` or `'all_errors'`.
 
 ### Memoization dependencies
 
@@ -121,6 +145,10 @@ reactCompiler({
     },
 });
 ```
+
+With the check off, a comment that disables `react-hooks/exhaustive-deps`
+or `react-hooks/rules-of-hooks` also
+[opts its function out](#errors-and-skipped-code).
 
 ### Bindings version
 
@@ -204,12 +232,15 @@ before relying on it; the memo cache calls in the output (`_c(…)`, from
 `react/compiler-runtime`) are easy to diff.
 
 Because the Rust port tracks React Compiler main rather than the 1.0.0
-release, it differs from babel-plugin-react-compiler@1.0.0 both ways: it
-compiles some code the Babel plugin bails on (template-literal object keys,
-conditionals inside try/catch), and it skips code with
-[mismatched memoization dependencies](#memoization-dependencies) that the
-Babel plugin compiles. The repo’s upstream-tracking suite pins both kinds
-of difference and is rerun on every bindings bump.
+release, it differs from babel-plugin-react-compiler@1.0.0 both ways. It
+compiles some code the Babel plugin bails on: template-literal object keys,
+conditionals inside try/catch, logical assignments like `??=`, and
+functions with react-hooks `eslint-disable` comments. It skips some code
+the Babel plugin compiles, such as components with
+[mismatched memoization dependencies](#memoization-dependencies), or with a
+[nested function’s parameter that is reassigned and read by a closure](#errors-and-skipped-code).
+The repo’s upstream-tracking suite pins both kinds of difference and is
+rerun on every bindings bump.
 
 Measured at launch, on oxc-transform-react 0.142.0, in the Vite 8 and React
 Router app this plugin was extracted from (987 source files), the Rust port
