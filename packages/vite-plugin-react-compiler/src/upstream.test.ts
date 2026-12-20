@@ -82,29 +82,48 @@ export function Swatch({ prop, value }: { prop: string; value: string }) {
         expect(result?.code).toContain('react/compiler-runtime');
     });
 
-    // like the Babel plugin, an eslint suppression of a react-hooks rule
-    // opts a function out of compilation — fixed upstream in 0.144.0
-    // (https://github.com/oxc-project/oxc/issues/25392), pinned since
-    it('skips functions carrying react-hooks lint suppressions', async () => {
-        const result = await transformCode(
-            `
-import { useEffect, useRef, useState } from 'react';
+    // an eslint suppression of a react-hooks rule doesn’t opt a function out
+    // of compilation, unlike in babel-plugin-react-compiler@1.0.0, because
+    // the compiler checks hooks usage and dependencies itself. It does opt
+    // out when either check is turned off. Compiled upstream since 0.162.0
+    // (https://github.com/oxc-project/oxc/pull/29655)
+    it('compiles functions carrying react-hooks lint suppressions', async () => {
+        const code = `
+import { useEffect, useState } from 'react';
 
 export function Counter({ step }: { step: number }) {
     const [count, setCount] = useState(0);
-    const ref = useRef(step);
 
     useEffect(() => {
-        setCount((c) => c + ref.current);
+        setCount((c) => c + step);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     return <div>{count}</div>;
 }
-`,
-            '/src/Counter.tsx',
-        );
-        expect(result?.code).not.toContain('react/compiler-runtime');
+`;
+        const result = await transformCode(code, '/src/Counter.tsx');
+        expect(result?.code).toContain('react/compiler-runtime');
+
+        // oxc ignores unknown environment keys, so passing both here fails
+        // tsc if upstream renames one, and this test if one stops working
+        for (const unchecked of [
+            vitePluginReactCompiler({
+                compiler: {
+                    environment: { validateExhaustiveMemoizationDependencies: false },
+                },
+            }),
+            vitePluginReactCompiler({
+                compiler: { environment: { validateHooksUsage: false } },
+            }),
+        ]) {
+            const skipped = await (unchecked.transform as Transform).call(
+                context,
+                code,
+                '/src/Counter.tsx',
+            );
+            expect(skipped?.code).not.toContain('react/compiler-runtime');
+        }
     });
 
     // reassigning a destructured prop identifier that a nested closure also
@@ -1011,17 +1030,14 @@ export function useImpressions(page: string, track: (page: string, id: string) =
         expect(result?.code).not.toContain('react.memo_cache_sentinel');
     });
 
-    // a component in which a function returns the result of passing a
-    // callback that reassigns one of the function’s parameters or locals,
-    // like the loader below, was left uncompiled on 0.157.0 (“Cannot
-    // reassign variable after render completes”,
-    // https://github.com/oxc-project/oxc/pull/26893), which also failed the
-    // build with panicThreshold set to 'critical_errors' or 'all_errors'.
-    // Each call to load has its own `rows`, so memoizing load is safe, and
-    // 0.156.0 and babel-plugin-react-compiler@1.0.0 compile it. Compiled
-    // again since 0.158.0, which limits the check to bindings declared in
-    // the component or hook (https://github.com/oxc-project/oxc/pull/28820)
-    it('compiles a function returning a promise whose callback reassigns its parameter', async () => {
+    // a component or hook in which a nested function’s parameter is both
+    // reassigned and read by a closure, like `rows` in the loader below, is
+    // left uncompiled since 0.162.0 with no diagnostic, even with
+    // panicThreshold set to 'all_errors'
+    // (https://github.com/oxc-project/oxc/pull/29363). Each call to load has
+    // its own `rows`, so memoizing load is safe, and 0.158.0 and
+    // babel-plugin-react-compiler@1.0.0 compile it
+    it.fails('compiles a function returning a promise whose callback reassigns its parameter', async () => {
         const result = await transformCode(
             `
 declare function fetchPage(page: number): Promise<string[]>;
