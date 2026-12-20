@@ -1226,4 +1226,27 @@ export function Tag({ name, label }: { name: string; label?: string }) {
         );
         expect(result?.code).toContain('react/compiler-runtime');
     });
+
+    // a try block that declares a constant and has a value block, with an
+    // empty catch, was left uncompiled on an internal error (“Expected
+    // non-existing phi operand’s predecessor…”), which failed the build with
+    // panicThreshold set to 'critical_errors' or 'all_errors'.
+    // babel-plugin-react-compiler@1.0.0 fails on it the same way. Compiled
+    // upstream since 0.162.0 (https://github.com/oxc-project/oxc/pull/29018)
+    it('compiles a try block with a constant, a fallback and an empty catch, which the Babel plugin bails on', async () => {
+        const result = await transformCode(
+            `
+export function Title({ json }: { json: string }) {
+    let title = 'Untitled';
+    try {
+        const fallback = 'Draft';
+        title = JSON.parse(json).title ?? fallback;
+    } catch {}
+    return <h1>{title}</h1>;
+}
+`,
+            '/src/Title.tsx',
+        );
+        expect(result?.code).toContain('react/compiler-runtime');
+    });
 });
