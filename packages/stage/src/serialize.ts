@@ -1,4 +1,5 @@
-import { applyOp, assertNodeSpec, isRecord, StageError, walkNodes } from './document.js';
+import { applyOp, assertNodeSpec, StageError, walkNodes } from './document.js';
+import { isRecord } from './guards.js';
 import { seek } from './history.js';
 import { defaultGenerateId } from './resolve.js';
 import type { LogEntry, NodeSpec, Op, StageState } from './types.js';

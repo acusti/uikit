@@ -1,3 +1,4 @@
+import { isRecord } from './guards.js';
 import type { NodeSpec, Op, PropValue, StageDocument } from './types.js';
 
 export type FoundNode = {
@@ -195,10 +196,6 @@ export function findNode(doc: StageDocument, id: string): FoundNode | null {
 /** The name a node is shown by: its label, or its type if it has none */
 export function getLabel(node: NodeSpec): string {
     return node.label ?? node.type;
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** Calls fn for node and each of its descendants, depth first */

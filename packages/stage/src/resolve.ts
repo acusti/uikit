@@ -6,10 +6,10 @@ import {
     collectIds,
     findNode,
     getLabel,
-    isRecord,
     StageError,
     walkNodes,
 } from './document.js';
+import { isActionSpec, isRecord } from './guards.js';
 import type {
     ActionSpec,
     CloneSpec,
@@ -38,11 +38,6 @@ export function defaultGenerateId(): string {
     let id = '';
     for (const byte of bytes) id += (byte % 36).toString(36);
     return id;
-}
-
-/** Whether a prop value is an ActionSpec, i.e. an object with an `$action` key */
-export function isActionSpec(value: unknown): value is ActionSpec {
-    return isRecord(value) && Object.hasOwn(value, '$action');
 }
 
 /**

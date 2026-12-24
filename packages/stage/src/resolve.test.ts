@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { applyOp, findNode, StageError } from './document.js';
-import { defaultGenerateId, isActionSpec, resolveAction, resolveOp } from './resolve.js';
+import { isActionSpec } from './guards.js';
+import { defaultGenerateId, resolveAction, resolveOp } from './resolve.js';
 import type { ActionSpec, NodeSpec, Op, StageDocument } from './types.js';
 
 const counter = () => {
