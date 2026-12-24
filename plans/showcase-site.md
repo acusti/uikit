@@ -185,9 +185,24 @@ panel and a code view.
   default and updated live as props change. This gives a lossless,
   always-in-sync view without having to parse JSX back into props.
 - **“Edit code”** forks the instance into free-form code mode (see 2). The
-  props panel is disabled for a forked instance; “Reset” returns to spec
-  mode. Two-way JSX↔props sync is explicitly out of scope: it is fragile
-  and it is not what makes the experience good.
+  props panel and “Copy link” are disabled for a forked instance; “Reset”
+  returns to spec mode. Two-way JSX↔props sync is explicitly out of scope:
+  it is fragile and it is not what makes the experience good.
+- **“Copy link”** shares the instance: its spec goes in the URL’s fragment
+  as `#playground=…`, a name with an `=` so it can’t match an element’s id.
+  The payload is the Stage’s link format, a document of that one node with
+  an empty log, so the site has a single format. Copying also puts the link
+  in the address bar, and a `Dropdown` under the button says so over the
+  page, so that nothing moves to make room. The page is prerendered, so it
+  hydrates with the example, then applies the link and scrolls to the
+  Playground. A popover fixed to the top of the window says so, or that the
+  link is damaged, until the visitor clicks anywhere or presses Escape. A
+  link opened in a page already showing replaces the props, and any code
+  being edited. A reload, or Back from another page, applies the link but
+  keeps the scroll position the browser restores. “Reset” returns to the
+  example and takes the link out of the URL. The checks are in “Sharing”
+  below. svg-react’s Playground has no “Copy link”: a visitor’s SVG never
+  goes in a link.
 
 ### 2. Live code editing
 
@@ -265,7 +280,7 @@ panel and a code view.
   (see “Component registry”), and loading a link rejects any other prop.
   Loading a link also checks each value against its control’s kind (a
   `color` parses as a colour, a `css-length` as a length, a `date` as a
-  date), so a value can’t carry a `url(…)` into CSS or hand a component
+  date), so none of those can carry a `url(…)` into CSS or hand a component
   something it throws on. With that, opening someone’s link never runs code
   they wrote or loads from another server. If sharing edited code is added
   later, it runs in a sandboxed iframe.
@@ -283,16 +298,26 @@ panel and a code view.
           first for any action whose target isn’t (an `update` aimed at
           `$parent` can move under a parent of another type before it
           fires)
-    - **Values a link would reject (W5).** A visitor’s own page takes
-      values a link rejects: a value synced from an instance past its
-      control’s cap (a 501-character InputText value), or, once an entry
-      has a colour control, a colour CSS takes that isn’t a hex code or
-      colour function (`tomato`). Decided by the user: the share step runs
-      the link checks first, leaves out each value that fails (so its prop
-      renders the component’s default for whoever opens the link), still
-      makes the link, and tells the sharer which values it left out. If
-      that proves too tricky, the fallback is to drop such values as a link
-      loads instead of rejecting the whole link.
+
+        A Playground’s link holds one node, so its loader (`shareLink.ts`)
+        checks that node’s props, and rejects a log, children, any action
+        and a type other than the page’s Playground. The last two bullets
+        are the Stage’s (W5).
+
+    - **A string control takes any text**, a `url(…)` included, so CSS that
+      reads one must not be able to load it. Dropdown’s `value` fills its
+      trigger through a custom property, which only `background-color` may
+      read, never the `background` shorthand; `e2e/share.e2e.ts` opens such
+      links and expects no request.
+    - **Values a link would reject.** A visitor’s own page takes values a
+      link rejects: a value synced from an instance past its control’s cap
+      (a 501-character InputText value), or, once an entry has a colour
+      control, a colour CSS takes that isn’t a hex code or colour function
+      (`tomato`). Decided by the user: the share step runs the link checks
+      first, leaves out each value that fails (so its prop renders the
+      component’s default for whoever opens the link), still makes the
+      link, and tells the sharer which values it left out. Playground links
+      do this (`createShareLink`), and the Stage’s are to do the same.
 
 ### 3. The Stage: declarative operations and an event log
 
@@ -665,6 +690,10 @@ Purple or blue-to-pink gradients, glassmorphism, soft drop shadows, grids
 of rounded cards with emoji or line icons, “✨”, centred hero with a
 gradient headline and two pill buttons, generic copy (“supercharge your
 workflow”). Copy should be specific, short and slightly dry.
+
+One exception, decided by the user: the notice of an opened share link has
+a soft shadow, because it floats over the top of the page and has to read
+as above it.
 
 ### Accessibility
 

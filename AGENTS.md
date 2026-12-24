@@ -33,9 +33,10 @@ bun run format:check
   `vitest run`, all to completion, and exits non-zero if any failed. Run it
   after `bun run build`
 - Netlify builds the site for deploy previews and production. CI builds it
-  only to run its axe check (`test:e2e`). After changing `packages/site`,
-  build it with `bun run --filter '@acusti/uikit-site' build`, which needs
-  the other packages built first
+  only to run its browser tests (`test:e2e`). After changing
+  `packages/site`, build it with
+  `bun run --filter '@acusti/uikit-site' build`, which needs the other
+  packages built first
 - `bun run dev` starts Storybook for `@acusti/uikit-docs`
 - For a single workspace, use `bun run --filter '@acusti/<pkg>' <script>`
 - `gh pr create`, `gh pr edit` and `gh pr comment` take `--attach` (gh

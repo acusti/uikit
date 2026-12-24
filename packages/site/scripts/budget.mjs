@@ -16,8 +16,9 @@ import { getChunkFiles } from './manifest.mjs';
  *    - `module`: a dynamically imported module’s path from the site root (as
  *      the build manifest names it), measured with the chunks it imports
  *      that the entry doesn’t
- *    - `files`: a pattern for files the build emits outside the manifest,
- *      such as a worker, from the client build’s root
+ *    - `files`: a pattern for files from the client build’s root: those
+ *      outside the manifest, such as a worker, or a chunk to measure without
+ *      the ones it imports, when its page has already loaded them
  *
  *    A chunk that grows a lot but rarely loads belongs here rather than in
  *    an entry every visitor pays for.
@@ -27,6 +28,10 @@ export const BUDGET = {
     lazy: [
         // CodeMirror, sucrase and the live editor, on the first “Edit code”
         { kB: 235, module: 'src/live/LiveEditor.tsx', name: 'live editor' },
+        // The code that makes and opens a Playground’s share link. A pattern,
+        // because a module line would also count the chunks it imports, and
+        // its page has already loaded those.
+        { files: /^assets\/shareLink-[\w-]+\.js$/, kB: 5, name: 'share link' },
         // the compiler demo’s editor, which shares CodeMirror with the live one
         {
             kB: 160,

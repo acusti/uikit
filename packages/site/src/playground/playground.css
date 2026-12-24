@@ -12,6 +12,8 @@
         "code panel";
     grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem);
     grid-template-rows: auto minmax(18rem, auto) auto;
+    /* clear of the rail, which runs along the top on a narrow screen */
+    scroll-margin-top: 5rem;
 }
 
 /*
@@ -55,7 +57,81 @@
     border-top: var(--rule) solid var(--ink);
 }
 
-.playground + .playground {
+/*
+ * What came of opening the page’s link, over the top of the main column. The
+ * soft shadow, the only one on the site, lifts it off the page it covers.
+ */
+.link-notice {
+    width: fit-content;
+    max-width: min(36rem, 100vw - var(--rail-width) - 1.5rem);
+    padding: 0.75rem 1rem;
+    border: var(--rule) solid var(--ink);
+    margin: 0 auto;
+    background: var(--paper);
+    box-shadow: 0 0.5rem 1.75rem rgb(20 20 20 / 30%);
+    color: var(--ink);
+    font-size: var(--step--1);
+    inset: 0.75rem 0 auto var(--rail-width);
+    line-height: 1.4;
+}
+
+/* “Copy link” fills the header’s height, as the buttons beside it do */
+.playground-actions > .playground-copy-link {
+    --uktdd-body-max-width: min(22rem, 100vw - 2rem);
+    --uktdd-body-pad-block-end: 0;
+    --uktdd-body-pad-block-start: 0;
+
+    display: flex;
+}
+
+.playground-actions > .playground-copy-link > .playground-button:enabled {
+    cursor: pointer;
+}
+
+/*
+ * Dropdown takes a disabled one’s pointer events away, which would hide the
+ * button’s own cursor
+ */
+.playground-actions > .playground-copy-link.is-disabled {
+    pointer-events: auto;
+}
+
+.playground-actions > .playground-copy-link > .playground-button:disabled {
+    cursor: not-allowed;
+}
+
+.playground-copy-notice {
+    display: grid;
+    padding: 0.625rem 0.75rem;
+    font-size: var(--step--1);
+    gap: 0.5rem;
+    line-height: 1.4;
+}
+
+.playground-copy-notice p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.playground-copy-notice input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+}
+
+/* inside the field: the popup clips what’s outside its content */
+.playground-copy-notice input:focus-visible {
+    outline-offset: calc(-2 * var(--rule));
+}
+
+/* ~ because each Playground’s link notice comes between it and the next */
+.playground ~ .playground {
     margin-top: var(--gutter);
 }
 
@@ -201,6 +277,25 @@
 }
 
 @media (max-width: 48rem) {
+    /* three actions, each on one line at a phone’s width */
+    .playground > .playground-header .playground-button {
+        padding-inline: 0.75rem;
+    }
+
+    /*
+     * The popup is too wide here to line up with either edge of the button, so
+     * it’s centred under it, shifted as far as it takes to stay on screen.
+     */
+    .playground-actions > .playground-copy-link {
+        --uktdd-body-position-area: bottom span-all;
+        --uktdd-body-position-try-fallback-1: --playground-copy-link-top;
+        --uktdd-body-position-try-fallback-2: --uktdd-noop;
+    }
+
+    .playground-actions > .playground-copy-link > .uktdropdown-body {
+        margin-inline: 0.5rem;
+    }
+
     .playground-preview-cell {
         flex-direction: column;
     }
@@ -232,4 +327,8 @@
         border-top: var(--rule-heavy) solid var(--ink);
         border-left: none;
     }
+}
+
+@position-try --playground-copy-link-top {
+    position-area: top span-all;
 }

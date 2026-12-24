@@ -257,8 +257,8 @@ export function getShapeError(control: Control, value: JsonValue): null | string
 
 /**
  * Why a value doesn’t fit its control, or null if it does. This is the
- * check a share link’s props are to go through as it loads (see “Sharing”
- * in plans/showcase-site.md for everything that covers): on top of
+ * check a share link’s props go through as it loads (see “Sharing” in
+ * plans/showcase-site.md for everything that covers): on top of
  * getShapeError, a string must parse as its kind (a colour as a hex code or
  * colour function, a length as a length), so nothing else, such as a
  * url(), reaches the CSS, and every value keeps within its control’s
