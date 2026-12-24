@@ -88,11 +88,10 @@ written and the build goes on, as the Babel plugin does with
 `panicThreshold: 'none'`.
 
 Those bail-outs are silent by default. To see them, turn on
-`reportDiagnostics`: each one that has a diagnostic is printed as a warning
-with the compiler’s code frame and position. With `memoize` on, a file’s
-diagnostics are printed once per distinct content, not once per
-environment. oxc’s own non-fatal diagnostics are always printed as
-warnings.
+`reportDiagnostics`: each one is printed as a warning with its position and
+a code frame. With `memoize` on, a file’s warnings are printed once per
+distinct content, not once per environment. oxc’s own non-fatal diagnostics
+are always printed as warnings.
 
 ```ts
 import reactCompiler from '@acusti/vite-plugin-react-compiler';
@@ -100,8 +99,11 @@ import reactCompiler from '@acusti/vite-plugin-react-compiler';
 reactCompiler({ compiler: { reportDiagnostics: true } });
 ```
 
-A few skips have no diagnostic, even with `reportDiagnostics` on. The one
-you’re likeliest to meet is a component or hook in which a nested
+The compiler has no diagnostic of its own for a few skips. The plugin warns
+about those too, with “React Compiler skipped this function” and the
+compiler’s reason, pointing at the start of the function. `panicThreshold`
+never fails the build on them. The one you’re likeliest to meet is “Nested
+mutable parameter capture”: a component or hook in which a nested
 function’s parameter is both reassigned and read by a closure, as in this
 event handler. Copy the parameter into a `const` to have it compiled.
 
@@ -112,13 +114,21 @@ const addTag = (name: string) => {
 };
 ```
 
-The others are `using` declarations, some `enum` declarations, and a JSX
-element as a parameter’s default.
+The others are:
+
+- “using or await using declaration”
+- “TypeScript enum scope or capture”: an `enum` declared inside a nested
+  block, or one with a member computed from the function’s own props or
+  variables
+- “JSX parameter default”: a JSX element or fragment as the default of a
+  whole parameter, like `(icon = <Icon />) => …`
 
 To leave a function uncompiled on purpose, put `'use no memo'` at the top
-of its body. A react-hooks `eslint-disable` comment doesn’t do that with
-the default options, because the compiler checks hooks usage and
-dependencies itself. With `environment.validateHooksUsage` or
+of its body. The plugin doesn’t warn that it was skipped, but
+`reportDiagnostics` still prints any diagnostics the compiler has for it. A
+react-hooks `eslint-disable` comment doesn’t opt a function out with the
+default options, because the compiler checks hooks usage and dependencies
+itself. With `environment.validateHooksUsage` or
 `environment.validateExhaustiveMemoizationDependencies` turned off, a
 comment that disables `react-hooks/exhaustive-deps` or
 `react-hooks/rules-of-hooks` does opt the function out, or fails the build
