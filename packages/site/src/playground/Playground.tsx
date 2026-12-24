@@ -8,6 +8,7 @@ import {
     type ComponentType,
     type CSSProperties,
     type ReactNode,
+    type Ref,
     useId,
     useState,
 } from 'react';
@@ -19,7 +20,13 @@ import frameSheet from './frame.css?sheet';
 import kitThemeSheet from './kit-theme.css?sheet';
 import playgroundSheet from './playground.css?sheet';
 import PropsPanel from './PropsPanel.js';
-import { bindCallbacks, getCode, type RegistryEntry, sanitizeProps } from './registry.js';
+import {
+    bindCallbacks,
+    type ControlValues,
+    getCode,
+    type RegistryEntry,
+    sanitizeProps,
+} from './registry.js';
 import { tokenize } from './tokenize.js';
 
 /**
@@ -45,6 +52,11 @@ type Props = {
     entry: RegistryEntry;
     /** what renders while forked: the code editor and its output */
     forked?: ReactNode;
+    /**
+     * A spec from a share link, once its owner has loaded and checked it. Each
+     * new one replaces the props; Reset still returns to `spec`.
+     */
+    linkedSpec?: NodeSpec | null;
     mode?: PlaygroundMode;
     /**
      * Called with the generated code when the visitor asks to edit it; the
@@ -65,6 +77,9 @@ type Props = {
     previewAside?: ReactNode;
     /** optional inline styles for the live preview canvas (e.g. background colour) */
     previewStyle?: CSSProperties;
+    ref?: Ref<HTMLElement>;
+    /** renders the first of the header’s actions, given the current props */
+    renderCopyLink?: (values: ControlValues) => ReactNode;
     /** the spec to start from: the entry’s example if left out */
     spec?: NodeSpec;
     /** short provenance line shown beside the title (e.g. a source file) */
@@ -83,12 +98,15 @@ export default function Playground({
     colorSwatch,
     entry,
     forked,
+    linkedSpec = null,
     mode = 'spec',
     onEditCode,
     onEditCodeIntent,
     onReset,
     previewAside,
     previewStyle,
+    ref,
+    renderCopyLink,
     spec: initialSpec,
     subtitle,
 }: Props) {
@@ -98,7 +116,17 @@ export default function Playground({
     // bumped when the panel changes a prop the component reads only on mount
     const [revision, setRevision] = useState(0);
     const [events, setEvents] = useState<ReadonlyArray<CallbackEvent>>([]);
+    const [appliedSpec, setAppliedSpec] = useState<NodeSpec | null>(null);
     const isForked = mode === 'forked';
+
+    if (linkedSpec !== appliedSpec) {
+        setAppliedSpec(linkedSpec);
+        if (linkedSpec != null) {
+            setSpec(linkedSpec);
+            setEvents([]);
+            setRevision((count) => count + 1);
+        }
+    }
 
     const sanitized = sanitizeProps(entry, spec.props);
     const code = getCode(entry, sanitized);
@@ -145,6 +173,7 @@ export default function Playground({
             aria-labelledby={titleId}
             className="playground kit-theme"
             data-mode={mode}
+            ref={ref}
         >
             <Style sheet={frameSheet} />
             <Style sheet={kitThemeSheet} />
@@ -159,6 +188,7 @@ export default function Playground({
                     )}
                 </div>
                 <div className="playground-actions">
+                    {renderCopyLink?.(sanitized.values)}
                     {onEditCode == null ? null : (
                         <button
                             className="playground-button"

@@ -187,8 +187,8 @@ export function sanitizeProps(
  * Every reason the props can’t load: a prop the entry doesn’t declare (or
  * one starting with `$`, which the Stage reserves), a value that doesn’t fit
  * its control’s kind, or a callback that isn’t an action. Use it when a spec
- * arrives from outside, such as a share link, and reject the spec if it
- * returns any.
+ * arrives from outside, such as a share link (shareLink.ts), and reject the
+ * spec if it returns any.
  */
 export function validateProps(
     entry: RegistryEntry,

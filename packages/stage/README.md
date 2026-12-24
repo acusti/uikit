@@ -8,11 +8,12 @@ TypeScript with no React dependency; `createStage` returns a store that
 fits React’s `useSyncExternalStore`.
 
 It’s an internal workspace package of this repo, not published to npm. In
-this repo, `packages/site` imports its types for the Playgrounds, and the
-Playground’s component registry calls `isActionSpec` to tell an action from
-a plain prop value. Nothing uses the rest of the runtime yet, because the
-Stage page is switched off (`IS_STAGE_ENABLED` in
-`packages/site/src/router.ts`).
+this repo, `packages/site` uses it for the Playgrounds: its types, its
+`isActionSpec` to tell an action from a plain prop value, and
+`createState`, `serialize` and `deserialize` for their share links, each a
+document of one node with an empty log. Nothing uses the ops, the action
+language or the store yet, because the Stage page is switched off
+(`IS_STAGE_ENABLED` in `packages/site/src/router.ts`).
 
 ## Installation
 
