@@ -1322,4 +1322,38 @@ export function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
         );
         expect(result?.code).toContain('react/compiler-runtime');
     });
+
+    // `++` on a ref or a member inside `??`, `&&`, `||` or a ternary, like
+    // the id counter below, left the component uncompiled (“Cannot declare
+    // variables in a value block”), which failed the build with
+    // panicThreshold set to 'all_errors'. babel-plugin-react-compiler@1.0.0
+    // compiles it, but to the value after the increment, so ids start at 1.
+    // Compiled to the value before it upstream since 0.163.0
+    // (https://github.com/oxc-project/oxc/pull/31039)
+    it('compiles a counter incremented inside ?? to its value before the increment', async () => {
+        const result = await transformCode(
+            `
+import { useRef, useState } from 'react';
+
+type Row = { id: number; text: string };
+
+export function Rows() {
+    const nextId = useRef(0);
+    const [rows, setRows] = useState<Row[]>([]);
+    const add = (text: string, id?: number) => {
+        const row = { id: id ?? nextId.current++, text };
+        setRows((current) => [...current, row]);
+    };
+    return <button onClick={() => add('New')}>{rows.length} rows</button>;
+}
+`,
+            '/src/Rows.tsx',
+        );
+        expect(result?.code).toContain('react/compiler-runtime');
+        // the branch reads the ref, copies that value while incrementing, and
+        // ends on the copy
+        expect(result?.code).toMatch(
+            /id \?\? \((\w+) = nextId\.current, (\w+) = \1\+\+, nextId\.current = \1, \2\)/,
+        );
+    });
 });
