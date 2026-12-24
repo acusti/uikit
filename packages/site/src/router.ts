@@ -65,13 +65,14 @@ export const MAIN_ID = 'main';
 /** what decides whether a navigation can render here: a NavigateEvent’s fields */
 export type NavigationIntent = {
     canIntercept: boolean;
+    currentURL: string;
     destinationURL: string;
     hashChange: boolean;
     hasDownloadRequest: boolean;
     hasFormData: boolean;
+    /** a fragment, a pushState or replaceState, or a traversal between them */
+    isSameDocument: boolean;
     navigationType: NavigationType;
-    /** the current document’s origin */
-    origin: string;
 };
 
 /**
@@ -91,8 +92,18 @@ export function getInterceptedPathname(intent: NavigationIntent): string | null 
     ) {
         return null;
     }
+    const currentURL = new URL(intent.currentURL);
     const url = new URL(intent.destinationURL);
-    if (url.origin !== intent.origin) return null;
+    if (url.origin !== currentURL.origin) return null;
+    // a pushState or replaceState of only the fragment, which hashChange
+    // leaves out: intercepted, it would scroll the page to the top
+    if (
+        intent.isSameDocument &&
+        url.pathname === currentURL.pathname &&
+        url.search === currentURL.search
+    ) {
+        return null;
+    }
     if (
         intent.navigationType !== 'traverse' &&
         matchRoute(url.pathname).kind === 'not-found'
@@ -142,12 +153,13 @@ export function useRoutedPathname(initialPathname: string) {
         const handleNavigate = (event: NavigateEvent) => {
             const pathname = getInterceptedPathname({
                 canIntercept: event.canIntercept,
+                currentURL: window.location.href,
                 destinationURL: event.destination.url,
                 hashChange: event.hashChange,
                 hasDownloadRequest: event.downloadRequest != null,
                 hasFormData: event.formData != null,
+                isSameDocument: event.destination.sameDocument,
                 navigationType: event.navigationType,
-                origin: window.location.origin,
             });
             if (pathname == null) return;
 
