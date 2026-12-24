@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 
 import {
+    type CompilationOutcome,
     type OxcError,
     type ReactCompilerOptions,
     type SourceMap,
@@ -33,7 +34,8 @@ export type Options = {
      * babel-plugin-react-compiler (compilationMode, panicThreshold
      * (defaults to 'none'), target (defaults to '19'), environment, etc.).
      * Set reportDiagnostics to true to have the compiler’s recoverable
-     * diagnostics (e.g. bail-outs) reported as build warnings.
+     * diagnostics (e.g. bail-outs), and the functions it skips without a
+     * diagnostic, reported as build warnings.
      */
     compiler?: ReactCompilerOptions;
 };
@@ -54,6 +56,10 @@ export default function vitePluginReactCompiler(options: Options = {}): Plugin {
         options.exclude ?? defaultExclude,
     );
     const isMemoizing = options.memoize !== false;
+    const isReporting = options.compiler?.reportDiagnostics === true;
+    const reactCompiler: ReactCompilerOptions = isReporting
+        ? { ...options.compiler, reportCompilationOutcomes: true }
+        : (options.compiler ?? {});
     // one entry per module id, replaced whenever the content hash changes;
     // holds the promise so overlapping transforms of identical content
     // (e.g. concurrent client + SSR environments) share a single run
@@ -75,7 +81,7 @@ export default function vitePluginReactCompiler(options: Options = {}): Plugin {
                 const transformed = await transform(filepath, code, {
                     // leave JSX for vite’s own pipeline (refresh, dev runtime)
                     jsx: 'preserve',
-                    reactCompiler: options.compiler ?? {},
+                    reactCompiler,
                     sourcemap: true,
                 });
 
@@ -107,6 +113,17 @@ export default function vitePluginReactCompiler(options: Options = {}): Plugin {
                     }
                 }
 
+                // The compiler skips some functions without a diagnostic, and
+                // only their outcome says so. The other kinds need no
+                // warning: a 'bailout' has a diagnostic, printed above, and
+                // 'optedOut' is deliberate.
+                if (isReporting) {
+                    for (const outcome of transformed.compilationOutcomes ?? []) {
+                        if (outcome.kind !== 'skipped') continue;
+                        this.warn(formatSkip(outcome, code, filepath), outcome.start);
+                    }
+                }
+
                 return { code: transformed.code, map: transformed.map };
             };
 
@@ -130,6 +147,32 @@ export default function vitePluginReactCompiler(options: Options = {}): Plugin {
 // oxc’s message followed by its code frame (when it has one)
 function formatDiagnostic(error: OxcError): string {
     return error.codeframe ? `${error.message}\n${error.codeframe}` : error.message;
+}
+
+// Outcomes come without a code frame, and vite build prints only a warning’s
+// message, so this draws the function’s first line in the style of oxc’s
+// frames. Outcome offsets, unlike label offsets, already index the (utf-16)
+// code string.
+function formatSkip(
+    { reason, start }: CompilationOutcome,
+    code: string,
+    filepath: string,
+): string {
+    const linesBefore = code.slice(0, start).split('\n');
+    const lineNumber = linesBefore.length;
+    const lead = linesBefore[lineNumber - 1];
+    const [rest] = code.slice(start).split(/\r?\n/, 1);
+    const gutter = ' '.repeat(String(lineNumber).length);
+    return [
+        `React Compiler skipped this function: ${reason ?? 'no reason given'}`,
+        '',
+        ` ${gutter} ,-[${filepath}:${lineNumber}:${lead.length + 1}]`,
+        ` ${lineNumber} | ${lead}${rest}`,
+        // tabs stay tabs, so the caret lines up under the function
+        ` ${gutter} : ${lead.replaceAll(/[^\t]/g, ' ')}^`,
+        ` ${gutter} \`----`,
+        '',
+    ].join('\n');
 }
 
 // oxc label offsets are utf-8 byte offsets, but rollup’s pos argument

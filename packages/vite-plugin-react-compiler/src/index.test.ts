@@ -35,6 +35,64 @@ export function Greeting({ name }: { name: string }) {
 }
 `;
 
+// a component for each reason the compiler skips one without a diagnostic,
+// then one that opts out and one that compiles; the multi-byte chars ahead of
+// them make utf-8 byte offsets differ from utf-16 string indexes
+const SILENT_SKIPS = `
+// héllo💜
+import { useState } from 'react';
+
+export function TagInput({ draft }: { draft: string }) {
+    const [tags, setTags] = useState<string[]>([]);
+    const add = (name: string) => {
+        name = name.trim();
+        setTags((current) => [...current, name]);
+    };
+    return <button onClick={() => add(draft)}>{tags.join(', ')}</button>;
+}
+
+export const Total = ({ open }: { open: () => Disposable & { total: number } }) => {
+    using cart = open();
+    return <div>{cart.total}</div>;
+};
+
+export function Status({ isOpen }: { isOpen: boolean }) {
+    if (isOpen) {
+        enum Label {
+            Open = 'open',
+        }
+        return <div>{Label.Open}</div>;
+    }
+    return null;
+}
+
+export function Toolbar({ label }: { label: string }) {
+    const renderIcon = (icon = <i />) => icon;
+    return (
+        <div>
+            {renderIcon()} {label}
+        </div>
+    );
+}
+
+export function Raw({ name }: { name: string }) {
+    'use no memo';
+    return <div>{name}</div>;
+}
+
+export function Greeting({ name }: { name: string }) {
+    return <div>Hello {name}</div>;
+}
+`;
+
+// in the order of the components above
+const SILENT_SKIP_REASONS = [
+    'Nested mutable parameter capture',
+    'using or await using declaration',
+    'TypeScript enum scope or capture',
+    'JSX parameter default',
+];
+
 type TransformResult = null | { code: string; map?: SourceMap };
 
 function createTransformer(options?: Options) {
@@ -190,6 +248,105 @@ describe('vite-plugin-react-compiler', () => {
         expect(warnCalls).toHaveLength(0);
     });
 
+    it('warns about skips the compiler has no diagnostic for when reportDiagnostics is on', async () => {
+        const { errorCalls, transformCode, warnCalls } = createTransformer({
+            compiler: { reportDiagnostics: true },
+        });
+        const result = await transformCode(SILENT_SKIPS, '/src/Skips.tsx');
+        expect(errorCalls).toHaveLength(0);
+        expect(result?.code).toContain('react/compiler-runtime');
+
+        // the skipped components only: neither the opted-out one nor the
+        // compiled one gets a warning
+        expect(warnCalls.map(({ message }) => message.split('\n')[0])).toEqual(
+            SILENT_SKIP_REASONS.map((reason) => expect.stringContaining(reason)),
+        );
+
+        // positioned at the function, as an index into the code string
+        expect(warnCalls.map(({ pos }) => pos)).toEqual(
+            ['function TagInput', '({ open }', 'function Status', 'function Toolbar'].map(
+                (start) => SILENT_SKIPS.indexOf(start),
+            ),
+        );
+        // vite build prints only the message, so it has to carry the location
+        expect(warnCalls[0].message).toContain('/src/Skips.tsx:5:8');
+        expect(warnCalls[0].message).toContain('export function TagInput(');
+        expect(warnCalls[1].message).toContain('/src/Skips.tsx:14:22');
+    });
+
+    it('draws the frame of a silent skip in a tab-indented file with CRLF line endings', async () => {
+        const { transformCode, warnCalls } = createTransformer({
+            compiler: { reportDiagnostics: true },
+        });
+        const source = [
+            // enough lines ahead of the component for a two-digit line number
+            ...Array.from({ length: 9 }, (_, index) => `// ${index + 1}`),
+            'export function createTotal(open: () => Disposable & { total: number }) {',
+            '\tconst Total = () => {',
+            '\t\tusing cart = open();',
+            '\t\treturn <div>{cart.total}</div>;',
+            '\t};',
+            '\treturn Total;',
+            '}',
+        ].join('\r\n');
+        await transformCode(source, '/src/Total.tsx');
+        expect(warnCalls).toEqual([
+            {
+                message: [
+                    'React Compiler skipped this function: using or await using declaration',
+                    '',
+                    '    ,-[/src/Total.tsx:11:16]',
+                    ' 11 | \tconst Total = () => {',
+                    '    : \t              ^',
+                    '    `----',
+                    // ends in a newline, as oxc’s own frames do
+                    '',
+                ].join('\n'),
+                pos: source.indexOf('() => {'),
+            },
+        ]);
+    });
+
+    it('reports each function once in a file with both diagnostics and silent skips', async () => {
+        const { transformCode, warnCalls } = createTransformer({
+            compiler: { reportDiagnostics: true },
+        });
+        const skips = SILENT_SKIPS.slice(
+            SILENT_SKIPS.indexOf('export function TagInput'),
+            SILENT_SKIPS.indexOf('export function Greeting'),
+        );
+        await transformCode(BAILOUTS + skips, '/src/Mixed.tsx');
+        expect(warnCalls.map(({ message }) => message.split('\n')[0])).toEqual([
+            'Cannot access refs during render',
+            expect.stringContaining('Hooks must always be called'),
+            ...SILENT_SKIP_REASONS.map((reason) => expect.stringContaining(reason)),
+        ]);
+    });
+
+    it('stays quiet about silent skips unless reportDiagnostics is on', async () => {
+        const byDefault = createTransformer();
+        await byDefault.transformCode(SILENT_SKIPS, '/src/Skips.tsx');
+        expect(byDefault.warnCalls).toHaveLength(0);
+
+        // the bindings’ own option for returning outcomes doesn’t ask for
+        // warnings
+        const withOutcomes = createTransformer({
+            compiler: { reportCompilationOutcomes: true },
+        });
+        await withOutcomes.transformCode(SILENT_SKIPS, '/src/Skips.tsx');
+        expect(withOutcomes.warnCalls).toHaveLength(0);
+    });
+
+    it('warns about silent skips without failing the build under panicThreshold', async () => {
+        const { errorCalls, transformCode, warnCalls } = createTransformer({
+            compiler: { panicThreshold: 'all_errors', reportDiagnostics: true },
+        });
+        const result = await transformCode(SILENT_SKIPS, '/src/Skips.tsx');
+        expect(result?.code).toContain('react/compiler-runtime');
+        expect(errorCalls).toHaveLength(0);
+        expect(warnCalls).toHaveLength(SILENT_SKIP_REASONS.length);
+    });
+
     // oxc returns some non-fatal diagnostics of its own whether or not
     // reportDiagnostics is on: it doesn’t fully support a namespace that
     // exports a non-const, and plain vite fails the build on one, but this
@@ -224,6 +381,22 @@ describe('vite-plugin-react-compiler', () => {
         await uncached.transformCode(BAILOUTS, '/src/Bailouts.tsx');
         await uncached.transformCode(BAILOUTS, '/src/Bailouts.tsx');
         expect(uncached.warnCalls).toHaveLength(4);
+    });
+
+    it('reports a file’s silent skips once per content when memoizing', async () => {
+        const { transformCode, warnCalls } = createTransformer({
+            compiler: { reportDiagnostics: true },
+        });
+        // overlapping, as concurrent client and SSR builds are, then repeated
+        await Promise.all([
+            transformCode(SILENT_SKIPS, '/src/Skips.tsx'),
+            transformCode(SILENT_SKIPS, '/src/Skips.tsx'),
+        ]);
+        await transformCode(SILENT_SKIPS, '/src/Skips.tsx');
+        expect(warnCalls).toHaveLength(SILENT_SKIP_REASONS.length);
+
+        await transformCode(SILENT_SKIPS.replace('Hello', 'Bonjour'), '/src/Skips.tsx');
+        expect(warnCalls).toHaveLength(SILENT_SKIP_REASONS.length * 2);
     });
 
     it('fails the build on fatal diagnostics instead of warning about them', async () => {
