@@ -297,16 +297,19 @@ ships it. For each bump:
    `node_modules` and in Outlyne (`outlyne/outlyne`, the production app
    using the plugin, with its own plugin options) with the old and new
    bindings. Use the plugin’s `transform()` options plus
-   `reportDiagnostics: true`, in default mode and `compilationMode: 'all'`.
-    - Compare code, diagnostics, `fatal`, and whether each file imports
-      `react/compiler-runtime`, and attribute every change to an upstream
-      commit.
+   `reportDiagnostics: true` and `reportCompilationOutcomes: true`, in
+   default mode and `compilationMode: 'all'`.
+    - Compare code, diagnostics, `fatal` and `compilationOutcomes`, and
+      attribute every change to an upstream commit.
+    - A `skipped` outcome comes with no diagnostic, only a `reason`. When a
+      diagnostic disappears, check that the function is now `compiled`
+      rather than `skipped`.
     - Give a dependency file an id outside `node_modules`, which the
       compiler skips.
     - Run each version in its own child process: a native panic aborts it.
-3. **Check behavior at runtime.** Render each fix’s input and each newly
-   skipped shape in sequence (React 19 on happy-dom) four ways: uncompiled,
-   compiled by each version, and compiled by
+3. **Check behavior at runtime.** Render each fix’s input and each shape
+   newly left uncompiled in sequence (React 19 on happy-dom) four ways:
+   uncompiled, compiled by each version, and compiled by
    babel-plugin-react-compiler@1.0.0. The uncompiled pass has to set
    `reactCompiler: false`, since `transform()` compiles by default.
 4. **Pin what matters** in the plugin’s `src/upstream.test.ts`, one commit
@@ -318,11 +321,11 @@ ships it. For each bump:
       new, with a throwaway Vitest config that aliases
       `oxc-transform-react` to an install of the old version.
     - Promote any `it.fails` the bump fixes to a plain test.
-5. **Decide.** Skip a release whose regressions (code it newly skips or
-   fails without reason, which `panicThreshold` turns into build failures)
-   outweigh its fixes, and wait for the one that fixes them. A regression
-   that ships anyway gets an `it.fails`, an upstream issue and a changeset
-   paragraph.
+5. **Decide.** Skip a release whose regressions (code it newly leaves
+   uncompiled or fails without reason) outweigh its fixes, and wait for the
+   one that fixes them. `panicThreshold` can turn a `bailout` into a build
+   failure, but never a `skipped` outcome. A regression that ships anyway
+   gets an `it.fails`, an upstream issue and a changeset paragraph.
 6. **Write the changeset** for users of the last plugin release: describe
    the change from the bindings version that release shipped, not from a
    skipped one.
