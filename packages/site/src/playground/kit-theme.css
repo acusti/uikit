@@ -46,11 +46,13 @@
  * a trigger filled through Dropdown’s --uktdd-trigger-bg-color (an inline
  * style on the dropdown), read here rather than through Dropdown’s own
  * rule, which needs container style queries too: black or white text,
- * whichever contrasts more. Without contrast-color(), paper and ink.
+ * whichever contrasts more. Without contrast-color(), paper and ink. The
+ * fill can come from a share link, and `background` would load a url() it
+ * held; `background-color` takes only a colour.
  */
 @supports (color: contrast-color(white)) {
     .kit-theme .uktdropdown-trigger {
-        background: var(--uktdd-trigger-bg-color, var(--paper));
+        background-color: var(--uktdd-trigger-bg-color, var(--paper));
         color: contrast-color(var(--uktdd-trigger-bg-color, var(--paper)));
     }
 }
