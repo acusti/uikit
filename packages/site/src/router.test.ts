@@ -20,12 +20,13 @@ const ORIGIN = 'https://uikit.acusti.ca';
 function intent(overrides: Partial<NavigationIntent>): NavigationIntent {
     return {
         canIntercept: true,
+        currentURL: `${ORIGIN}/`,
         destinationURL: `${ORIGIN}/`,
         hasDownloadRequest: false,
         hasFormData: false,
         hashChange: false,
+        isSameDocument: false,
         navigationType: 'push',
-        origin: ORIGIN,
         ...overrides,
     };
 }
@@ -93,6 +94,36 @@ describe('router', () => {
         expect(
             getInterceptedPathname(intent({ destinationURL: 'https://example.com/' })),
         ).toBeNull();
+    });
+
+    // hashChange is false for these, and intercepting one would scroll the page
+    // to the top as the navigation finished
+    it('leaves a pushState or replaceState of only the fragment alone', () => {
+        const page = `${ORIGIN}/packages/dropdown/`;
+        for (const [currentURL, destinationURL] of [
+            [page, `${page}#playground=abc`],
+            [`${page}#playground=abc`, page],
+        ]) {
+            expect(
+                getInterceptedPathname(
+                    intent({
+                        currentURL,
+                        destinationURL,
+                        isSameDocument: true,
+                        navigationType: 'replace',
+                    }),
+                ),
+            ).toBeNull();
+        }
+    });
+
+    it('renders a link to the page showing, without the fragment it has', () => {
+        const page = `${ORIGIN}/packages/dropdown/`;
+        expect(
+            getInterceptedPathname(
+                intent({ currentURL: `${page}#playground=abc`, destinationURL: page }),
+            ),
+        ).toBe('/packages/dropdown/');
     });
 
     it('links a Storybook title to its docs page', () => {
