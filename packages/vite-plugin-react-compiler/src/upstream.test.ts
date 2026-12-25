@@ -1030,13 +1030,15 @@ export function useImpressions(page: string, track: (page: string, id: string) =
         expect(result?.code).not.toContain('react.memo_cache_sentinel');
     });
 
-    // a component or hook in which a nested function’s parameter is both
+    // A component or hook in which a nested function’s parameter is both
     // reassigned and read by a closure, like `rows` in the loader below, is
     // left uncompiled since 0.162.0 with no diagnostic, even with
     // panicThreshold set to 'all_errors'
     // (https://github.com/oxc-project/oxc/pull/29363). Each call to load has
     // its own `rows`, so memoizing load is safe, and 0.158.0 and
-    // babel-plugin-react-compiler@1.0.0 compile it
+    // babel-plugin-react-compiler@1.0.0 compile it. The upstream issue
+    // (https://github.com/oxc-project/oxc/issues/32251) asks to skip only
+    // parameters that a closure writes to, which would still skip this one.
     it.fails('compiles a function returning a promise whose callback reassigns its parameter', async () => {
         const result = await transformCode(
             `
@@ -1057,9 +1059,10 @@ export function LoadAll({ onLoaded }: { onLoaded: (rows: string[]) => void }) {
         expect(result?.code).toContain('react/compiler-runtime');
     });
 
-    // the same skip in the shape a component is likelier to have: an event
+    // The same skip in the shape a component is likelier to have: an event
     // handler that normalizes its parameter and hands it to a state updater.
-    // Copying it to a const compiles
+    // Copying it to a const compiles. The updater only reads `name`, so the
+    // check that the issue above asks for would compile this one.
     it.fails('compiles an event handler that reassigns its parameter before a state updater reads it', async () => {
         const result = await transformCode(
             `
