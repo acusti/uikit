@@ -372,7 +372,7 @@
     },
     "packages/vite-plugin-react-compiler": {
       "name": "@acusti/vite-plugin-react-compiler",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "dependencies": {
         "oxc-transform-react": "0.163.0",
       },
