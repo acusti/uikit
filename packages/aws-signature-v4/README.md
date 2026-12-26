@@ -100,11 +100,12 @@ signed.
 ### Region and service
 
 The region is the `region` option if you pass one. Otherwise it’s the
-`REGION` environment variable, read once when the module is imported, and
-then the region in the URL’s host (`us-west-2` in
-`….appsync-api.us-west-2.amazonaws.com`). `AWS_REGION` isn’t read. If none
-of them gives a region, the request is signed with an empty one and AWS
-rejects it; nothing throws.
+`REGION` environment variable, then the region in the URL’s host
+(`us-west-2` in `….appsync-api.us-west-2.amazonaws.com`), then
+`AWS_REGION`, which Lambda sets. The URL’s region comes before `AWS_REGION`
+because it’s the one the request has to be signed for. Both variables are
+read on each call. If none of them gives a region, the request is signed
+with an empty one and AWS rejects it; nothing throws.
 
 `service` defaults to `'appsync'`. For any other AWS service, pass its
 signing name.

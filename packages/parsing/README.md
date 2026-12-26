@@ -125,9 +125,9 @@ tests][] show many more of the responses it can read.
 `preamble` is the text before the JSON, and `postscript` the text after it,
 each `''` if there is none. Both are cleaned up a little:
 
-- Each is trimmed, and the first line in each that is only a code fence
-  (` ``` ` or ` ```json `, say) is removed. That is usually a fence of the
-  JSON’s own code block.
+- Each is trimmed, and when the JSON is in a code block, that block’s
+  fences (` ```json ` and ` ``` `, say) are removed. Any other code block
+  keeps its fences.
 - A comma that the postscript starts with is dropped, and a postscript with
   no ASCII letter, digit or underscore in it is `''`.
 - A thinking model’s reasoning comes first in the preamble (see
@@ -136,9 +136,7 @@ each `''` if there is none. Both are cleaned up a little:
   the same way.
 
 A second value in the text is left in the postscript, and you can call
-`parseAsJSON` on the postscript to read it. Because of the fence-line
-removal, though, a code block in another language after the JSON loses its
-opening fence, and is then read as JSON:
+`parseAsJSON` on the postscript to read it:
 
 ````ts
 import { parseAsJSON } from '@acusti/parsing';
@@ -148,7 +146,7 @@ const result = parseAsJSON(
 );
 
 result.value; // { name: 'Ann' }
-result.postscript; // 'Or in Python:\n\n{"name": "Bo"}\n```'
+result.postscript; // 'Or in Python:\n```python\n{"name": "Bo"}\n```'
 parseAsJSON(result.postscript).value; // { name: 'Bo' }
 ````
 

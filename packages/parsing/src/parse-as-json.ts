@@ -640,17 +640,33 @@ function parseWholeJSON(text: string) {
 
 const hasTextContent = (text: string) => /\w/.test(text);
 
-// LLMs often demarcate the JSON part of the response with ``` or ```json
-const withoutFenceLine = (text: string) =>
-    text
-        .trim()
-        .replace(/^```(?:[a-z0-9]{1,9})?$/im, '')
-        .trim();
+// LLMs often demarcate the JSON part of the response with ``` or ```json. Only
+// the JSON’s own fences are taken off. Its opening fence is the line that the
+// preamble ends on (with whatever follows it on its line), if it opens a block
+// that the preamble leaves open: a preamble that ends on the closing fence of
+// an earlier block has an even number of fence lines, and keeps them all. Its
+// closing fence is then the first line of the postscript that is a bare fence,
+// with or without text between the JSON and it. A code block elsewhere in
+// either keeps its fences.
+const FENCE_LINE_REGEXP = /^[ \t]*```/gm;
+const OPENING_FENCE_AT_END_REGEXP = /(?:^|\n)[ \t]*```[^`\n]*$/;
+// (left as an empty line, so that text on either side of it stays apart)
+const CLOSING_FENCE_LINE_REGEXP = /^[ \t]*```[ \t]*\r?$/m;
 
-// what follows the JSON is the postscript, less a comma that it starts with,
-// unless it has no content
-const toPostscript = (rest: string) =>
-    hasTextContent(rest) ? withoutFenceLine(rest.replace(/^\s*,/, '')) : '';
+// whether the preamble ends on the JSON’s opening fence
+const isFencedJSON = (preamble: string) =>
+    (preamble.match(FENCE_LINE_REGEXP)?.length ?? 0) % 2 === 1 &&
+    OPENING_FENCE_AT_END_REGEXP.test(preamble);
+
+// what follows the JSON is the postscript, less a comma that it starts with
+// and the JSON’s closing fence, if it was fenced, unless it has no content
+const toPostscript = (rest: string, isFenced: boolean) => {
+    if (!hasTextContent(rest)) return '';
+    const postscript = rest.replace(/^\s*,/, '');
+    return (
+        isFenced ? postscript.replace(CLOSING_FENCE_LINE_REGEXP, '') : postscript
+    ).trim();
+};
 
 const FENCED_CODE_BLOCK_REGEXP =
     /^([ \t]*)```(?:[a-z0-9_-]{1,20})?[ \t]*\n([\s\S]*?)\n\1```[ \t]*$/i;
@@ -1188,7 +1204,12 @@ export function parseAsJSON(text: string): ParsedResult {
         text = text.slice(notStart.length);
     }
     if (hasTextContent(lastPart)) searchPreamble += lastPart;
-    preamble = (reasoning + withoutFenceLine(searchPreamble)).trim();
+    searchPreamble = searchPreamble.trim();
+    const isFenced = isFencedJSON(searchPreamble);
+    if (isFenced) {
+        searchPreamble = searchPreamble.replace(OPENING_FENCE_AT_END_REGEXP, '');
+    }
+    preamble = (reasoning + searchPreamble).trim();
 
     // comments are no part of the JSON: read it without them (a number that a
     // comment follows is whole, as it is before anything else)
@@ -1205,7 +1226,11 @@ export function parseAsJSON(text: string): ParsedResult {
         if (text[0] !== '{' || !NEXT_KEY_REGEXP.test(rest)) {
             const rootValue = parseWholeJSON(text.slice(0, rootEndIndex + 1));
             if (rootValue !== undefined) {
-                return { postscript: toPostscript(rest), preamble, value: rootValue };
+                return {
+                    postscript: toPostscript(rest, isFenced),
+                    preamble,
+                    value: rootValue,
+                };
             }
         }
     } else if (text !== firstText) {
@@ -1558,5 +1583,5 @@ export function parseAsJSON(text: string): ParsedResult {
     }
 
     // what the walk did not read is the postscript
-    return { postscript: toPostscript(text.substring(index)), preamble, value };
+    return { postscript: toPostscript(text.substring(index), isFenced), preamble, value };
 }

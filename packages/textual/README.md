@@ -54,8 +54,7 @@ getNameFromEmail('ada.lovelace@example.com'); // 'Ada Lovelace'
 A letter here is an ASCII letter or digit, or a character from U+00C0 to
 U+017E other than `×` (U+00D7) and `÷` (U+00F7): the letters of Latin-1
 Supplement and Latin Extended-A. Text in other scripts is passed over:
-`capitalize` leaves it as it is, and `getInitials` finds no initials in a
-name of two or more words (for one word, see [Caveats](#caveats)).
+`capitalize` leaves it as it is, and `getInitials` finds no initials in it.
 
 ```ts
 import { capitalize, getInitials } from '@acusti/textual';
@@ -92,10 +91,12 @@ getInitials('martin luther king jr', 4); // 'MLKJ'
 ```
 
 A name with no space in it is read as one word, which gives its capital
-letters A–Z and its digits, cut to `maxLength`. A word with neither gives
-its first letter, uppercased, when it has a letter in the sense of
-[Which letters count](#which-letters-count); for a word with none, see
-[Caveats](#caveats). A name split only by tabs counts as one word too.
+letters A–Z and its digits, cut to `maxLength`. When that gives no letter,
+the word’s first letter in the sense of
+[Which letters count](#which-letters-count) is added, uppercased, in its
+place among the digits, so `getInitials('user123')` returns `'U12'`. A word
+with no such letter gives only its digits, or `''`. A name split only by
+tabs counts as one word too.
 
 ```ts
 import { getInitials } from '@acusti/textual';
@@ -160,8 +161,7 @@ declare const getInitials: (name: string, maxLength?: number) => string;
 ```
 
 Returns the uppercase initials of `name`, or `''` for an empty name or a
-name of two or more words with none (for a single word, see
-[Caveats](#caveats)). See
+name with none. See
 [How getInitials picks initials](#how-getinitials-picks-initials).
 
 - `name`: the name to read. Whitespace around it is ignored.
@@ -183,6 +183,3 @@ Returns a display name made from the part of `email` before the `@`, or
 
 - Each function takes a string and throws a `TypeError` for anything else,
   including `null` and `undefined`.
-- Don’t rely on what `getInitials` returns for a single word with no
-  capital letter A–Z that has digits or no Latin letters (such as
-  `'user123'` or `'Иван'`); it may change in a later version.
