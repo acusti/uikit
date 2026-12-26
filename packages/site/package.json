@@ -36,7 +36,7 @@
         "@lezer/javascript": "^1.5.7",
         "@lezer/xml": "^1.0.6",
         "@oxc-transform-react/binding-wasm32-wasip1": "0.163.0",
-        "@oxvg/wasm": "0.0.10",
+        "@oxvg/wasm": "0.0.11",
         "react": "^19.3",
         "react-dom": "^19.3",
         "sucrase": "^3.35.1"
