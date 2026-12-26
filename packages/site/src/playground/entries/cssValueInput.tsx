@@ -1,6 +1,9 @@
 import CSSValueInput from '@acusti/css-value-input';
 import type { ComponentProps } from 'react';
 
+import EnumField from '../fields/EnumField.js';
+import NumberField from '../fields/NumberField.js';
+import StringField from '../fields/StringField.js';
 import { defineEntry } from '../registry.js';
 import { asString } from './values.js';
 
@@ -40,6 +43,7 @@ const entry = defineEntry<ComponentProps<typeof CSSValueInput>>({
         },
     },
     example: { label: 'Rule weight', min: 0, step: 0.5, value: '3px' },
+    fields: { enum: EnumField, number: NumberField, string: StringField },
     import: {
         exportName: 'default',
         localName: 'CSSValueInput',

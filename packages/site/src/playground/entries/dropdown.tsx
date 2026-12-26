@@ -3,6 +3,8 @@ import type { EventPayload, JsonValue } from '@acusti/uikit-stage';
 import type { ComponentProps } from 'react';
 
 import type { ItemValue } from '../controls.js';
+import ItemsField from '../fields/ItemsField.js';
+import StringField from '../fields/StringField.js';
 import {
     INDENT,
     type JSXElement,
@@ -88,6 +90,7 @@ const entry = defineEntry<ComponentProps<typeof Dropdown>, 'items' | 'trigger'>(
         // shown, and printed, once Searchable is unchecked
         trigger: 'Choose an ink',
     },
+    fields: { items: ItemsField, string: StringField },
     import: { exportName: 'default', localName: 'Dropdown', source: '@acusti/dropdown' },
     packageName: '@acusti/dropdown',
     render: ({ items, trigger, ...values }, callbacks) => {

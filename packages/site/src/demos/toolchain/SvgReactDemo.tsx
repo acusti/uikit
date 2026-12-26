@@ -12,6 +12,10 @@ import examples from 'virtual:svg-react-examples';
 import Highlighted from '../../Highlighted.js';
 import { getContrastInk } from '../../playground/color.js';
 import ColorSwatch from '../../playground/ColorSwatch.js';
+import ColorField from '../../playground/fields/ColorField.js';
+import EnumField from '../../playground/fields/EnumField.js';
+import NumberField from '../../playground/fields/NumberField.js';
+import StringField from '../../playground/fields/StringField.js';
 import Playground from '../../playground/Playground.js';
 import { defineEntry, type RegistryEntry } from '../../playground/registry.js';
 import { getVariantKey, type Variant } from '../../svg/variants.js';
@@ -152,6 +156,12 @@ export function createEntry(example: Named, built: Live): RegistryEntry {
             },
         },
         example: initialProps,
+        fields: {
+            color: ColorField,
+            'css-length': NumberField,
+            enum: EnumField,
+            string: StringField,
+        },
         import: {
             exportName: 'default',
             localName: example.componentName,
@@ -631,7 +641,6 @@ export default function SvgReactDemo() {
             </DemoFrame>
             {playground == null ? null : (
                 <Playground
-                    colorSwatch={ColorSwatch}
                     entry={createEntry(playground.named, playground.live)}
                     key={playground.key}
                     onReset={() => setCanvas(INITIAL_CANVAS)}

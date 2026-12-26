@@ -1,6 +1,6 @@
 import { fromPickerColor, toPickerHex } from './color.js';
 
-export type ColorSwatchProps = {
+type ColorSwatchProps = {
     /** keep transparent / “No Color” on alpha-capable pickers instead of snapping to fallback */
     allowTransparent?: boolean;
     'aria-describedby'?: string;

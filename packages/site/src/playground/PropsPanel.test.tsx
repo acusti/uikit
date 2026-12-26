@@ -5,9 +5,25 @@ import type { JsonValue } from '@acusti/uikit-stage';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import ColorSwatch from './ColorSwatch.js';
 import type { ControlsSchema } from './controls.js';
-import PropsPanel, { formatDate } from './PropsPanel.js';
+import ColorField from './fields/ColorField.js';
+import DateField from './fields/DateField.js';
+import EnumField from './fields/EnumField.js';
+import ItemsField from './fields/ItemsField.js';
+import NumberField from './fields/NumberField.js';
+import StringField from './fields/StringField.js';
+import formatDate from './formatDate.js';
+import PropsPanel from './PropsPanel.js';
+
+const FIELDS = {
+    color: ColorField,
+    'css-length': NumberField,
+    date: DateField,
+    enum: EnumField,
+    items: ItemsField,
+    number: NumberField,
+    string: StringField,
+};
 
 afterEach(() => {
     cleanup();
@@ -30,6 +46,7 @@ describe('PropsPanel', () => {
         render(
             <PropsPanel
                 controls={controls}
+                fields={FIELDS}
                 onChange={vi.fn<(name: string, value: unknown) => void>()}
                 values={{}}
             />,
@@ -43,7 +60,12 @@ describe('PropsPanel', () => {
     it('commits a valid number, and puts back the current value for one it rejects', () => {
         const onChange = vi.fn<(name: string, value: unknown) => void>();
         render(
-            <PropsPanel controls={controls} onChange={onChange} values={{ step: 2 }} />,
+            <PropsPanel
+                controls={controls}
+                fields={FIELDS}
+                onChange={onChange}
+                values={{ step: 2 }}
+            />,
         );
         const field = screen.getByRole('textbox', { name: 'Step' });
         fireEvent.change(field, { target: { value: '3px' } });
@@ -85,8 +107,8 @@ describe('PropsPanel controls', () => {
         const [values, setValues] = useState<Record<string, JsonValue>>(initial);
         return (
             <PropsPanel
-                colorSwatch={ColorSwatch}
                 controls={controls}
+                fields={FIELDS}
                 onChange={(name, value) => {
                     onChange?.(name, value);
                     setValues((current) => {

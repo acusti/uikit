@@ -13,6 +13,7 @@ import { flushSync } from 'react-dom';
 
 import { getPackage } from '../../catalog.js';
 import type { ControlsSchema } from '../../playground/controls.js';
+import NumberField from '../../playground/fields/NumberField.js';
 import PropsPanel from '../../playground/PropsPanel.js';
 import { getPackagePath } from '../../router.js';
 import { DROPDOWN_SCENARIO_ID } from '../ids.js';
@@ -148,6 +149,8 @@ const OUTCOME_TEXT: Readonly<Record<Outcome, string>> = {
     passed: 'passed',
     stopped: 'handled it and returned false',
 };
+
+const FIELDS = { number: NumberField };
 
 export default function KeyboardEventsScenario() {
     const [configs, setConfigs] = useState(START);
@@ -343,6 +346,7 @@ export default function KeyboardEventsScenario() {
                         <PanelSection key={layer} title={`${LAYERS[layer].name} layer`}>
                             <PropsPanel
                                 controls={getControls(layer)}
+                                fields={FIELDS}
                                 onChange={handleChange(layer)}
                                 values={configs[layer]}
                             />

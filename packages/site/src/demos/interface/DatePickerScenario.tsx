@@ -8,7 +8,9 @@ import { useState } from 'react';
 
 import type { ControlsSchema } from '../../playground/controls.js';
 import datePickerEntry from '../../playground/entries/datePicker.js';
-import PropsPanel, { formatDate } from '../../playground/PropsPanel.js';
+import EnumField from '../../playground/fields/EnumField.js';
+import formatDate from '../../playground/formatDate.js';
+import PropsPanel from '../../playground/PropsPanel.js';
 import type { ControlValues } from '../../playground/registry.js';
 import datePickerSheet from './date-picker.css?sheet';
 import Scenario, { PanelSection, ScenarioCode } from './Scenario.js';
@@ -87,6 +89,8 @@ const controls: ControlsSchema = {
         options: MONTH_OPTIONS,
     },
 };
+
+const FIELDS = { enum: EnumField };
 
 type Stay = { dateEnd: null | string; dateStart: null | string };
 
@@ -228,6 +232,7 @@ export default function DatePickerScenario() {
                     <PanelSection title="Props">
                         <PropsPanel
                             controls={controls}
+                            fields={FIELDS}
                             onChange={handleChange}
                             values={values}
                         />

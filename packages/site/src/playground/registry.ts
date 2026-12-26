@@ -22,6 +22,7 @@ import {
     getValueError,
     isDefaultValue,
 } from './controls.js';
+import type { Fields } from './fields/types.js';
 import {
     type JSXElement,
     type JSXModule,
@@ -73,6 +74,8 @@ export type RegistryEntry = {
     controls: ControlsSchema;
     /** the props of the package page’s Playground */
     example: ControlValues;
+    /** the props panel’s field for each kind of control but boolean */
+    fields: Fields;
     /** how the code view imports the component */
     import: ModuleImport;
     /** the npm package the component comes from, e.g. @acusti/dropdown */
@@ -113,6 +116,13 @@ export function createRegistry(entries: ReadonlyArray<RegistryEntry>): Registry 
         for (const name of Object.keys(entry.callbacks)) {
             if (Object.hasOwn(entry.controls, name)) {
                 throw new Error(`${entry.type}.${name} is both a control and a callback`);
+            }
+        }
+        for (const [name, { kind }] of Object.entries(entry.controls)) {
+            if (kind !== 'boolean' && entry.fields[kind] == null) {
+                throw new Error(
+                    `${entry.type}.${name} needs a field for ${kind} controls`,
+                );
             }
         }
         const errors = validateProps(entry, entry.example);
