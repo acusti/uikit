@@ -194,20 +194,24 @@ bun ver # builds, runs the checks, then versions and commits each package
 bun pub # publishes to npm, then pushes the commits and version tags
 ```
 
-`bun ver` needs a clean working tree. It starts with `bun run build` and
-`bun run check`, and versions nothing if either fails. Then every package
-with a pending changeset, and every package that has to follow a
-dependency’s bump, gets its own `Release @acusti/pkg-name 1.2.3` commit,
-dependencies first. The commit’s body lists the first sentence of each
-changeset, so start a changeset with a title. To change your mind before
-publishing, reset the branch to the commit before the releases.
+`bun ver` needs a clean working tree and a branch that isn’t behind its
+upstream. It starts with `bun run build` and `bun run check`, and versions
+nothing if either fails. Then every package with a pending changeset, and
+every package that has to follow a dependency’s bump, gets its own
+`Release @acusti/pkg-name 1.2.3` commit, dependencies first. The commit’s
+body lists the first sentence of each changeset, so start a changeset with
+a title. To change your mind before publishing, reset the branch to the
+commit before the releases.
 
-`bun pub` runs `npm login` first if there is no active npm session (one
-lasts about two hours). It tags each package’s own release commit as
-`@acusti/pkg-name@1.2.3`, even if other commits have landed since. If a
-package fails to publish, nothing is pushed: fix the cause and run
-`bun pub` again to publish the rest. When npm asks for 2FA and there are
-several packages to publish, check its “skip 2FA for 5 minutes” option.
+`bun pub` also stops if the branch is behind its upstream, before it
+publishes anything, since its push would be rejected afterwards. Rebase and
+run `bun run build` before trying again. It runs `npm login` first if there
+is no active npm session (one lasts about two hours). It tags each
+package’s own release commit as `@acusti/pkg-name@1.2.3`, even if other
+commits have landed since. If a package fails to publish, nothing is
+pushed: fix the cause and run `bun pub` again to publish the rest. When npm
+asks for 2FA and there are several packages to publish, check its “skip 2FA
+for 5 minutes” option.
 
 `bun run version` and `bun run publish` do the same as `bun ver` and
 `bun pub`. (`bun publish` is Bun’s own command, which doesn’t run ours.)

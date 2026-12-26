@@ -10,6 +10,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { assertNotBehindUpstream } from './release-upstream.mjs';
+
 if (process.argv.length > 2) {
     console.error('Usage: node ./scripts/release-publish.mjs');
     process.exit(1);
@@ -39,6 +41,25 @@ function ensureNPMSession() {
     if (loginStatus !== 0) process.exit(loginStatus);
 }
 
+// Tags from an earlier run that failed before pushing, whose commits a rebase has
+// since replaced. Tags already on the remote stay where they are.
+function findStrandedTags() {
+    const pushed = new Set(
+        git('ls-remote', '--tags', '--refs', 'origin')
+            .split('\n')
+            .map((line) => line.split('\trefs/tags/')[1]),
+    );
+    const current = new Set(
+        git('ls-files', 'packages/*/package.json')
+            .split('\n')
+            .map((file) => JSON.parse(readFileSync(file, 'utf8')))
+            .map(({ name, version }) => `${name}@${version}`),
+    );
+    return git('tag', '--no-merged', 'HEAD', '--format=%(refname:strip=2)')
+        .split('\n')
+        .filter((tag) => current.has(tag) && !pushed.has(tag));
+}
+
 // the commit that set the package’s version, which isn’t HEAD when several
 // packages are released together or something landed after the release commit
 function findReleaseCommit(tag) {
@@ -63,6 +84,8 @@ function run(command, args, options) {
     return status ?? 1;
 }
 
+// dist has to include the commits that the rebase brings in
+assertNotBehindUpstream('bun run build && bun pub');
 ensureNPMSession();
 
 const reportDir = mkdtempSync(path.join(tmpdir(), 'release-publish-'));
@@ -82,10 +105,9 @@ rmSync(reportDir, { recursive: true });
 
 // Changesets tags HEAD. This runs even if a package failed to publish, since the
 // ones that succeeded are tagged and a second run won’t tag them again.
-const head = git('rev-parse', 'HEAD');
-for (const tag of tags) {
+for (const tag of [...tags, ...findStrandedTags()]) {
     const commit = findReleaseCommit(tag);
-    if (commit === '' || commit === head) continue;
+    if (commit === '' || commit === git('rev-parse', `${tag}^{commit}`)) continue;
     // annotated, since `git push --follow-tags` skips lightweight tags
     git('tag', '--force', '--annotate', '--message', tag, tag, commit);
 }

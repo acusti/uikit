@@ -132,6 +132,13 @@ async function createRepo({ build = 'true', changesets, check = 'true', files = 
 
     return {
         git,
+        // a commit that someone else pushed, which this repo hasn’t fetched
+        landUpstream() {
+            const tip = git('rev-parse', 'origin/main');
+            const commit = git('commit-tree', `${tip}^{tree}`, '-p', tip, '-m', 'Landed');
+            git('push', '--quiet', 'origin', `${commit}:refs/heads/main`);
+            git('update-ref', 'refs/remotes/origin/main', tip);
+        },
         manifestAt: (ref, name) =>
             JSON.parse(git('show', `${ref}:packages/${name}/package.json`)),
         npm: {
@@ -298,6 +305,7 @@ describe.concurrent('release-version', { timeout: 60_000 }, () => {
             (repo) => repo.write('packages/colors/index.js', ''),
         ],
         ['there is nothing to release', { changesets: {} }],
+        ['the branch is behind its upstream', {}, (repo) => repo.landUpstream()],
     ])('changes nothing when %s', async (_, options, prepare) => {
         const repo = await createRepo({
             changesets: { colors: changeset({ colors: 'patch' }, 'Fix') },
@@ -385,5 +393,51 @@ describe.concurrent('release-publish', { timeout: 60_000 }, () => {
         expect(subjectOf(repo, '@test/colors@1.1.0')).toBe('Release @test/colors 1.1.0');
         expect(repo.remoteTags()).toContain('refs/tags/@test/colors@1.1.0');
         expect(repo.remoteTags()).toContain('refs/tags/@test/input@1.1.0');
+    });
+
+    it.each([
+        ['is behind its upstream', (repo) => repo.landUpstream()],
+        ['has no upstream', (repo) => repo.git('branch', '--unset-upstream')],
+        [
+            'can’t fetch its upstream',
+            (repo) => repo.git('remote', 'set-url', 'origin', '/nonexistent'),
+        ],
+    ])('publishes nothing when the branch %s', async (_, prepare) => {
+        const repo = await versioned();
+        repo.npm.set('session');
+        const published = repo.npm.published();
+        prepare(repo);
+
+        expect((await repo.run('release-publish')).status).toBe(1);
+
+        expect(repo.npm.published()).toBe(published);
+        expect(repo.git('tag', '--list')).toBe('');
+    });
+
+    // rebasing rewrites the release commits, including the one the first run tagged
+    it('finishes after a rebase between a failed run and the next', async () => {
+        const repo = await versioned();
+        repo.npm.set('session');
+        repo.npm.set('reject', '@test/colors');
+        expect((await repo.run('release-publish')).status).toBe(1);
+        repo.npm.unset('reject');
+        // a current version’s tag that is already pushed stays put, though it’s on a
+        // commit outside this branch
+        const offBranch = repo.git('commit-tree', 'HEAD^{tree}', '-m', 'Off branch');
+        repo.git('tag', '-a', '-m', 'form', '@test/form@1.0.0', offBranch);
+        repo.git('push', '--quiet', 'origin', 'refs/tags/@test/form@1.0.0');
+        repo.landUpstream();
+        repo.git('pull', '--quiet', '--rebase');
+
+        const { output, status } = await repo.run('release-publish');
+
+        expect(status, output).toBe(0);
+        for (const name of ['colors', 'input']) {
+            const tag = `@test/${name}@1.1.0`;
+            expect(repo.remoteTags()).toContain(`refs/tags/${tag}`);
+            expect(subjectOf(repo, tag)).toBe(`Release @test/${name} 1.1.0`);
+            expect(repo.git('branch', '--contains', tag)).toBe('* main');
+        }
+        expect(subjectOf(repo, '@test/form@1.0.0')).toBe('Off branch');
     });
 });

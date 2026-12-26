@@ -19,6 +19,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { assertNotBehindUpstream } from './release-upstream.mjs';
+
 if (process.argv.length > 2) {
     console.error('Usage: node ./scripts/release-version.mjs');
     process.exit(1);
@@ -129,6 +131,7 @@ function writeChange(file, content) {
 }
 
 assertCleanTree();
+assertNotBehindUpstream('bun ver');
 
 const plan = readReleasePlan();
 const dirs = new Map(
