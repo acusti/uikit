@@ -34,6 +34,15 @@ const dropdown = registry.get('Dropdown')!;
 // which takes longer than the default second when every project runs at once
 const SLOW = { timeout: 5000 };
 
+/**
+ * Fakes the timers typing waits on, and leaves the clock alone. React can
+ * render while they’re faked, and the loop guard needs a clock that moves to
+ * stop an endless loop in what it renders.
+ */
+function fakeTimers() {
+    vi.useFakeTimers({ toFake: ['clearTimeout', 'setTimeout'] });
+}
+
 async function fork() {
     render(<LivePlayground entry={dropdown} />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit code' }));
@@ -128,7 +137,7 @@ describe('LivePlayground', () => {
         it('prefetches the compiler for Compiled on edited code', async () => {
             prefetchCompiler.mockClear();
             await fork();
-            vi.useFakeTimers();
+            fakeTimers();
             await setCode(
                 'export default function Example() {\n    return <p>Hi</p>;\n}\n',
             );
@@ -143,7 +152,7 @@ describe('LivePlayground', () => {
 
     it('compiles the code being edited in the Compiled tab', async () => {
         await fork();
-        vi.useFakeTimers();
+        fakeTimers();
         const source = 'export default function Example() {\n    return <p>Hi</p>;\n}\n';
         await setCode(source);
         await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
@@ -157,7 +166,7 @@ describe('LivePlayground', () => {
 
     it('runs the code once typing has paused for the whole delay', async () => {
         await fork();
-        vi.useFakeTimers();
+        fakeTimers();
         await setCode('export default function Example() {\n    return <p>;\n}\n');
         vi.advanceTimersByTime(DEBOUNCE_MS - 1);
         expect(screen.queryByText(/Syntax error/)).toBeNull();
@@ -176,7 +185,7 @@ describe('LivePlayground', () => {
 
     it('shows an error at its line and keeps the last version that worked', async () => {
         await fork();
-        vi.useFakeTimers();
+        fakeTimers();
         await setCode('export default function Example() {\n    return <p>;\n}\n');
         vi.advanceTimersByTime(DEBOUNCE_MS);
         await vi.waitFor(() =>
@@ -198,7 +207,7 @@ describe('LivePlayground', () => {
         good = 'export default function Example() {\n    return <p>GOOD</p>;\n}\n',
     ) {
         await fork();
-        vi.useFakeTimers();
+        fakeTimers();
         await setCode(good);
         await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
         await vi.waitFor(
@@ -328,10 +337,10 @@ describe('LivePlayground', () => {
         await runAfterGood(
             'export default function Example() {\n    return <p>OK</p>;\n}\n',
         );
-        await screen.findByText('OK', undefined, SLOW);
+        const preview = screen.getByRole('group', { name: 'Dropdown, live' });
+        await within(preview).findByText('OK', undefined, SLOW);
         // click the moment the button is inserted: before React’s passive
         // effects, as a timer set in a layout effect would fire
-        const preview = screen.getByRole('group', { name: 'Dropdown, live' });
         const observer = new MutationObserver(() => {
             const button = preview.querySelector('button');
             if (button == null) return;
@@ -339,7 +348,7 @@ describe('LivePlayground', () => {
             fireEvent.click(button);
         });
         observer.observe(preview, { childList: true, subtree: true });
-        vi.useFakeTimers();
+        fakeTimers();
         await setCode(
             'export default function Example() {\n    return (\n        <button onClick={() => {\n            throw new Error(\'early\');\n        }} type="button">Go</button>\n    );\n}\n',
         );
@@ -355,7 +364,8 @@ describe('LivePlayground', () => {
         await runAfterGood(
             'export default function Example() {\n    return <p>OK</p>;\n}\n',
         );
-        await screen.findByText('OK', undefined, SLOW);
+        const preview = screen.getByRole('group', { name: 'Dropdown, live' });
+        await within(preview).findByText('OK', undefined, SLOW);
         // from the site, not the visitor’s code (evaluate.test covers a
         // message that names a module)
         window.dispatchEvent(new ErrorEvent('error', { error: new Error('elsewhere') }));
