@@ -346,6 +346,7 @@ export default function DropdownScenario() {
                     <PanelSection title="Props">
                         <PropsPanel
                             controls={controls}
+                            fields={{}}
                             onChange={handleChange}
                             values={values}
                         />

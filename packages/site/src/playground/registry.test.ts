@@ -86,6 +86,25 @@ describe('registry', () => {
         };
         expect(() => createRegistry([entry])).toThrow(/both a control and a callback/);
     });
+
+    // a field the entry doesn’t need costs its page the component it imports
+    it.each([...registry])(
+        'gives %s a field for each kind of control it has, and no other',
+        (_type, entry) => {
+            const kinds = new Set<string>(
+                Object.values(entry.controls).map(({ kind }) => kind),
+            );
+            // its checkbox is the panel’s own
+            kinds.delete('boolean');
+            expect(new Set(Object.keys(entry.fields))).toEqual(kinds);
+        },
+    );
+
+    it('refuses an entry whose props panel has no field for one of its controls', () => {
+        expect(() => createRegistry([{ ...dropdown, fields: {} }])).toThrow(
+            /^Dropdown\.\w+ needs a field for (?:items|string) controls$/,
+        );
+    });
 });
 
 describe('sanitizeProps', () => {

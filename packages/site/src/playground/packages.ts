@@ -2,8 +2,8 @@ import { type LazyModule, lazyModule } from '../lazyModule.js';
 
 /**
  * The Playground of each package that has one, in a chunk of its own with
- * its entry, so a package page doesn’t load the entries of the
- * other components
+ * its entry, so a package page loads neither the other components nor the
+ * fields only their props need
  */
 export const playgroundByPackage: Readonly<Partial<Record<string, LazyModule<object>>>> =
     {

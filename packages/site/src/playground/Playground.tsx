@@ -4,17 +4,9 @@
 // between the two; the code is generated from the spec, never parsed back.
 import { Style } from '@acusti/sheets';
 import type { EventPayload, JsonValue, NodeSpec, PropValue } from '@acusti/uikit-stage';
-import {
-    type ComponentType,
-    type CSSProperties,
-    type ReactNode,
-    type Ref,
-    useId,
-    useState,
-} from 'react';
+import { type CSSProperties, type ReactNode, type Ref, useId, useState } from 'react';
 
 import Highlighted from '../Highlighted.js';
-import type { ColorSwatchProps } from './ColorSwatch.js';
 import { getShapeError } from './controls.js';
 import frameSheet from './frame.css?sheet';
 import kitThemeSheet from './kit-theme.css?sheet';
@@ -43,12 +35,6 @@ type CallbackEvent = { id: number; name: string; payload: EventPayload };
 const EVENT_LOG_LENGTH = 4;
 
 type Props = {
-    /**
-     * Native colour-picker swatch, forwarded to PropsPanel. Pages that declare
-     * `kind: 'color'` controls must pass `ColorSwatch` here; injecting it keeps
-     * the picker code out of pages without colour controls (such as `/`).
-     */
-    colorSwatch?: ComponentType<ColorSwatchProps>;
     entry: RegistryEntry;
     /** what renders while forked: the code editor and its output */
     forked?: ReactNode;
@@ -95,7 +81,6 @@ export function createExampleSpec(entry: RegistryEntry, id: string): NodeSpec {
 }
 
 export default function Playground({
-    colorSwatch,
     entry,
     forked,
     linkedSpec = null,
@@ -244,9 +229,9 @@ export default function Playground({
             <div className="playground-panel">
                 <h4 className="playground-label">Props</h4>
                 <PropsPanel
-                    colorSwatch={colorSwatch}
                     controls={entry.controls}
                     disabled={isForked}
+                    fields={entry.fields}
                     onChange={handleChange}
                     values={sanitized.values}
                 />

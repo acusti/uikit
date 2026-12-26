@@ -2,6 +2,7 @@ import { DatePicker } from '@acusti/date-picker';
 import type { EventPayload } from '@acusti/uikit-stage';
 import type { ComponentProps } from 'react';
 
+import DateField from '../fields/DateField.js';
 import { defineEntry } from '../registry.js';
 import { asDate } from './values.js';
 
@@ -58,6 +59,7 @@ const entry = defineEntry<ComponentProps<typeof DatePicker>>({
         isRange: true,
         isTwoUp: true,
     },
+    fields: { date: DateField },
     import: {
         exportName: 'DatePicker',
         localName: 'DatePicker',

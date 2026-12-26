@@ -1,6 +1,9 @@
 import InputText from '@acusti/input-text';
 import type { ComponentProps, FocusEvent } from 'react';
 
+import EnumField from '../fields/EnumField.js';
+import NumberField from '../fields/NumberField.js';
+import StringField from '../fields/StringField.js';
 import { defineEntry } from '../registry.js';
 import { asString } from './values.js';
 
@@ -64,6 +67,7 @@ const entry = defineEntry<ComponentProps<typeof InputText>>({
         initialValue: 'Quarterly ink usage',
         selectTextOnFocus: true,
     },
+    fields: { enum: EnumField, number: NumberField, string: StringField },
     import: {
         exportName: 'default',
         localName: 'InputText',

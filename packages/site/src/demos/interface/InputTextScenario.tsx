@@ -8,6 +8,7 @@ import { type KeyboardEvent, useRef, useState } from 'react';
 
 import type { ControlsSchema } from '../../playground/controls.js';
 import inputTextEntry from '../../playground/entries/inputText.js';
+import NumberField from '../../playground/fields/NumberField.js';
 import PropsPanel from '../../playground/PropsPanel.js';
 import type { ControlValues } from '../../playground/registry.js';
 import inputTextSheet from './input-text.css?sheet';
@@ -40,6 +41,8 @@ const controls: ControlsSchema = {
     },
     selectTextOnFocus: toggle('selectTextOnFocus'),
 };
+
+const FIELDS = { number: NumberField };
 
 const START_NOTES =
     'Printed in four inks: cyan, magenta, yellow and black. Add a line or three, and watch the field grow to fit.';
@@ -131,6 +134,7 @@ export default function InputTextScenario() {
                     <PanelSection title="Props">
                         <PropsPanel
                             controls={controls}
+                            fields={FIELDS}
                             onChange={handleChange}
                             values={values}
                         />

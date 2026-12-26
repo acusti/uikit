@@ -97,13 +97,15 @@ The page links to the README’s `#api-reference` heading, falling back to
   page’s Playground imports, so a page loads only the components it shows;
   `entries.ts` registers them all, for the build and the tests. An entry
   has its controls schema (the props a visitor can change, each with a kind
-  and, where it has them, a default and limits), the callbacks that can
-  carry actions and the JSON payload each hands one. `sanitizeProps` drops
-  every prop an entry doesn’t declare, and any value its component can’t
-  take (`getShapeError`, such as the wrong JSON type, a date that doesn’t
-  parse or an enum value outside its options), before a spec renders. What
-  the visitor enters goes through only that. `validateProps` and
-  `validateNode` also hold each value to its control’s format and limits
+  and, where it has them, a default and limits), the props panel’s field
+  for each of those kinds but boolean (`fields/`, imported one by one, so a
+  page loads no field it doesn’t show), the callbacks that can carry
+  actions and the JSON payload each hands one. `sanitizeProps` drops every
+  prop an entry doesn’t declare, and any value its component can’t take
+  (`getShapeError`, such as the wrong JSON type, a date that doesn’t parse
+  or an enum value outside its options), before a spec renders. What the
+  visitor enters goes through only that. `validateProps` and `validateNode`
+  also hold each value to its control’s format and limits
   (`getValueError`), and list reserved names, unknown types and children,
   for a share link’s loader to reject a spec with. The code view is printed
   by `jsx.ts` and leaves out props equal to their defaults.
