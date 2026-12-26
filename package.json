@@ -45,10 +45,12 @@
         "lint": "oxlint -c ./.oxlintrc.json --type-aware ./packages/*/src ./packages/parsing/scripts ./packages/site/scripts ./packages/site/vite.config.js ./packages/site/e2e ./packages/sheets/e2e ./scripts vitest.config.js vitest.setup.js vite.config.base.js",
         "lintfix": "oxlint -c ./.oxlintrc.json --type-aware --fix-dangerously ./packages/*/src ./packages/parsing/scripts ./packages/site/scripts ./packages/site/vite.config.js ./packages/site/e2e ./packages/sheets/e2e ./scripts vitest.config.js vitest.setup.js vite.config.base.js",
         "lockfile:commits": "bun scripts/lockfile-commits.mjs",
-        "publish": "bun changeset publish && git push --follow-tags",
+        "pub": "node ./scripts/release-publish.mjs",
+        "publish": "bun run pub",
         "test": "vitest",
         "tsc": "bun run --workspaces --parallel tsc",
-        "version": "bun changeset version && bun install"
+        "ver": "node ./scripts/release-version.mjs",
+        "version": "bun run ver"
     },
     "dependencies": {
         "@changesets/cli": "^3"

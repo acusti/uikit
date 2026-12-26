@@ -190,47 +190,50 @@ updates) is:
 When you are ready to do a release:
 
 ```bash
-bun run build   # uses the repo’s workspace runner to build packages in dependency order
-bun run check   # runs typecheck, lint, format check & tests and lists every check that failed
-bun run version # runs changeset version & bun i (to update bun.lock with version bump)
+bun ver # builds, runs the checks, then versions and commits each package
+bun pub # publishes to npm, then pushes the commits and version tags
 ```
 
-Next, commit the version updates. It’s best to handle a single release at a
-time so that we get a single release commit tagged with that package’s
-version number. For the commit message, use
-`Release @acusti/pkg-name 1.2.3`.
+`bun ver` needs a clean working tree. It starts with `bun run build` and
+`bun run check`, and versions nothing if either fails. Then every package
+with a pending changeset, and every package that has to follow a
+dependency’s bump, gets its own `Release @acusti/pkg-name 1.2.3` commit,
+dependencies first. The commit’s body lists the first sentence of each
+changeset, so start a changeset with a title. To change your mind before
+publishing, reset the branch to the commit before the releases.
 
-Then, to publish the new version to npm and push up the version’s git tag,
-run:
+`bun pub` runs `npm login` first if there is no active npm session (one
+lasts about two hours). It tags each package’s own release commit as
+`@acusti/pkg-name@1.2.3`, even if other commits have landed since. If a
+package fails to publish, nothing is pushed: fix the cause and run
+`bun pub` again to publish the rest. When npm asks for 2FA and there are
+several packages to publish, check its “skip 2FA for 5 minutes” option.
 
-```bash
-bun run publish
-```
+`bun run version` and `bun run publish` do the same as `bun ver` and
+`bun pub`. (`bun publish` is Bun’s own command, which doesn’t run ours.)
 
 ### Prereleases (for alpha, can substitute for beta or rc)
 
 To ship a prerelease instead of a stable version, enter changesets’
 prerelease (`pre`) mode first — from `main`, once every changeset file
-(`.changeset/*.md`) you want in the release has merged there.
-`bun changeset version` (below) consumes all pending changeset files at
-once, so anything still on an unmerged branch won’t be included.
+(`.changeset/*.md`) you want in the release has merged there. `bun ver`
+(below) consumes all pending changeset files at once, so anything still on
+an unmerged branch won’t be included.
 
 ```bash
 bun changeset pre enter alpha  # writes .changeset/pre.json — commit it
-bun changeset version          # applies pending changesets, e.g. → 1.0.0-alpha.0
-bun run build
-bun run publish                # in pre mode, auto-publishes to the alpha dist-tag
+bun ver                        # applies pending changesets, e.g. → 1.0.0-alpha.0
+bun pub                        # in pre mode, auto-publishes to the alpha dist-tag
 ```
 
-Iterate by adding changesets and re-running `bun changeset version` (→
+Iterate by adding changesets and repeating those last two commands (→
 `1.0.0-alpha.1`, `…alpha.2`). To graduate to a stable release, exit
 prerelease mode, then version and publish as usual:
 
 ```bash
-bun changeset pre exit
-bun changeset version           # drops the suffix, e.g. → 1.0.0
-bun run build
-bun run publish
+bun changeset pre exit          # updates .changeset/pre.json — commit it
+bun ver                         # drops the suffix, e.g. → 1.0.0
+bun pub
 ```
 
 Three things worth knowing:
