@@ -619,6 +619,26 @@ when it flips. For other offsets, set `translate` on `.uktdropdown-body`,
 but not on a dropdown with submenus: a `translate` makes the body their
 containing block, which clips them.
 
+The body is anchored to the trigger, or in a `Menubar` to a labelled menu’s
+title. To anchor it to something else, name that element and point the body
+at it. This lines the body up with the label. `anchor-scope` keeps each
+dropdown with the class to its own label, and the child selectors leave a
+dropdown nested in the body alone:
+
+```css
+.my-dropdown.uktdropdown {
+    anchor-scope: all;
+}
+
+.my-dropdown > .uktdropdown-label {
+    anchor-name: --my-field;
+}
+
+.my-dropdown > .uktdropdown-body {
+    position-anchor: --my-field;
+}
+```
+
 Submenus open beside their parent item, top-aligned, and flip to the other
 side when they don’t fit. When they’re too tall to fit beside it, they fill
 the viewport height on one side and scroll, rather than covering the parent

@@ -135,22 +135,16 @@
     }
 }
 
-/* the body’s anchor: the first child, the trigger. :where() keeps these at
-   zero specificity, so a consumer’s own anchor-name rule wins (or, at zero
-   specificity too, wins if it comes later); between themselves, the later
-   rule wins */
-:where(.uktdropdown > :first-child) {
-    anchor-name: --uktdd-anchor;
-}
+/* The body’s anchor: the trigger, or with a label, the trigger inside it, so
+   the body lines up with the trigger rather than with the label’s text
+   (except for a labelled Menubar title: see .uktmenubar).
 
-/* with a label, the trigger inside it is the anchor, so the body lines up
-   with the trigger rather than with the label’s text (except for a
-   labelled Menubar title: see .uktmenubar) */
-:where(.uktdropdown > .uktdropdown-label:first-child) {
-    anchor-name: none;
-}
-
-:where(.uktdropdown > .uktdropdown-label:first-child > :last-child) {
+   The class is doubled because a reset on the trigger (all: unset) clears
+   anchor-name too, and without it the body has nothing to be placed against.
+   A consumer picks another anchor with position-anchor on the body, which
+   these rules don’t touch. */
+.uktdropdown.uktdropdown > :where(:first-child:not(.uktdropdown-label)),
+.uktdropdown.uktdropdown > :where(.uktdropdown-label:first-child) > :where(:last-child) {
     anchor-name: --uktdd-anchor;
 }
 
@@ -551,10 +545,8 @@ div.uktdropdown-body {
        (a searchable member’s trigger) is void, so it matches :empty too,
        and it stays the anchor. */
     :where(&)
-        :where(
-            .uktdropdown
-                > .uktdropdown-label:first-child:has(> button.uktdropdown-trigger:empty)
-        ) {
+        .uktdropdown.uktdropdown
+        > :where(.uktdropdown-label:first-child:has(> button.uktdropdown-trigger:empty)) {
         anchor-name: --uktdd-anchor;
 
         > :where(:last-child) {
