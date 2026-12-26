@@ -12,9 +12,21 @@ const LOOP_BUDGET_MS = 1000;
 /** the parameter the guard is passed to the visitor’s module as */
 export const LOOP_GUARD_NAME = '__liveLoopGuard';
 
-// reading the clock on every iteration would slow a long loop that does end,
-// so it’s read once per this many
-const CHECK_EVERY = 1024;
+// Reading the clock takes many times as long as a short turn, so a loop of
+// them reads it less and less often, down to once in MAX_TURNS_PER_CHECK.
+// That’s also how many turns can pass unseen when a fast loop turns slow, so
+// it’s kept small: turns of 10 ms can overrun the budget by 0.6 s.
+const MAX_TURNS_PER_CHECK = 64;
+
+/** the time between two readings past which the next turn reads the clock too */
+const SLOW_CHECK_MS = 1;
+
+// The most that the time between two readings counts towards the budget. The
+// guard can’t tell a slow turn from slow work between two loops, and one
+// such call shouldn’t get a short loop stopped. The cost: a loop whose turns
+// each take longer than this is stopped after LOOP_BUDGET_MS / MAX_COUNTED_MS
+// of them, however long they are.
+const MAX_COUNTED_MS = 250;
 
 export class LoopLimitError extends Error {
     override name = 'LoopLimitError';
@@ -38,24 +50,41 @@ export class LoopLimitError extends Error {
  *    and that render’s loops should run.
  */
 export function createLoopGuard() {
-    let runStart: number | null = null;
-    let iterations = 0;
+    // when the clock was last read in this run, or null between runs
+    let lastCheck: number | null = null;
+    let spent = 0;
+    let turnsPerCheck = 1;
+    let turnsLeft = 1;
     let stopped = false;
 
     return function loopGuard() {
         if (stopped) throw createError();
-        if (runStart == null) {
-            runStart = performance.now();
-            iterations = 0;
+        if (lastCheck == null) {
+            lastCheck = performance.now();
+            spent = 0;
+            turnsPerCheck = 1;
+            turnsLeft = 1;
             queueTask(() => {
-                runStart = null;
+                lastCheck = null;
             });
+            return;
         }
-        iterations += 1;
-        if (iterations % CHECK_EVERY !== 0) return;
-        if (performance.now() - runStart <= LOOP_BUDGET_MS) return;
+        turnsLeft -= 1;
+        if (turnsLeft > 0) return;
+        const now = performance.now();
+        const elapsed = now - lastCheck;
+        spent += Math.min(elapsed, MAX_COUNTED_MS);
+        if (spent < LOOP_BUDGET_MS) {
+            turnsPerCheck =
+                elapsed > SLOW_CHECK_MS
+                    ? 1
+                    : Math.min(turnsPerCheck * 2, MAX_TURNS_PER_CHECK);
+            turnsLeft = turnsPerCheck;
+            lastCheck = now;
+            return;
+        }
         stopped = true;
-        runStart = null;
+        lastCheck = null;
         queueMicrotask(() => {
             stopped = false;
         });
