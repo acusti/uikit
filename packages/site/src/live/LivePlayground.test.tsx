@@ -24,6 +24,7 @@ vi.mock(import('./compiler.js'), () => ({ compile, prefetchCompiler }));
 afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     // the console spies, even when a test fails before restoring them
     vi.restoreAllMocks();
 });
@@ -165,22 +166,24 @@ describe('LivePlayground', () => {
     });
 
     it('runs the code once typing has paused for the whole delay', async () => {
+        const runs: Array<string> = [];
+        // the code calls this as it’s evaluated, so there’s no render to wait for
+        vi.stubGlobal('recordRun', (name: string) => runs.push(name));
         await fork();
         fakeTimers();
-        await setCode('export default function Example() {\n    return <p>;\n}\n');
+        await setCode("recordRun('first');\nexport default () => <p>Hello</p>;\n");
         vi.advanceTimersByTime(DEBOUNCE_MS - 1);
-        expect(screen.queryByText(/Syntax error/)).toBeNull();
-        // more typing restarts the wait: the broken code above never runs
-        await setCode('export default function Example() {\n    return <p>Hi</p>;\n}\n');
+        // more typing restarts the wait: the code above never runs
+        await setCode("recordRun('second');\nexport default () => <p>Hi</p>;\n");
         vi.advanceTimersByTime(DEBOUNCE_MS - 1);
-        expect(screen.queryByText(/Syntax error/)).toBeNull();
+        expect(runs).toEqual([]);
         vi.advanceTimersByTime(1);
+        expect(runs).toEqual(['second']);
         await vi.waitFor(() =>
             expect(
                 screen.getByRole('group', { name: 'Dropdown, live' }).textContent,
             ).toBe('Hi'),
         );
-        expect(screen.queryByText(/Syntax error/)).toBeNull();
     });
 
     it('shows an error at its line and keeps the last version that worked', async () => {
