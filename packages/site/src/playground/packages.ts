@@ -1,19 +1,26 @@
-import { lazyModule } from '../lazyModule.js';
+import { type LazyModule, lazyModule } from '../lazyModule.js';
 
 /**
- * the packages whose components entries.tsx registers, kept apart from it so
- * a page can tell whether it has Playgrounds without loading the registry
- * and the components themselves
+ * The Playground of each package that has one, in a chunk of its own with
+ * its entry, so a package page doesn’t load the entries of the
+ * other components
  */
-export const PLAYGROUND_PACKAGES: ReadonlySet<string> = new Set([
-    '@acusti/css-value-input',
-    '@acusti/date-picker',
-    '@acusti/dropdown',
-    '@acusti/input-text',
-]);
-
-/** a package page’s Playgrounds, in a chunk with the registry and the components */
-export const PackagePlaygrounds = lazyModule(
-    'src/playground/PackagePlaygrounds.tsx',
-    () => import('./PackagePlaygrounds.js'),
-);
+export const playgroundByPackage: Readonly<Partial<Record<string, LazyModule<object>>>> =
+    {
+        '@acusti/css-value-input': lazyModule(
+            'src/playground/pages/CSSValueInputPlayground.tsx',
+            () => import('./pages/CSSValueInputPlayground.js'),
+        ),
+        '@acusti/date-picker': lazyModule(
+            'src/playground/pages/DatePickerPlayground.tsx',
+            () => import('./pages/DatePickerPlayground.js'),
+        ),
+        '@acusti/dropdown': lazyModule(
+            'src/playground/pages/DropdownPlayground.tsx',
+            () => import('./pages/DropdownPlayground.js'),
+        ),
+        '@acusti/input-text': lazyModule(
+            'src/playground/pages/InputTextPlayground.tsx',
+            () => import('./pages/InputTextPlayground.js'),
+        ),
+    };

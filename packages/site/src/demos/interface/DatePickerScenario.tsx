@@ -7,7 +7,7 @@ import type { JsonValue } from '@acusti/uikit-stage';
 import { useState } from 'react';
 
 import type { ControlsSchema } from '../../playground/controls.js';
-import { registry } from '../../playground/entries.js';
+import datePickerEntry from '../../playground/entries/datePicker.js';
 import PropsPanel, { formatDate } from '../../playground/PropsPanel.js';
 import type { ControlValues } from '../../playground/registry.js';
 import datePickerSheet from './date-picker.css?sheet';
@@ -52,7 +52,7 @@ type Locale = keyof typeof LOCALES;
 const isLocale = (value: JsonValue | undefined): value is Locale =>
     typeof value === 'string' && Object.hasOwn(LOCALES, value);
 
-const datePickerControls = registry.get('DatePicker')!.controls;
+const datePickerControls = datePickerEntry.controls;
 const controls: ControlsSchema = {
     // the Playground’s controls for these, on by default here
     isRange: {
