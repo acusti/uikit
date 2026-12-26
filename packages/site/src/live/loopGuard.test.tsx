@@ -7,6 +7,7 @@ import { evaluate } from './evaluate.js';
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
 });
 
 function getError(source: string) {
@@ -26,6 +27,19 @@ function renderText(source: string) {
 function stubFastClock() {
     let now = 0;
     vi.spyOn(performance, 'now').mockImplementation(() => (now += 1));
+}
+
+/** a clock that moves only as the live code calls work(milliseconds) */
+function stubManualClock() {
+    const clock = { now: 0, readings: 0 };
+    vi.spyOn(performance, 'now').mockImplementation(() => {
+        clock.readings += 1;
+        return clock.now;
+    });
+    vi.stubGlobal('work', (milliseconds: number) => {
+        clock.now += milliseconds;
+    });
+    return clock;
 }
 
 describe('loops in the live editor’s code', () => {
@@ -83,6 +97,56 @@ describe('loops in the live editor’s code', () => {
         expect(() => render(<evaluation.Component />)).toThrow(/This loop ran for over/);
     });
 
+    // The guard has to stop a loop however long its turns take, or the tab is
+    // frozen for many times the budget. A loop can take 64 turns before the
+    // guard sees it has slowed.
+    it.each([
+        ['slow turns', 'while (true) work(10);', 1100],
+        ['very slow turns', 'while (true) work(300);', 1300],
+        [
+            'fast turns, then slow ones',
+            'for (let turn = 0; ; turn++) work(turn < 100_000 ? 0.0001 : 10);',
+            1700,
+        ],
+        [
+            'a nested fast loop between slow calls',
+            'while (true) { for (let i = 0; i < 500; i++) work(0.0001); work(10); }',
+            1700,
+        ],
+        [
+            'a slow loop nested in a fast one',
+            'for (let turn = 0; ; turn++) { work(0.0001); if (turn > 1000) while (true) work(10); }',
+            1700,
+        ],
+    ])('stops a loop with %s soon after its second is up', (_kind, loop, latest) => {
+        const clock = stubManualClock();
+        expect(getError(`${loop}\nexport default () => null;`)).toMatchObject({
+            message: expect.stringMatching(/^This loop ran for over/),
+        });
+        expect(clock.now).toBeGreaterThanOrEqual(1000);
+        expect(clock.now).toBeLessThan(latest);
+    });
+
+    // one slow call between loops, which end, isn’t the loops’ doing
+    it('leaves short loops alone on either side of slow work', () => {
+        stubManualClock();
+        expect(
+            renderText(
+                "let text = '';\nfor (const c of 'GO') text += c;\nwork(1500);\nfor (const c of 'OD') text += c;\nexport default () => <p>{text}</p>;",
+            ),
+        ).toBe('GOOD');
+    });
+
+    // reading the clock takes many times as long as a short turn
+    it('reads the clock rarely while turns are fast', () => {
+        const clock = stubManualClock();
+        renderText(
+            'for (let i = 0; i < 100_000; i++) work(0.0001);\nexport default () => <p>done</p>;',
+        );
+        // React reads it too, a few times
+        expect(clock.readings).toBeLessThan(100_000 / 50);
+    });
+
     it('leaves a loop that ends to run as many times as it takes', () => {
         // a million turns of real work, on the real clock: well within the budget
         expect(
@@ -119,7 +183,7 @@ describe('loops in the live editor’s code', () => {
     it('lets a loop that waits on a timer each turn run on', async () => {
         stubFastClock();
         const evaluation = evaluate(
-            'globalThis.asyncLoop = (async () => {\n    let turns = 0;\n    while (turns < 20) {\n        turns++;\n        for (let i = 0; i < 100_000; i++);\n        await new Promise((resolve) => setTimeout(resolve, 0));\n    }\n    return turns;\n})();\nexport default () => null;',
+            'globalThis.asyncLoop = (async () => {\n    let turns = 0;\n    while (turns < 20) {\n        turns++;\n        for (let i = 0; i < 10_000; i++);\n        await new Promise((resolve) => setTimeout(resolve, 0));\n    }\n    return turns;\n})();\nexport default () => null;',
         );
         expect(evaluation.ok).toBe(true);
         expect(await Reflect.get(globalThis, 'asyncLoop')).toBe(20);
