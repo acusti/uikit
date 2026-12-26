@@ -442,6 +442,47 @@ function RootDropdown({
           ? 0
           : -1;
     const inputElementRef = useRef<HTMLInputElement | null>(null);
+    // A searchable dropdown with no custom trigger renders its own input,
+    // which takes its text from valueLabel. A custom trigger’s input is the
+    // consumer’s to fill, so this only ever writes to the generated one.
+    const hasGeneratedInput = isSearchable && !isValidElement(trigger);
+    // The value and label last applied to the input (by defaultValue on
+    // mount). A layout effect runs again when a <Suspense> boundary shows its
+    // content after its fallback, so comparing against this, not running on
+    // every effect run, keeps such a re-run from overwriting what was typed
+    // since. The label stays undefined while unresolved, so that an item
+    // that renders later with no text still counts as a change.
+    const appliedValueRef = useRef({ identity: valueIdentity, label: valueLabel });
+
+    // When the value or its label changes (a new value from the parent, even
+    // one with the same label, or a label that resolves once its item
+    // renders), the generated input shows the label, replacing any text that
+    // was typed or picked since, the way a native <select> follows its value.
+    // Any other re-render leaves the input’s text alone. A layout effect, so
+    // the input shows the new label in the same commit as the render that
+    // sets it.
+    useLayoutEffect(() => {
+        const applied = appliedValueRef.current;
+        if (applied.identity === valueIdentity && applied.label === valueLabel) return;
+        appliedValueRef.current = { identity: valueIdentity, label: valueLabel };
+        const inputElement = inputElementRef.current;
+        if (!hasGeneratedInput || !inputElement) return;
+        const inputText = valueLabel ?? '';
+        // Writing a value the input already has moves the caret to the end
+        // and ends an IME composition in Safari, so skip it
+        if (inputElement.value === inputText) return;
+        // A pick leaves the focused input’s text selected, so that typing
+        // replaces it; keep it that way when the parent’s label for the
+        // picked value differs from the item’s text
+        const isAllSelected =
+            inputElement.ownerDocument.activeElement === inputElement &&
+            inputElement.value.length > 0 &&
+            inputElement.selectionStart === 0 &&
+            inputElement.selectionEnd === inputElement.value.length;
+        inputElement.value = inputText;
+        if (isAllSelected) inputElement.select();
+    }, [hasGeneratedInput, valueIdentity, valueLabel]);
+
     // Whether the consumer authors aria-selected in the body themselves, in
     // which case this component’s aria-selected fill-ins stand down (set per
     // open in handleBodyRef)
