@@ -74,11 +74,11 @@ The page links to the README’s `#api-reference` heading, falling back to
   `dist/client/<path>/index.html` (and `404.html`). On the client, the
   Navigation API turns same-site link clicks into React transitions; a
   browser without it loads each prerendered page in full.
-- **Code splitting**: each bespoke demo, and a package page’s Playgrounds,
-  is a `lazyModule` (`src/lazyModule.tsx`) in a chunk of its own, so the
-  entry every page loads holds the shell, React and the catalog. The
-  prerender lists a page’s chunks as module preloads, and hydration waits
-  for them with the prerendered HTML on screen (no Suspense boundary, so no
+- **Code splitting**: each bespoke demo, and each package’s Playground, is
+  a `lazyModule` (`src/lazyModule.tsx`) in a chunk of its own, so the entry
+  every page loads holds the shell, React and the catalog. The prerender
+  lists a page’s chunks as module preloads, and hydration waits for them
+  with the prerendered HTML on screen (no Suspense boundary, so no
   fallback). A chunk that fails to load reloads the page on a client
   navigation, and shows a note on a page’s first load.
 - **Performance budget**: `scripts/budget.mjs` sets gzipped limits for the
@@ -93,18 +93,20 @@ The page links to the README’s `#api-reference` heading, falling back to
   its package page with a props panel and generated code. An instance is a
   `NodeSpec` from `@acusti/uikit-stage`, so it can move to the Stage (a
   `/stage/` editor, off until `IS_STAGE_ENABLED` in `src/router.ts` is
-  turned on). `entries.tsx` registers each component: its controls schema
-  (the props a visitor can change, each with a kind and, where it has them,
-  a default and limits), the callbacks that can carry actions and the JSON
-  payload each hands one. `sanitizeProps` drops every prop an entry doesn’t
-  declare, and any value its component can’t take (`getShapeError`, such as
-  the wrong JSON type, a date that doesn’t parse or an enum value outside
-  its options), before a spec renders. What the visitor enters goes through
-  only that. `validateProps` and `validateNode` also hold each value to its
-  control’s format and limits (`getValueError`), and list reserved names,
-  unknown types and children, for a share link’s loader to reject a spec
-  with. The code view is printed by `jsx.ts` and leaves out props equal to
-  their defaults.
+  turned on). Each component has an entry (`entries/`), which its own
+  page’s Playground imports, so a page loads only the components it shows;
+  `entries.ts` registers them all, for the build and the tests. An entry
+  has its controls schema (the props a visitor can change, each with a kind
+  and, where it has them, a default and limits), the callbacks that can
+  carry actions and the JSON payload each hands one. `sanitizeProps` drops
+  every prop an entry doesn’t declare, and any value its component can’t
+  take (`getShapeError`, such as the wrong JSON type, a date that doesn’t
+  parse or an enum value outside its options), before a spec renders. What
+  the visitor enters goes through only that. `validateProps` and
+  `validateNode` also hold each value to its control’s format and limits
+  (`getValueError`), and list reserved names, unknown types and children,
+  for a share link’s loader to reject a spec with. The code view is printed
+  by `jsx.ts` and leaves out props equal to their defaults.
 - **Share links**: “Copy link” puts a Playground’s props in the URL’s
   fragment (`#playground=…`) and says so in a popup, a `Dropdown`
   (`src/live/CopyLink.tsx`). The link is a Stage document of one node
@@ -121,8 +123,8 @@ The page links to the README’s `#api-reference` heading, falling back to
   sits in `DemoFrame` with a stage beside a panel (`Scenario.tsx`), under
   `.kit-theme`, which themes the kit’s components inside it as in a
   Playground (`playground/kit-theme.css`). Most take their toggles from the
-  Playground’s `PropsPanel` and the registry’s controls; the
-  css-value-input scenario’s panel is its own row of CSSValueInputs.
+  Playground’s `PropsPanel` and their entry’s controls; the css-value-input
+  scenario’s panel is its own row of CSSValueInputs.
 - **Link previews**: `App.tsx` renders each page’s `og:` and `twitter:`
   meta tags from `src/og.ts`, which describes each page’s preview card and
   its alt text. The build draws those cards as 1200×630 PNGs in

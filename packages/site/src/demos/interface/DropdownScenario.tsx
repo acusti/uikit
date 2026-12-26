@@ -16,7 +16,7 @@ import {
 } from 'react';
 
 import type { ControlsSchema } from '../../playground/controls.js';
-import { registry } from '../../playground/entries.js';
+import { dropdownControls } from '../../playground/entries/dropdownControls.js';
 import PropsPanel from '../../playground/PropsPanel.js';
 import type { ControlValues } from '../../playground/registry.js';
 import { DROPDOWN_SCENARIO_ID } from '../ids.js';
@@ -48,11 +48,15 @@ const CITIES: ReadonlyArray<{ label: string; value: string }> = [
     { label: 'Honolulu', value: 'Pacific/Honolulu' },
 ];
 
-const TOGGLES = ['isSearchable', 'allowCreate', 'keepOpenOnSubmit', 'openOnHover'];
+const TOGGLES = [
+    'isSearchable',
+    'allowCreate',
+    'keepOpenOnSubmit',
+    'openOnHover',
+] as const;
 
-// the props panel’s own controls for these props, from the registry, with
-// descriptions for this scenario
-const dropdownControls = registry.get('Dropdown')!.controls;
+// the Playground’s own controls for these props, with descriptions for this
+// scenario
 const controls: ControlsSchema = {
     ...Object.fromEntries(TOGGLES.map((name) => [name, dropdownControls[name]])),
     allowCreate: {

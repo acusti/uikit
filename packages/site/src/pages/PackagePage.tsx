@@ -14,7 +14,7 @@ import {
     type Package,
 } from '../catalog.js';
 import { getDemosForPackage } from '../demos/index.js';
-import { PackagePlaygrounds, PLAYGROUND_PACKAGES } from '../playground/packages.js';
+import { playgroundByPackage } from '../playground/packages.js';
 import { getPackagePath, getStorybookDocsPath } from '../router.js';
 import Shape from '../shapes/Shape.js';
 import { usageBySlug } from '../usage/index.js';
@@ -31,7 +31,7 @@ export default function PackagePage({ item }: Props) {
     const siblings = getPackagesInGroup(item.group).filter((other) => other !== item);
     const repositoryURL = `${getPackageRepositoryURL(item.slug)}#readme`;
     const npmURL = `https://www.npmjs.com/package/${item.name}`;
-    const hasPlaygrounds = PLAYGROUND_PACKAGES.has(item.name);
+    const PackagePlayground = playgroundByPackage[item.name];
     const demos = getDemosForPackage(item.name);
     const Usage = usageBySlug[item.slug];
 
@@ -96,14 +96,12 @@ export default function PackagePage({ item }: Props) {
                 <h2 className="package-section-title" id="demos-title">
                     Demos
                 </h2>
-                {demos.length > 0 || hasPlaygrounds ? (
+                {demos.length > 0 || PackagePlayground != null ? (
                     <div className="package-playgrounds">
                         {demos.map(({ Component, id }) => (
                             <Component key={id} />
                         ))}
-                        {hasPlaygrounds ? (
-                            <PackagePlaygrounds packageName={item.name} />
-                        ) : null}
+                        {PackagePlayground == null ? null : <PackagePlayground />}
                     </div>
                 ) : (
                     <p className="package-demos-note">

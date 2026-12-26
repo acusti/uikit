@@ -4,16 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { isCounterscaleEnabled } from './App.js';
 import { demos } from './demos/index.js';
 import { render } from './entry-server.js';
+import { playgroundByPackage } from './playground/packages.js';
 import { usageBySlug } from './usage/index.js';
 
 // a URL for each lazy module the site has, standing in for its chunk
 const modulePreloads = Object.fromEntries(
     [
         ...demos.map((demo) => demo.Component.path),
-        ...Object.values(usageBySlug)
-            .filter((usage) => usage != null)
-            .map((usage) => usage.path),
-        'src/playground/PackagePlaygrounds.tsx',
+        ...[...Object.values(playgroundByPackage), ...Object.values(usageBySlug)]
+            .filter((lazy) => lazy != null)
+            .map((lazy) => lazy.path),
     ].map((path) => [path, [`/chunks/${path}.js`]]),
 );
 
@@ -33,7 +33,7 @@ describe('render', () => {
     it('preloads the chunks of the demos, Playgrounds and Usage a page shows', async () => {
         expect(await getPreloads('/packages/dropdown/')).toEqual([
             'src/demos/interface/DropdownScenario.tsx',
-            'src/playground/PackagePlaygrounds.tsx',
+            'src/playground/pages/DropdownPlayground.tsx',
             'virtual:package-usage/dropdown',
         ]);
         expect(await getPreloads('/packages/parsing/')).toEqual([

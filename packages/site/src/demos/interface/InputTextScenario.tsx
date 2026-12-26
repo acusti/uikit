@@ -7,13 +7,13 @@ import type { JsonValue } from '@acusti/uikit-stage';
 import { type KeyboardEvent, useRef, useState } from 'react';
 
 import type { ControlsSchema } from '../../playground/controls.js';
-import { registry } from '../../playground/entries.js';
+import inputTextEntry from '../../playground/entries/inputText.js';
 import PropsPanel from '../../playground/PropsPanel.js';
 import type { ControlValues } from '../../playground/registry.js';
 import inputTextSheet from './input-text.css?sheet';
 import Scenario, { PanelSection } from './Scenario.js';
 
-const inputTextControls = registry.get('InputText')!.controls;
+const inputTextControls = inputTextEntry.controls;
 
 // the Playground’s controls for the headings, on by default here
 

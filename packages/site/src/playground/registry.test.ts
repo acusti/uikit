@@ -3,10 +3,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { format, type FormatConfig } from 'oxfmt';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { getEntriesForPackage, getFillStyle, registry } from './entries.js';
-import { PLAYGROUND_PACKAGES } from './packages.js';
+import { getFillStyle } from './entries/dropdown.js';
+import { registry } from './entries.js';
+import { playgroundByPackage } from './packages.js';
 import {
     bindCallbacks,
     createRegistry,
@@ -34,15 +37,25 @@ describe('registry', () => {
             'Dropdown',
             'InputText',
         ]);
-        expect(getEntriesForPackage('@acusti/dropdown')).toEqual([dropdown]);
-        expect(getEntriesForPackage('@acusti/parsing')).toEqual([]);
     });
 
-    it('lists every package it registers a component from, and no other', () => {
-        expect(new Set([...registry.values()].map((entry) => entry.packageName))).toEqual(
-            PLAYGROUND_PACKAGES,
+    it('has a Playground for each package it registers a component from, and no other', () => {
+        const packageNames = [...registry.values()].map((entry) => entry.packageName);
+        expect(Object.keys(playgroundByPackage).toSorted()).toEqual(
+            packageNames.toSorted(),
         );
     });
+
+    it.each(Object.keys(playgroundByPackage))(
+        'shows a component of %s in its Playground',
+        async (name) => {
+            const { default: PackagePlayground } =
+                await playgroundByPackage[name]!.load();
+            const html = renderToString(createElement(PackagePlayground));
+            // the import in the code view, its quotes escaped
+            expect(html).toContain(`&#x27;${name}&#x27;`);
+        },
+    );
 
     it('gives every control a label, for the props panel', () => {
         for (const entry of registry.values()) {

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { demos } from './demos/index.js';
 import { lazyModule, markHydrated } from './lazyModule.js';
-import { PackagePlaygrounds } from './playground/packages.js';
+import { playgroundByPackage } from './playground/packages.js';
 
 afterEach(() => {
     cleanup();
@@ -23,7 +23,12 @@ describe('lazyModule', () => {
     // the path is how the prerender finds a module’s chunk to preload
     it.each<[string, { load: () => Promise<unknown>; path: string }]>([
         ...demos.map(({ Component, id }): [string, typeof Component] => [id, Component]),
-        ['PackagePlaygrounds', PackagePlaygrounds],
+        ...Object.entries(playgroundByPackage).map(
+            ([name, Playground]): [string, NonNullable<typeof Playground>] => [
+                `the Playground of ${name}`,
+                Playground!,
+            ],
+        ),
     ])('%s names the module it loads', async (_name, Component) => {
         const root = new URL('../', import.meta.url);
         expect(await Component.load()).toBe(
