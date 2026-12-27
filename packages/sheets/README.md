@@ -130,14 +130,44 @@ React 19 treats as a resource:
 - React puts it in the `<head>` of the document it renders into, once per
   href, in the order it first meets it among the sheets with the same
   precedence.
-- React never updates the text of an href it has already inserted. CSS that
-  changes needs an href that changes with it.
+- React never updates the text of an href it has already inserted, and
+  never removes a `<style>` it has inserted, even when the component that
+  rendered it unmounts. For CSS that changes while the page is open, see
+  [CSS that changes on the page](#css-that-changes-on-the-page).
 - A server render merges the sheets of each precedence into one `<style>`
   and lists their hrefs in its `data-href`, separated by spaces. That’s why
   hrefs are URI-encoded: React can’t hydrate a hoisted `<style>` whose href
   has a space.
 - On hydration, React adopts a server-rendered `<style>` whose `data-href`
   lists the href, without reading its text.
+
+### CSS that changes on the page
+
+For CSS that changes while the page is open, such as a theme switcher or a
+live editor, render a plain `<style>` with no `href` or `precedence`. React
+then updates its text in place and removes it on unmount:
+
+```tsx
+export function LiveTheme({ accent }: { accent: string }) {
+    return <style>{`:root { --accent: ${accent}; }`}</style>;
+}
+```
+
+React doesn’t hoist or dedupe a plain `<style>`: it stays where you render
+it, once per instance, so render it in one place. In the `<body>`, it comes
+after every sheet in the `<head>`, so it wins over all of them at equal
+specificity, whatever their `precedence`.
+
+`RuntimeStyle` doesn’t suit this. Each new href adds a `<style>` and leaves
+the earlier ones in the `<head>`, still applying. Going back to an earlier
+href adds nothing, so with equally specific rules, the last theme inserted
+keeps winning over the one you went back to.
+
+When the same CSS changes in one place and not in another, choose per
+place. Outlyne hoists a site’s theme on its published pages, where it can’t
+change, and renders it as a plain `<style>` in its editor. Check that the
+CSS doesn’t rely on its place among the other sheets, since that differs
+between the two.
 
 ### What it saves
 
@@ -338,28 +368,27 @@ declare function RuntimeStyle(props: {
 }): JSX.Element;
 ```
 
-For CSS that you can only build while the app runs, e.g. from a user’s
-theme. Anything you can write in a `.css` file belongs in a `<Style>`
-instead: `RuntimeStyle` renders its CSS as given, unminified, and the text
-ships in client JavaScript whatever `stripClientCSS` is set to.
+For CSS that you can only build while the app runs and that stays the same
+while the page is open, e.g. a site’s saved theme. For CSS that changes,
+use a plain `<style>` (see
+[CSS that changes on the page](#css-that-changes-on-the-page)). Anything
+you can write in a `.css` file belongs in a `<Style>` instead:
+`RuntimeStyle` renders its CSS as given, unminified, and the text ships in
+client JavaScript whatever `stripClientCSS` is set to.
 
 - `children`: the CSS text.
-- `href`: names the sheet, URI-encoded. Change it whenever the CSS changes
-  (see
+- `href`: names the sheet, URI-encoded. Give different CSS a different
+  href: React keeps the first text it inserts under each one (see
   [How React handles the style elements](#how-react-handles-the-style-elements)).
 - `precedence`: as for `Style`. Default `'medium'`.
 
 ```tsx
 import { RuntimeStyle } from '@acusti/sheets';
 
-export function Theme({
-    theme,
-}: {
-    theme: { accent: string; id: string };
-}) {
+export function SiteTheme({ accent }: { accent: string }) {
     return (
-        <RuntimeStyle href={`theme-${theme.id}`}>
-            {`:root { --accent: ${theme.accent}; }`}
+        <RuntimeStyle href={`site-theme-${accent}`}>
+            {`:root { --accent: ${accent}; }`}
         </RuntimeStyle>
     );
 }
@@ -468,10 +497,12 @@ v3 is a clean break from v2:
 
 - `<Style>` takes a `sheet` from a `?sheet` import instead of a CSS string
   as `children`. Move static CSS strings into `.css` files.
-- For CSS built at runtime, use `<RuntimeStyle>`, and give it an href that
-  changes whenever the CSS does. v2 derived an href from the CSS, but React
-  keeps the first text it inserts under an href, so a fixed one freezes the
-  first CSS.
+- For CSS built at runtime, use `<RuntimeStyle>`, and give different CSS a
+  different href. v2 derived an href from the CSS, but React keeps the
+  first text it inserts under an href, so a fixed one freezes the first
+  CSS. If the CSS changes while the page is open, use a plain `<style>`
+  instead (see
+  [CSS that changes on the page](#css-that-changes-on-the-page)).
 - `minifyStyles` is gone, since Vite minifies `?sheet` imports and
   `RuntimeStyle` renders its CSS as given.
 - `SYSTEM_UI_FONT` is gone. If you used it, inline its value:
