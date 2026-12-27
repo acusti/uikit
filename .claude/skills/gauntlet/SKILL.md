@@ -53,6 +53,76 @@ and GraphQL are refused, so every GitHub command below is a `gh api` call.
   PRs’ reviewers. Keep a note of which reviewer session id reviews which
   PR.
 
+### Look for an existing reviewer first
+
+The user may not remember that a PR has already been through the gauntlet,
+so before starting a reviewer, check each PR for one: a session whose title
+starts with `Review #<N>:`.
+
+- **Desktop:** `mcp__ccd_session_mgmt__list_sessions` with
+  `include_archived: true` and `limit: 2000` (the default is the 20 most
+  recent). As many rows as the limit means there may be more, so raise it.
+  The result is saved to a file; search that with the command below. PR
+  numbers repeat across repositories, so keep only sessions whose `cwd` is
+  in this one. `startedBy` is the session that started the reviewer:
+  compare it with this session’s own id, which
+  `mcp__ccd_session_mgmt__get_session` returns for `session_id: "self"`.
+
+    ```bash
+    jq -c '.[] | select(.title | startswith("Review #<N>:")) | {sessionId, title, cwd, isArchived, state, startedBy, lastActivityAt}' <file>
+    ```
+
+- **Cloud:** `list_sessions` with `children: true`, which lists only the
+  sessions this one created. `get_session` shows whether one is still
+  running. `list_sessions` can’t filter by tag from inside a session.
+
+With none, start the reviewer. With one, don’t start another yet. Tell the
+user:
+
+- which session it is (linked, on desktop), and which session started it if
+  that wasn’t this one
+- its state: working, idle (`unread` counts as idle) or archived. Report
+  `needs_input`, which waits for the user, and `failed` as they are.
+- the status line of its latest round, if it has posted one, and whether
+  the SHA that names is still the PR’s head. The latest round is the last
+  review whose body opens with a status line; list the reviews page by
+  page, as in section 2, because the oldest come first.
+
+Then ask whether to continue with that reviewer or start a new one, and say
+in the question what each choice involves:
+
+- **Continuing with another session’s reviewer** happens in that session,
+  because the reviewer reports there and not here. Link it. If it is
+  archived, the user has to unarchive it first, so recommend a new reviewer
+  instead.
+- **Starting a new one** while the earlier one is working or in
+  `needs_input` means the user stops that one first.
+
+Don’t ask when the user has already said they want a new reviewer, or when
+this one replaces a reviewer that can’t be used (see “When it goes quiet”):
+say what you found and start it. The exception is an earlier reviewer that
+is working or in `needs_input`: ask the user to stop it, and start the new
+one once they have.
+
+With several PRs, start the reviewers for those that have none and ask
+about the rest together.
+
+To continue with a reviewer this session started, unarchive it if need be
+(`mcp__ccd_session_mgmt__unarchive_session`), then take the first of these
+that fits:
+
+- **It is working:** end the turn and wait for it.
+- **It is in `needs_input`:** tell the user which session to open, and wait
+  for it.
+- **Its latest round is unanswered:** go to section 2.
+- **The head has moved since its latest round:** go to section 3.
+- **It said `READY TO MERGE` at the current head:** there is nothing left
+  to run.
+- **It owes a round** (it never posted its first, or its last one was
+  answered and nothing came back): message it as in section 2, step 4,
+  asking it to carry on from the current head. Nothing else wakes it, not
+  even unarchiving it.
+
 ### When
 
 - **Desktop:** start it in a turn the user drove: the one that opens the
@@ -69,13 +139,9 @@ When the gauntlet joins a PR partway through:
 
 - **Unanswered findings:** answer them first, as in section 2, and push, so
   the new reviewer starts from a head where every thread has a reply.
-- **Another reviewer:** if an earlier review session may still be running
-  on the PR, ask the user to stop it (cloud: `list_sessions` with
-  `children: true` lists the sessions this one created, and the
-  `Review #<N>:` title picks out that PR’s reviewer; `get_session` shows
-  whether it is still running. `list_sessions` can’t filter by tag from
-  inside a session). Two reviewers on one PR post rounds that cross each
-  other.
+- **Another reviewer:** never run two on one PR, because their rounds cross
+  each other. If the lookup shows the earlier one working or in
+  `needs_input`, the user stops it before the new one starts.
 - **The brief:** tell the new reviewer, in its prompt, that earlier rounds
   exist, so it reads them and their threads before its first review.
 
