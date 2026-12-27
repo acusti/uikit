@@ -172,10 +172,18 @@ between the two.
 ### What it saves
 
 Inlined CSS ships twice on a server-rendered page: once in the HTML and
-again as strings in the JavaScript that hydrates it. On Outlyne’s published
-pages, stripping that text took 41 KB gzip off the JavaScript each page
-preloads, and another 47 KB gzip off the lazy layout chunks, with every
-element’s computed style and full-page screenshots unchanged.
+again as strings in the JavaScript that hydrates it. Building Outlyne’s
+published pages with and without `stripClientCSS` (in December 2026) shows
+what stripping that text saves, in KB gzip:
+
+| JavaScript           | Without | With  | Saved      |
+| -------------------- | ------- | ----- | ---------- |
+| Loaded by every page | 471.7   | 413.1 | 58.6 (12%) |
+| All 21 lazy layouts  | 138.4   | 87.1  | 51.3 (37%) |
+
+Before compression, that is 23% of the JavaScript every page loads and 65%
+of the lazy layouts. When Outlyne first turned it on, every element’s
+computed style and full-page screenshots were unchanged.
 
 The runtime adds about 0.6 KB gzip to a client bundle for `<Style>` alone,
 and about 0.7 KB with `StyleProvider` and `RuntimeStyle` too (minified with
