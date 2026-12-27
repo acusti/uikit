@@ -199,7 +199,9 @@ export default function StylingDemo() {
                                     Dynamic CSS built in JavaScript. Each applied edit
                                     hoists a new <code>&lt;style&gt;</code> into{' '}
                                     <code>&lt;head&gt;</code> under its own{' '}
-                                    <code>href</code>, leaving earlier ones behind.
+                                    <code>href</code>, leaving earlier ones behind. In an
+                                    app, use a plain <code>&lt;style&gt;</code> for CSS
+                                    that changes like this.
                                 </p>
                             </div>
                             <InputText
