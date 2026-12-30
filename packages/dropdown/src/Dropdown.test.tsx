@@ -2836,6 +2836,172 @@ describe('@acusti/dropdown', () => {
         });
     });
 
+    describe('a searchable input following a new value', () => {
+        const Voices = ({
+            children,
+            value,
+        }: {
+            children?: Props['children'];
+            value?: Props['value'];
+        }) => (
+            <Dropdown isSearchable value={value}>
+                {children ?? (
+                    <ul>
+                        <li data-ukt-value="warm">Warm & Welcoming</li>
+                        <li data-ukt-value="bold">Bold & Direct</li>
+                    </ul>
+                )}
+            </Dropdown>
+        );
+
+        const getInput = () => screen.getByRole<HTMLInputElement>('combobox');
+
+        it('shows the label of a new value from the parent', () => {
+            const { rerender } = render(<Voices value="warm" />);
+            expect(getInput().value).toBe('Warm & Welcoming');
+
+            rerender(<Voices value="bold" />);
+            expect(getInput().value).toBe('Bold & Direct');
+
+            rerender(<Voices value={{ label: 'Toasty', value: 'warm' }} />);
+            expect(getInput().value).toBe('Toasty');
+        });
+
+        it('clears the input when the parent clears the value', () => {
+            const { rerender } = render(<Voices value="warm" />);
+
+            rerender(<Voices value="" />);
+            expect(getInput().value).toBe('');
+        });
+
+        it('keeps typed text through a re-render with the same value', async () => {
+            const user = userEvent.setup();
+            const { rerender } = render(<Voices value="warm" />);
+
+            await user.clear(getInput());
+            await user.type(getInput(), 'bo');
+            rerender(<Voices value="warm" />);
+            expect(getInput().value).toBe('bo');
+        });
+
+        it('replaces typed text with the label of a new value', async () => {
+            const user = userEvent.setup();
+            const { rerender } = render(<Voices value="warm" />);
+
+            await user.clear(getInput());
+            await user.type(getInput(), 'xyz');
+            rerender(<Voices value="bold" />);
+            expect(getInput().value).toBe('Bold & Direct');
+        });
+
+        it('replaces typed text when a new value has the same label', async () => {
+            const user = userEvent.setup();
+            const renderTwins = (value: string) => (
+                <Voices value={value}>
+                    <ul>
+                        <li data-ukt-value="warm">Warm</li>
+                        <li data-ukt-value="warm-2">Warm</li>
+                    </ul>
+                </Voices>
+            );
+            const { rerender } = render(renderTwins('warm'));
+
+            await user.clear(getInput());
+            await user.type(getInput(), 'xyz');
+            rerender(renderTwins('warm-2'));
+            expect(getInput().value).toBe('Warm');
+        });
+
+        it('replaces typed text when the label of the same value changes', async () => {
+            const user = userEvent.setup();
+            const { rerender } = render(
+                <Voices value={{ label: 'Warm', value: 'warm' }} />,
+            );
+
+            await user.clear(getInput());
+            await user.type(getInput(), 'xyz');
+            rerender(<Voices value={{ label: 'Toasty', value: 'warm' }} />);
+            expect(getInput().value).toBe('Toasty');
+        });
+
+        it('replaces typed text when the matching item renders with no text', async () => {
+            const user = userEvent.setup();
+            const { rerender } = render(
+                <Voices value="none">
+                    <ul />
+                </Voices>,
+            );
+
+            await user.type(getInput(), 'xyz');
+            rerender(
+                <Voices value="none">
+                    <ul>
+                        <li data-ukt-value="none" />
+                    </ul>
+                </Voices>,
+            );
+            expect(getInput().value).toBe('');
+        });
+
+        it('fills in a label once the matching item renders', () => {
+            const { rerender } = render(
+                <Voices value="bold">
+                    <ul />
+                </Voices>,
+            );
+            expect(getInput().value).toBe('');
+
+            rerender(<Voices value="bold" />);
+            expect(getInput().value).toBe('Bold & Direct');
+        });
+
+        it('keeps the picked text selected when the parent relabels it', async () => {
+            const user = userEvent.setup();
+            const Relabeling = () => {
+                const [value, setValue] = useState<Props['value']>('warm');
+                return (
+                    <Dropdown
+                        isSearchable
+                        onSubmitItem={(item) =>
+                            setValue({ label: `${item.label}!`, value: item.value })
+                        }
+                        value={value}
+                    >
+                        <ul>
+                            <li data-ukt-value="warm">Warm</li>
+                            <li data-ukt-value="bold">Bold</li>
+                        </ul>
+                    </Dropdown>
+                );
+            };
+            render(<Relabeling />);
+
+            const input = getInput();
+            await user.click(input);
+            await user.click(screen.getByText('Bold'));
+            await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+            expect(input.value).toBe('Bold!');
+            expect(document.activeElement).toBe(input);
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+        });
+
+        it('leaves the text input in a custom trigger alone', () => {
+            const renderWithTrigger = (value: string) => (
+                <Dropdown isSearchable value={value}>
+                    <input aria-label="Voice" defaultValue="Mine" type="text" />
+                    <ul>
+                        <li data-ukt-value="warm">Warm & Welcoming</li>
+                        <li data-ukt-value="bold">Bold & Direct</li>
+                    </ul>
+                </Dropdown>
+            );
+            const { rerender } = render(renderWithTrigger('warm'));
+
+            rerender(renderWithTrigger('bold'));
+            expect(screen.getByRole<HTMLInputElement>('combobox').value).toBe('Mine');
+        });
+    });
+
     describe('revealing the current value on open', () => {
         it('makes the item matching value the active item when opened', async () => {
             const user = userEvent.setup();

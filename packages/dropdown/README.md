@@ -148,12 +148,13 @@ but every item stays in the list. Enter picks the highlighted item.
 Picking an item puts its label in the input and keeps focus there with the
 text selected, so typing replaces it and Tab moves on. A pick by touch or
 stylus leaves the input unfocused, so the on-screen keyboard doesn’t come
-back. The input takes its initial text from `value` (the label of the item
-whose `data-ukt-value` matches it, or the `label` of an `ItemValue`), and a
-pick writes the picked label. Changing `value` later doesn’t replace text
-the user has typed or picked. The same goes for a custom trigger that holds
-a text input, except that a controlled input there shows the picked label
-only if your `onSubmitItem` sets its value.
+back. The input shows the label of `value` (the label of the item whose
+`data-ukt-value` matches it, or the `label` of an `ItemValue`), and a pick
+writes the picked label. When `value` or its label changes, the input shows
+the new label, even over text the user has typed. Any other re-render
+leaves typed text alone. A text input in a custom trigger is yours to fill:
+a pick writes the picked label into it, but a controlled input there shows
+the picked label only if your `onSubmitItem` sets its value.
 
 With `allowCreate`, Enter submits text that matches no item, with `element`
 set to `null`. Typing then highlights only an item whose label starts with
